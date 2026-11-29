@@ -1,9 +1,9 @@
 # Downloads a GitHub source archive of the starter and runs its scripts/install.ps1.
-# Usage: & ([scriptblock]::Create((irm <raw url of this file>))) -Destination 'C:\Projects\my-app' [-Ref <full commit hash>]
+# Usage, from the project directory: & ([scriptblock]::Create((irm <raw url of this file>))) [-Destination <path>] [-Ref <full commit hash>]
 param(
-    [Parameter(Mandatory = $true, Position = 0)]
+    [Parameter(Position = 0)]
     [ValidateNotNullOrEmpty()]
-    [string]$Destination,
+    [string]$Destination = '.',
     [ValidatePattern('^(main|[a-fA-F0-9]{40})$')]
     [string]$Ref = 'main'
 )

@@ -8,18 +8,18 @@ Use OpenAI Codex, Claude Code, or both with your existing subscription access. A
 
 ## Quick start
 
-1. Install the template into an existing directory or a new directory whose parent already exists.
+1. Open a terminal in your project directory, which can be empty or an existing project, and run the command for your shell. It installs the template into the current directory.
 
-   **Windows with PowerShell.** Paste one line and set your project path. It needs no Git, ZIP tool or execution policy change. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-windows)
+   **Windows with PowerShell.** It needs no Git, ZIP tool or execution policy change. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-windows)
 
    ```powershell
-   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/web-install.ps1))) -Destination 'C:\Projects\my-app'
+   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/web-install.ps1)))
    ```
 
-   **Linux or macOS with Bash.** [Download `main` as a ZIP](https://github.com/krsticlazar/multi-agent-project-starter/archive/refs/heads/main.zip), extract it, and run the installer from the extracted directory. Pin the download to a commit when you need a reproducible installation. [GitHub source archive URLs](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives#source-code-archive-urls)
+   **Linux or macOS with Bash.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-linux-and-macos)
 
    ```bash
-   bash scripts/install.sh "$HOME/projects/my-app"
+   curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/web-install.sh | bash
    ```
 
 2. Review any `Kept existing` lines in the output.

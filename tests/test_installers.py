@@ -1,7 +1,9 @@
+import io
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -148,7 +150,7 @@ class InstallerTests(unittest.TestCase):
             " Copy-Item -LiteralPath $env:STARTER_ARCHIVE -Destination $OutFile }"
             " Set-Location -LiteralPath $env:STARTER_WORK;"
             " & ([scriptblock]::Create((Get-Content -Raw -LiteralPath $env:STARTER_WEB_INSTALL)))"
-            " -Destination $env:STARTER_DESTINATION -Ref $env:STARTER_REF"
+            " -Ref $env:STARTER_REF"
         )
         with tempfile.TemporaryDirectory(prefix='starter web test ') as temporary:
             scratch = Path(temporary)
@@ -162,20 +164,20 @@ class InstallerTests(unittest.TestCase):
                 with self.subTest(shell=shell[0]):
                     temp = scratch / f'temp {index}'
                     temp.mkdir()
+                    target = scratch / f'project {index}'
+                    target.mkdir()
                     env = dict(
                         os.environ,
                         TEMP=str(temp),
                         TMP=str(temp),
                         STARTER_URI='https://github.com/krsticlazar/multi-agent-project-starter/archive/main.zip',
                         STARTER_ARCHIVE=str(archive),
-                        STARTER_WORK=str(scratch),
+                        STARTER_WORK=str(target),
                         STARTER_WEB_INSTALL=str(REPO / 'scripts' / 'web-install.ps1'),
-                        STARTER_DESTINATION=f'project {index}',
                         STARTER_REF='main',
                     )
                     web = [shell[0], '-NoProfile', '-NonInteractive', '-Command', command]
                     output = subprocess.run(web, env=env, capture_output=True, text=True, check=True).stdout
-                    target = scratch / f'project {index}'
                     self.assertIn('Installed ASK_ME.md', output)
                     self.assertEqual((target / '.claude/agents/director.md').read_text(), 'Claude agent\n')
                     (target / 'ASK_ME.md').write_text('User edit\n')
@@ -185,12 +187,67 @@ class InstallerTests(unittest.TestCase):
                     self.assertEqual(list(temp.iterdir()), [])
 
                     # A pinned ref must match the archive root, so this archive is rejected.
-                    pinned = dict(env, STARTER_REF='a' * 40, STARTER_DESTINATION=f'pinned {index}')
+                    (scratch / f'pinned {index}').mkdir()
+                    pinned = dict(env, STARTER_REF='a' * 40, STARTER_WORK=str(scratch / f'pinned {index}'))
                     pinned['STARTER_URI'] = pinned['STARTER_URI'].replace('main.zip', 'a' * 40 + '.zip')
                     with self.assertRaises(subprocess.CalledProcessError):
                         subprocess.run(web, env=pinned, capture_output=True, text=True, check=True)
-                    self.assertFalse((scratch / f'pinned {index}').exists())
+                    self.assertEqual(list((scratch / f'pinned {index}').iterdir()), [])
                     self.assertEqual(list(temp.iterdir()), [])
+
+    def test_web_install_bash_from_archive(self):
+        shells = [shell for shell, script_name in installers() if script_name == 'install.sh']
+        if not shells or not shutil.which('tar'):
+            self.skipTest('Bash and tar are not available.')
+        with tempfile.TemporaryDirectory(prefix='starter web bash test ') as temporary:
+            scratch = Path(temporary)
+            archive = scratch / 'archive.tar.gz'
+            root = 'multi-agent-project-starter-main/'
+            with tarfile.open(archive, 'w:gz') as package:
+                package.add(REPO / 'scripts' / 'install.sh', root + 'scripts/install.sh')
+                for name, text in (('ASK_ME.md', 'Bootstrap instructions\n'), ('.claude/agents/director.md', 'Claude agent\n')):
+                    data = text.encode()
+                    info = tarfile.TarInfo(root + 'template/' + name)
+                    info.size = len(data)
+                    package.addfile(info, io.BytesIO(data))
+            # Stands in for the download so the check runs offline with the documented piped call.
+            script = (
+                'curl() { [ "$4" = "$STARTER_URI" ] || { echo "Unexpected URI $4" >&2; return 1; }; '
+                'cp -- "$STARTER_ARCHIVE" "$3"; }\n'
+                + (REPO / 'scripts' / 'web-install.sh').read_text(encoding='utf-8')
+            )
+            temp = scratch / 'temp'
+            temp.mkdir()
+            env = dict(
+                os.environ,
+                TMPDIR=temp.as_posix(),
+                STARTER_URI='https://github.com/krsticlazar/multi-agent-project-starter/archive/main.tar.gz',
+                STARTER_ARCHIVE=archive.as_posix(),
+            )
+
+            target = scratch / 'project'
+            target.mkdir()
+
+            def web(*args, environment=env, cwd=target):
+                return subprocess.run(
+                    [*shells[0], '-s', '--', *args], input=script, cwd=cwd, env=environment,
+                    capture_output=True, text=True, check=True,
+                ).stdout
+
+            self.assertIn('Installed ASK_ME.md', web())
+            self.assertEqual((target / '.claude/agents/director.md').read_text(), 'Claude agent\n')
+            (target / 'ASK_ME.md').write_text('User edit\n')
+            self.assertIn('Kept existing ASK_ME.md', web())
+            self.assertEqual((target / 'ASK_ME.md').read_text(), 'User edit\n')
+            self.assertEqual(list(temp.iterdir()), [])
+
+            # A pinned ref must match the archive root, so this archive is rejected.
+            pinned = dict(env, STARTER_URI=env['STARTER_URI'].replace('main.tar.gz', 'a' * 40 + '.tar.gz'))
+            for args in (('pinned', 'a' * 40), ('pinned', 'Main')):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    web(*args, environment=pinned, cwd=scratch)
+            self.assertFalse((scratch / 'pinned').exists())
+            self.assertEqual(list(temp.iterdir()), [])
 
     def test_install_public_template(self):
         with tempfile.TemporaryDirectory(prefix='starter payload test ') as temporary:

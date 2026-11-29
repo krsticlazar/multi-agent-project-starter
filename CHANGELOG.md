@@ -16,6 +16,7 @@ This project follows Semantic Versioning.
 - Claude peer handoffs and an opt-in CLI wake for a verified live Claude recipient. Claude sessions can also use the native Codex queue.
 - GitHub-first bootstrap choices, local-only workflow records, phase-scoped execution approvals, and quoted Claude relay names with spaces.
 - A one-line PowerShell installation through `scripts/web-install.ps1` that downloads the GitHub archive, checks its ref, and runs the existing installer, with optional commit pinning.
+- A matching one-line Bash installation for Linux and macOS through `scripts/web-install.sh`.
 - An Owner catalog section in `docs/PLUGINS.md` for the owner's own plugin, MCP and skill notes, which agents use when they name add-ons in delegate briefs.
 
 ### Changed

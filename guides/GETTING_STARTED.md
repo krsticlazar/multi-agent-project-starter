@@ -10,10 +10,10 @@ Use compatible local runtimes across the project. Keep native Windows and WSL2 s
 
 ### One command on Windows
 
-Paste this line into Windows PowerShell 5.1 or PowerShell 7 and set `-Destination` to your project path. A relative path resolves against the current location.
+Open Windows PowerShell 5.1 or PowerShell 7 in your project directory, for example with `cd C:\Projects\my-app`, and run this line. It installs the template into the current directory. To install elsewhere, add `-Destination` with an existing directory or a new one whose parent exists.
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/web-install.ps1))) -Destination 'C:\Projects\my-app'
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/web-install.ps1)))
 ```
 
 [`scripts/web-install.ps1`](../scripts/web-install.ps1) downloads the GitHub source archive for the selected ref to a temporary folder, checks that its single root folder matches that ref, runs `scripts/install.ps1` from the archive, and deletes the temporary folder. The installer behaves as in the manual steps. It needs no Git or ZIP tool. The command runs code from GitHub, so it starts the archive's installer in a child process with `-ExecutionPolicy Bypass` for that process only. A machine or user policy set by Group Policy still applies. Review the script first, or use the manual steps to inspect the whole archive before running it.
@@ -21,7 +21,21 @@ Paste this line into Windows PowerShell 5.1 or PowerShell 7 and set `-Destinatio
 To pin a reviewed version, set a full commit hash once. It selects both the script and the archive.
 
 ```powershell
-$ref = '<full commit hash>'; & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/web-install.ps1"))) -Destination 'C:\Projects\my-app' -Ref $ref
+$ref = '<full commit hash>'; & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/web-install.ps1"))) -Ref $ref
+```
+
+### One command on Linux and macOS
+
+Open a terminal in your project directory, for example with `cd ~/projects/my-app`, and run this line. It installs the template into the current directory. To install elsewhere, append `-s -- <project-directory>`.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/web-install.sh | bash
+```
+
+[`scripts/web-install.sh`](../scripts/web-install.sh) works like the PowerShell script with the `.tar.gz` archive and `scripts/install.sh`. It needs Bash, curl and tar, which macOS and most Linux distributions include. The script runs only after it has downloaded completely. To pin a reviewed version, pass a full lowercase commit hash after the project directory.
+
+```bash
+ref=<full commit hash>; curl -fsSL "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/web-install.sh" | bash -s -- . "$ref"
 ```
 
 Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
