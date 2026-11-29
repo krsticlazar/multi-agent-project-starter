@@ -6,7 +6,7 @@
 - Dependencies:
 - Critical (yes/no and reason):
 - Writer model / effort:
-- Review (status, reviewer model and tier, evidence or gap, owner waiver if applicable):
+- Review (status, verdict, reviewer model and tier, evidence or gap, owner waiver if applicable):
 - Verification (status, checks and evidence or reason):
 
 ## Goal and expected output

@@ -52,7 +52,7 @@ The project documents carry progress across sessions. The local relay sends `TAS
 | --- | --- |
 | `ASK_ME.md`, `AGENTS.md`, `CLAUDE.md` | First-run setup and shared rules |
 | `PROJECT.md`, `MEMORY.md`, `PLAN.md` | Requirements, current knowledge, and approved work |
-| `docs/` | Architecture, decisions, workflow, roles, models, and tools |
+| `docs/` | Architecture, decisions, workflow, code review, roles, models, and tools |
 | `tasks/` | Task index, idea queue, and task records |
 | `.codex/`, `.claude/`, `.agents/skills/` | Native configuration and skills |
 | `tools/session.py`, `.runtime/` | Optional helper and local state created during setup |

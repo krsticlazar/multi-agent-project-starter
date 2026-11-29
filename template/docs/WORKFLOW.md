@@ -47,12 +47,12 @@ Keep Director and Orchestrator separate by default. If the owner explicitly opts
 
 ## Review and verification
 
-The Planner marks critical work in the plan. The Orchestrator checks the classification again against the actual scope before dispatch. Treat security, authentication or secrets, sensitive data handling, migrations or deletions, destructive or irreversible changes, public contracts, payment or spending, and production deployment as critical. Validate acceptance criteria against observable evidence, such as test output, a build or an exact comparison. Record the writer model, acceptance evidence and these statuses in the [task record](../tasks/TEMPLATE.md):
+The Planner marks critical work in the plan. The Orchestrator checks the classification again against the actual scope before dispatch. Treat security, authentication or secrets, sensitive data handling, migrations or deletions, destructive or irreversible changes, public contracts, payment or spending, and production deployment as critical. Validate acceptance criteria against observable evidence, such as test output, a build or an exact comparison. Reviewers follow the [review guide](REVIEW.md). Record the writer model, acceptance evidence, review verdict and these statuses in the [task record](../tasks/TEMPLATE.md):
 
 - Review: `REVIEWED` for a completed independent review at the [required tier](MODELS.md#review-tier), `REVIEWED_SAME_TIER` for an independent review by an equal tier, `REVIEW_UNAVAILABLE` with its reason, or `NOT_REQUIRED` for trivial noncritical work covered by a deterministic check.
 - Verification: `PASSED` when the required checks passed, `FAILED` when a check failed, or `NOT_RUN` with its reason when checks remain unrun. Record each check's actual result when evidence is mixed.
 
-Close critical work only with `REVIEWED` and `PASSED`, or with `REVIEWED_SAME_TIER`, `PASSED` and an explicit owner waiver recorded in the task. If a stronger reviewer is unavailable, keep the task open and have the Director present the options: wait, authorize an available stronger reviewer, or explicitly accept a fresh same tier review. For noncritical work that needs review, the same tier is acceptable only under recorded owner approval. In either case, unresolved blocking findings or failed or unrun required checks keep the task open. A report can close the assigned execution slice while recording a blocked task. After material fixes or newly run checks, update their evidence before closure.
+Close critical work only with `REVIEWED` and `PASSED`, or with `REVIEWED_SAME_TIER`, `PASSED` and an explicit owner waiver recorded in the task. If a stronger reviewer is unavailable, keep the task open and have the Director present the options: wait, authorize an available stronger reviewer, or explicitly accept a fresh same tier review. For noncritical work that needs review, the same tier is acceptable only under recorded owner approval. In either case, unresolved [blocking findings](REVIEW.md#finding-labels) or failed or unrun required checks keep the task open. A report can close the assigned execution slice while recording a blocked task. After material fixes or newly run checks, update their evidence before closure.
 
 Record observable usage and rework in the task record when useful. At a phase boundary, summarize meaningful patterns in [memory](../MEMORY.md) and model choices that result from them in [decisions](DECISIONS.md). Compare first pass acceptance, rework and observed usage across comparable tasks before proposing a profile change. Use the existing task records and parent route for continuity.
 
@@ -61,7 +61,7 @@ Record observable usage and rework in the task record when useful. At a phase bo
 | Path | Primary writer |
 | --- | --- |
 | `ASK_ME.md` | Starter maintainers |
-| `AGENTS.md`, `CLAUDE.md`, `docs/WORKFLOW.md`, role instructions, provider configuration | Bootstrap or owner-approved revision |
+| `AGENTS.md`, `CLAUDE.md`, `docs/WORKFLOW.md`, `docs/REVIEW.md`, role instructions, provider configuration | Bootstrap or owner-approved revision |
 | `PROJECT.md`, `tasks/QUEUE.md` | Director |
 | `PLAN.md`, `docs/ARCHITECTURE.md` | Planner. Director records plan approval. Orchestrator updates the execution checklist. |
 | `MEMORY.md`, `docs/DECISIONS.md`, `tasks/INDEX.md` | Orchestrator |

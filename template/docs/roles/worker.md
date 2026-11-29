@@ -6,7 +6,7 @@ Read [AGENTS.md](../../AGENTS.md), the assignment and only the files needed to f
 | --- | --- |
 | Research worker | Gather targeted evidence and run safe read-only checks. Separate sourced facts, local observations and inference. Return findings, limits and references. |
 | Development worker | Check shared pause before starting or delegating. Change the assigned scope only. Verify through the relevant entry points and leave a clear diff or patch for integration. |
-| Review worker | Confirm your [tier](../MODELS.md#review-tier) against the writer. Examine the behavior or diff in fresh context. Report defects, evidence, gaps and the actual [review and verification statuses](../WORKFLOW.md#review-and-verification) to your parent. Keep source changes with the assigned development owner. |
+| Review worker | Confirm your [tier](../MODELS.md#review-tier) against the writer. Examine the behavior or diff in fresh context and follow the [review guide](../REVIEW.md). Report its verdict, findings, gaps and the actual [review and verification statuses](../WORKFLOW.md#review-and-verification) to your parent. Keep source changes with the assigned development owner. |
 
 Use native subagents only for independent, narrowly scoped work within the agreed depth and parallelism. A subordinate needs a smaller brief and reports back to you. Wait for results you depend on and include only the useful outcome. Use the add-ons named in your brief. If one is unavailable in your session, continue with native tools and note it in your report.
 

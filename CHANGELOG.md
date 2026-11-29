@@ -18,6 +18,7 @@ This project follows Semantic Versioning.
 - A one-line PowerShell installation through `scripts/web-install.ps1` that downloads the GitHub archive, checks its ref, and runs the existing installer, with optional commit pinning.
 - A matching one-line Bash installation for Linux and macOS through `scripts/web-install.sh`.
 - An Owner catalog section in `docs/PLUGINS.md` for the owner's own plugin, MCP and skill notes, which agents use when they name add-ons in delegate briefs.
+- A code review guide in `docs/REVIEW.md`, adapted from Google's engineering practices, with a review standard, finding labels and a verdict that the closure rules use.
 
 ### Changed
 
