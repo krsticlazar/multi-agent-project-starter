@@ -1,12 +1,88 @@
-# Multi-Agent Project Starter
+[![MIT License][license-shield]][license-url]
 
-A lightweight, provider-agnostic starter template for multi-agent AI development.
+<div align="center">
+
+<h1 align="center">Multi-Agent Project Starter</h1>
+
+  <p align="center">
+    A lightweight, provider-agnostic starter template for multi-agent AI development.
+    <br />
+    by <a href="https://github.com/krsticlazar">Lazar Krstic</a>
+    <br />
+    <br />
+    <a href="guides/GETTING_STARTED.md"><strong>Getting started »</strong></a>
+    <br />
+    <br />
+    <a href="https://github.com/krsticlazar/multi-agent-project-starter/issues/new?labels=bug">Report Bug</a>
+    &middot;
+    <a href="https://github.com/krsticlazar/multi-agent-project-starter/issues/new?labels=enhancement">Request Feature</a>
+  </p>
+</div>
+
+<details>
+  <summary>Table of Contents</summary>
+  <ol>
+    <li>
+      <a href="#about-the-project">About The Project</a>
+      <ul>
+        <li><a href="#built-with">Built With</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#getting-started">Getting Started</a>
+      <ul>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+        <li><a href="#existing-projects">Existing projects</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#usage">Usage</a>
+      <ul>
+        <li><a href="#workflow">Workflow</a></li>
+        <li><a href="#project-files">Project files</a></li>
+        <li><a href="#guides">Guides</a></li>
+      </ul>
+    </li>
+    <li><a href="#contributing">Contributing</a></li>
+    <li><a href="#license">License</a></li>
+    <li><a href="#acknowledgments">Acknowledgments</a></li>
+  </ol>
+</details>
+
+## About The Project
+
+![Workflow map: the first session runs Bootstrap and hands off to the Director, the Director sends authorized tasks to the Orchestrator, and the Orchestrator delegates scoped subtasks to workers](assets/diagrams/workflow-map.png)
 
 When several coding agents share a project, requirements, decisions, and handoffs can get buried in their chats. This starter keeps that knowledge in the project and assigns one owner to each shared document. Agents load the rules and files needed for their own assignment. Small tasks can take a direct path, and larger phases can delegate through specialist roles and Git worktrees.
 
-Use OpenAI Codex, Claude Code, or both with your existing subscription access. A mixed setup can use Codex for daily development and Claude for architecture and complex consultations. One provider is sufficient. The starter uses Markdown, native agent definitions, and an optional local session helper.
+Use OpenAI Codex, Claude Code, or both with your existing subscription access. A mixed setup can use Codex for daily development and Claude for architecture and complex consultations. One provider is sufficient.
 
-## Quick start
+Key points:
+
+* **Provider-agnostic.** Works with Codex, Claude Code, or both.
+* **One owner per shared document.** Requirements, memory, plans, and tasks live in the project, not in chats.
+* **Safe installation.** The installer keeps existing files and Git configuration and reports each collision.
+* **Optional parallel work.** Larger phases can delegate through specialist roles and Git worktrees.
+* **No hidden services.** The starter stores no provider credentials and operates no telemetry or relay service.
+
+### Built With
+
+* Markdown rules, roles, and native agent definitions for Codex and Claude Code
+* PowerShell and Bash installers
+* An optional Python session helper (`tools/session.py`)
+
+## Getting Started
+
+### Prerequisites
+
+* One signed-in AI coding client: OpenAI Codex or Claude Code
+* Git, for worktrees
+* Python 3.10 or newer, for the optional session helper
+
+PowerShell and Bash install paths have been exercised on Windows. See [Getting started](guides/GETTING_STARTED.md) and [verification results](guides/VERIFICATION.md) for platform and transport details.
+
+### Installation
 
 1. Open a terminal in your project directory, which can be empty or an existing project, and run the command for your shell. It installs the template into the current directory.
 
@@ -31,13 +107,13 @@ Use OpenAI Codex, Claude Code, or both with your existing subscription access. A
 
 Bootstrap records your language, project scope, provider, models, and optional tools. It prepares a Director handoff and either opens a Director through an available supported mechanism or gives you a prompt to open a new session yourself. Use the real session ID or link when the client exposes one.
 
-You need one signed-in AI coding client. Git is needed for worktrees, and Python 3.10 or newer is needed for the optional session helper. PowerShell and Bash install paths have been exercised on Windows. See [Getting started](guides/GETTING_STARTED.md) and [verification results](guides/VERIFICATION.md) for platform and transport details.
-
-## Existing projects
+### Existing projects
 
 The installer copies files from `template/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap and merge the relevant instructions deliberately. In particular, review any existing `AGENTS.md`, `CLAUDE.md`, provider settings, project memory, and plan. Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
 
-## Workflow
+## Usage
+
+### Workflow
 
 1. **Director** clarifies requirements in your preferred language and records deferred ideas in `tasks/QUEUE.md`.
 2. **Planner** proposes architecture, milestones, and acceptance criteria. Director brings the plan to you for approval.
@@ -46,7 +122,7 @@ The installer copies files from `template/`, including hidden provider directori
 
 The project documents carry progress across sessions. The local relay sends `TASK` and `REPORT` wakes through the Codex queue or Claude peer tools and supports an opt-in Claude CLI relay for mixed sessions. Pending envelopes stay available for recovery, with one recorded recipient receipt. On a confirmed usage limit, stop new project work, checkpoint the current changes, and wait for explicit approval to resume. See [the operational workflow](template/docs/WORKFLOW.md) and [session communication](template/docs/COMMUNICATION.md).
 
-## Project files
+### Project files
 
 | Path | Purpose |
 | --- | --- |
@@ -59,14 +135,25 @@ The project documents carry progress across sessions. The local relay sends `TAS
 
 Owners publish checkpoints themselves or authorize an agent to publish a specific checkpoint. Tags and releases stay with the owner. Bootstrap records the project's [GitHub, visibility, publishing and local-only workflow choices](template/docs/GIT_SETUP.md). The starter stores no provider credentials and operates no telemetry or relay service. Selected providers and third-party tools process data under their own terms.
 
-## Guides
+### Guides
 
 - [Getting started and upgrading](guides/GETTING_STARTED.md)
 - [Choosing models and effort](guides/MODELS.md)
 - [Optional plugins, MCP servers, and skills](guides/PLUGINS.md)
 - [Troubleshooting](guides/TROUBLESHOOTING.md)
-- [Contributing and packaging](CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
+
+## Contributing
+
+Suggestions and fixes are welcome through issues and pull requests. See [Contributing and packaging](CONTRIBUTING.md) for how changes and versioned archives are handled.
 
 ## License
 
-[MIT](LICENSE)
+Distributed under the [MIT License](LICENSE).
+
+## Acknowledgments
+
+* The code review guide in `docs/REVIEW.md` is adapted from [Google's engineering practices](https://google.github.io/eng-practices/review/).
+
+[license-shield]: https://img.shields.io/github/license/krsticlazar/multi-agent-project-starter.svg?style=for-the-badge
+[license-url]: https://github.com/krsticlazar/multi-agent-project-starter/blob/main/LICENSE
