@@ -1,6 +1,6 @@
 # Contributing
 
-Keep public repository content in English. Put installable project files under `template/`, distribution scripts under `scripts/`, starter user documentation under `guides/`, and focused checks under `tests/`. Keep native settings minimal and shared behavior in a provider-independent source whenever possible.
+Keep public repository content in English. Put installable project files under `template/`, distribution scripts and their installer checks under `scripts/`, and starter user documentation under `guides/`. Keep native settings minimal and shared behavior in a provider-independent source whenever possible.
 
 ## Changes
 
@@ -9,7 +9,7 @@ Keep public repository content in English. Put installable project files under `
 - Run the focused checks in disposable directories. The suite uses the Python standard library and Git to check direct, archive-based and one-line installation.
 
   ```sh
-  python -B -m unittest discover -s tests -v
+  python -B -m unittest discover -s scripts -v
   ```
 
 - Run `git diff --check`. Review new files for secrets, session IDs, runtime data, and unrelated changes. Keep `.runtime/` local. See [verification notes](guides/VERIFICATION.md) for the other checks.

@@ -8,7 +8,7 @@ Last checked on 2026-11-26. In a new environment, verify native feature availabi
 - **Pending:** a live run of the merged `scripts/install.*` one-liners from GitHub `main` and a pinned commit.
 - **Target environments not yet tested:** Linux, macOS and a separate WSL2 user distribution.
 
-Run `python -B -m unittest discover -s tests -v` for archive installation, collision cases and the one-line installations. It exercises the installers available on the host.
+Run `python -B -m unittest discover -s scripts -v` for archive installation, collision cases and the one-line installations. It exercises the installers available on the host.
 
 Codex detected the project guidance and the checkpoint skill through the native client. Claude Code validated the project agent and skill definitions locally without sign-in.
 
