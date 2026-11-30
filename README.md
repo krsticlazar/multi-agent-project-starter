@@ -2,7 +2,9 @@
 
 <div align="center">
 
-<h1 align="center">Multi-Agent Project Starter</h1>
+# Multi-Agent Project Starter
+
+<img src="assets/gif.gif" alt="Multi-Agent Project Starter" width="100%" />
 
   <p align="center">
     A lightweight, provider-agnostic starter template for multi-agent AI development.
@@ -52,18 +54,19 @@
 
 ## About The Project
 
-![Workflow map: the first session runs Bootstrap and hands off to the Director, the Director sends authorized tasks to the Orchestrator, and the Orchestrator delegates scoped subtasks to workers](assets/diagrams/workflow-map.png)
+<p align="center">
+  <img src="assets/workflow-map.png" alt="Workflow map: the first session runs Bootstrap and hands off to the Director, the Director sends authorized tasks to the Orchestrator, and the Orchestrator delegates scoped subtasks to workers" width="600" />
+</p>
 
-When several coding agents share a project, requirements, decisions, and handoffs can get buried in their chats. This starter keeps that knowledge in the project and assigns one owner to each shared document. Agents load the rules and files needed for their own assignment. Small tasks can take a direct path, and larger phases can delegate through specialist roles and Git worktrees.
+When several coding agents share a project, requirements, decisions, and handoffs can get buried in their chats. This starter keeps that knowledge in the project, and agents load only the rules and files needed for their own assignment.
 
 Use OpenAI Codex, Claude Code, or both with your existing subscription access. A mixed setup can use Codex for daily development and Claude for architecture and complex consultations. One provider is sufficient.
 
 Key points:
 
-* **Provider-agnostic.** Works with Codex, Claude Code, or both.
 * **One owner per shared document.** Requirements, memory, plans, and tasks live in the project, not in chats.
 * **Safe installation.** The installer keeps existing files and Git configuration and reports each collision.
-* **Optional parallel work.** Larger phases can delegate through specialist roles and Git worktrees.
+* **Optional parallel work.** Small tasks take a direct path, and larger phases can delegate through specialist roles and Git worktrees.
 * **No hidden services.** The starter stores no provider credentials and operates no telemetry or relay service.
 
 ### Built With
@@ -80,7 +83,7 @@ Key points:
 * Git, for worktrees
 * Python 3.10 or newer, for the optional session helper
 
-PowerShell and Bash install paths have been exercised on Windows. See [Getting started](guides/GETTING_STARTED.md) and [verification results](guides/VERIFICATION.md) for platform and transport details.
+The installers are tested on Windows. See [Getting started](guides/GETTING_STARTED.md) for platform details and [verification results](guides/VERIFICATION.md) for what is checked and what is still pending.
 
 ### Installation
 
@@ -120,7 +123,7 @@ The installer copies files from `template/`, including hidden provider directori
 3. **Orchestrator** delegates approved work directly by default, maintains the task index and memory, and reports independent review and acceptance checks separately. Optional Bosses coordinate parallel streams, multiple patches or distinct review questions.
 4. **Supervisor** gives one scoped opinion when a [consultation trigger](template/docs/WORKFLOW.md#events-and-escalation) and owner approval apply. Director reports outcomes and brings consequential decisions to you.
 
-The project documents carry progress across sessions. The local relay sends `TASK` and `REPORT` wakes through the Codex queue or Claude peer tools and supports an opt-in Claude CLI relay for mixed sessions. Pending envelopes stay available for recovery, with one recorded recipient receipt. On a confirmed usage limit, stop new project work, checkpoint the current changes, and wait for explicit approval to resume. See [the operational workflow](template/docs/WORKFLOW.md) and [session communication](template/docs/COMMUNICATION.md).
+The project documents carry progress across sessions, and an optional local relay passes `TASK` and `REPORT` messages between Codex and Claude Code sessions. On a confirmed usage limit, stop new project work, checkpoint the current changes, and wait for explicit approval to resume. See [the operational workflow](template/docs/WORKFLOW.md) and [session communication](template/docs/COMMUNICATION.md).
 
 ### Project files
 
@@ -134,7 +137,7 @@ The project documents carry progress across sessions. The local relay sends `TAS
 | `tools/session.py`, `.runtime/` | Optional helper and local state created during setup |
 | `.ignore` | Keeps selected Git-ignored local documents discoverable through `@` in Codex and Claude Code ([details](template/docs/FILEMAP.md)) |
 
-Owners publish checkpoints themselves or authorize an agent to publish a specific checkpoint. Tags and releases stay with the owner. Bootstrap records the project's [GitHub, visibility, publishing and local-only workflow choices](template/docs/GIT_SETUP.md). The starter stores no provider credentials and operates no telemetry or relay service. Selected providers and third-party tools process data under their own terms.
+Owners publish checkpoints themselves or authorize an agent to publish a specific checkpoint. Tags and releases stay with the owner. Bootstrap records the project's [GitHub, visibility, publishing and local-only workflow choices](template/docs/GIT_SETUP.md). Selected providers and third-party tools process data under their own terms.
 
 ### Guides
 
@@ -154,7 +157,7 @@ Distributed under the [MIT License](LICENSE).
 
 ## Acknowledgments
 
-* The code review guide in `docs/REVIEW.md` is adapted from [Google's engineering practices](https://google.github.io/eng-practices/review/).
+* The code review guide in `docs/REVIEW.md` is adapted from [Google's engineering practices](https://google.github.io/eng-practices/review/) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
 
 [license-shield]: https://img.shields.io/github/license/krsticlazar/multi-agent-project-starter.svg?style=for-the-badge
 [license-url]: https://github.com/krsticlazar/multi-agent-project-starter/blob/main/LICENSE
