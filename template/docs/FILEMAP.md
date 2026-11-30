@@ -1,0 +1,45 @@
+# Local document discovery
+
+FileMap keeps useful Git-ignored documents selectable through the `@` file picker of Codex and Claude Code. `.gitignore` decides what Git tracks. The root `.ignore` re-includes selected ignored paths for search tools only. Both clients read it natively, so no script, hook or custom file suggestion is needed.
+
+## Where documents belong
+
+Track a document when everyone who clones the repository needs it and it holds no private data. This covers source documentation, `docs/`, `tasks/` and the root records in the default mode. In local-only mode the owner can keep `PLAN.md`, `MEMORY.md` and `PROJECT.md` out of Git, and `.ignore` already keeps them discoverable. See [local-only workflow records](GIT_SETUP.md#opt-into-local-only-workflow-records).
+
+Put any other local document under `.runtime/` as Markdown:
+
+| Path | Content |
+| --- | --- |
+| `.runtime/docs/` | Local plans, task notes and internal documentation |
+| `.runtime/prompts/` | Local prompts and briefs |
+| `.runtime/handoffs/` | Handoff notes beside pending relay envelopes |
+| `.runtime/archive/` | Stale local documents, hidden from discovery |
+
+Only `*.md` under `.runtime/` is discoverable. Session state, envelopes, logs, keys and other files there stay hidden.
+
+## Rules for agents
+
+1. Decide tracked or local before you create a document. Never track a local document to make it visible, and never use `git add -f`.
+2. Keep Git exclusions in `.gitignore` or `info/exclude`. Use `.ignore` only for anchored re-includes and the trims they need. Do not copy `.gitignore` rules into it.
+3. Keep re-includes narrow. Add a single file as `!/path/FILE.md`. For a local directory outside `.runtime/`, copy the four-line Markdown block that `.ignore` uses for `.runtime/`, then trim unwanted subfolders such as `/dir/raw/`. Never add `!*`, `!.*`, unanchored names or a bare `!/dir/`.
+4. Claude Code lists everything under a re-included directory, even paths `.gitignore` excludes. Codex still applies `.gitignore` inside it. The Markdown-only block keeps both clients consistent and keeps dependencies, build output, caches, datasets, ETL output and secrets hidden.
+5. After changing either file, run `git check-ignore -v -- PATH` for each new local path and confirm `git ls-files -- PATH` is empty. Where ripgrep is available, `rg --files --hidden` approximates what the pickers list.
+6. Read only the documents the current task needs, on demand. Do not import local documents into `AGENTS.md` or `CLAUDE.md`, and do not search or read `.runtime/` wholesale.
+7. Ignore rules and picker filtering are not access control. Every client can still open an explicit path. Keep secrets out of the project tree. Claude Code's shipped `Read` deny rules block its native reads of `.env`, `.env.*`, `*.pem` and `*.key` files, including `.env.example`. They do not filter the picker or isolate the filesystem.
+8. Ignored files are absent from fresh clones, new worktrees and cloud sessions. Pass explicit paths in the primary checkout, as in the [worktree procedure](WORKTREES.md#local-only-workflow-records).
+
+## Client behavior
+
+Observed on Windows with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.0, Claude Code CLI 2.1.332 and Claude Desktop 6.28899.6.0 (Code tab).
+
+| Client | Behavior |
+| --- | --- |
+| Codex CLI | Works. Search by file name. Path queries may need backslashes on Windows, such as `@.runtime\docs`. |
+| Codex Desktop | Works. Prefer exact file names, because files share the menu with conversations and apps. Check the selected reference before sending. |
+| Claude Code CLI | Works with `respectGitignore` left at its default `true`, from version 2.1.311. Setting it to `false` lists every ignored file and disables the re-include. |
+| Claude Desktop Code tab | Builds its own list. Use qualified paths such as `@./PLAN.md` or `@.runtime/docs/NOTES.md`. Short names are unreliable, and browsing a directory such as `@.runtime/` can show ignored paths. |
+
+- A bare `@` can list the folder unfiltered, unlike a typed query.
+- Claude Code's Glob tool ignores ignore files by default and can find paths the picker hides. Its Grep tool follows `.gitignore` and `.ignore`.
+- Shell searches with ripgrep also follow `.ignore`, so re-included documents can appear in repository-wide searches. Keep `.runtime/` focused and archive stale documents.
+- Claude Code reads `.ignore` only from the repository root and the working directory. Keep every rule in the root file.

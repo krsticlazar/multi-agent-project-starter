@@ -1,0 +1,16 @@
+# File discovery for Git-ignored local documents. See docs/FILEMAP.md.
+# .gitignore decides what Git tracks. This file only changes what search tools list.
+/.git/
+
+# Root workflow records that the owner may keep local-only.
+!/PLAN.md
+!/MEMORY.md
+!/PROJECT.md
+
+# Markdown under the local runtime. Other runtime data stays hidden.
+!/.runtime/
+/.runtime/**
+!/.runtime/**/
+!/.runtime/**/*.md
+/.runtime/archive/
+/.runtime/**/node_modules/

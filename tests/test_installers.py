@@ -263,6 +263,7 @@ class InstallerTests(unittest.TestCase):
                         'docs/COMMUNICATION.md',
                         '.codex/config.toml',
                         '.claude/settings.json',
+                        '.ignore',
                         '.agents/skills/project-checkpoint/SKILL.md',
                         'tools/session.py',
                     ):

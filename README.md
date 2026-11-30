@@ -132,6 +132,7 @@ The project documents carry progress across sessions. The local relay sends `TAS
 | `tasks/` | Task index, idea queue, and task records |
 | `.codex/`, `.claude/`, `.agents/skills/` | Native configuration and skills |
 | `tools/session.py`, `.runtime/` | Optional helper and local state created during setup |
+| `.ignore` | Keeps selected Git-ignored local documents discoverable through `@` in Codex and Claude Code ([details](template/docs/FILEMAP.md)) |
 
 Owners publish checkpoints themselves or authorize an agent to publish a specific checkpoint. Tags and releases stay with the owner. Bootstrap records the project's [GitHub, visibility, publishing and local-only workflow choices](template/docs/GIT_SETUP.md). The starter stores no provider credentials and operates no telemetry or relay service. Selected providers and third-party tools process data under their own terms.
 

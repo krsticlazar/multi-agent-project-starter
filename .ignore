@@ -1,0 +1,11 @@
+# File discovery for Git-ignored local documents. See template/docs/FILEMAP.md.
+# .gitignore decides what Git tracks. This file only changes what search tools list.
+/.git/
+
+# Markdown under the local runtime. Other runtime data stays hidden.
+!/.runtime/
+/.runtime/**
+!/.runtime/**/
+!/.runtime/**/*.md
+/.runtime/archive/
+/.runtime/**/node_modules/

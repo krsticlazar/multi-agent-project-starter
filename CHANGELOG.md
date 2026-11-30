@@ -20,6 +20,7 @@ This project follows Semantic Versioning.
 - An Owner catalog section in `docs/PLUGINS.md` for the owner's own plugin, MCP and skill notes, which agents use when they name add-ons in delegate briefs.
 - A code review guide in `docs/REVIEW.md`, adapted from Google's engineering practices, with a review standard, finding labels and a verdict that the closure rules use.
 - Commands for Codex to start, resume or view Claude Code sessions in Desktop by default or in the terminal on request.
+- A shared `.ignore` that keeps Git-ignored local Markdown records selectable through `@` in Codex and Claude Code, with placement rules in `docs/FILEMAP.md` and Claude Code `Read` deny rules for common secret files.
 
 ### Changed
 
