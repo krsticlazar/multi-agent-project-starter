@@ -55,7 +55,7 @@
 ## About The Project
 
 <p align="center">
-  <img src="assets/workflow-map.png" alt="Workflow map: the first session runs Bootstrap and hands off to the Director, the Director sends authorized tasks to the Orchestrator, and the Orchestrator delegates scoped subtasks to workers" width="600" />
+  <img src="assets/workflow-map.png" alt="Workflow map: the first session runs Bootstrap and hands off to the Director, the Director sends authorized tasks to the Orchestrator, and the Orchestrator delegates scoped subtasks to workers" width="100%" />
 </p>
 
 When several coding agents share a project, requirements, decisions, and handoffs can get buried in their chats. This starter keeps that knowledge in the project, and agents load only the rules and files needed for their own assignment.
