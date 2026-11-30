@@ -13,15 +13,15 @@ Use compatible local runtimes across the project. Keep native Windows and WSL2 s
 Open Windows PowerShell 5.1 or PowerShell 7 in your project directory, for example with `cd C:\Projects\my-app`, and run this line. It installs the template into the current directory. To install elsewhere, add `-Destination` with an existing directory or a new one whose parent exists.
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/web-install.ps1)))
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.ps1)))
 ```
 
-[`scripts/web-install.ps1`](../scripts/web-install.ps1) downloads the GitHub source archive for the selected ref to a temporary folder, checks that its single root folder matches that ref, runs `scripts/install.ps1` from the archive, and deletes the temporary folder. The installer behaves as in the manual steps. It needs no Git or ZIP tool. The command runs code from GitHub, so it starts the archive's installer in a child process with `-ExecutionPolicy Bypass` for that process only. A machine or user policy set by Group Policy still applies. Review the script first, or use the manual steps to inspect the whole archive before running it.
+Run this way, [`scripts/install.ps1`](../scripts/install.ps1) downloads the GitHub source archive for the selected ref to a temporary folder, checks that its single root folder matches that ref, installs the archive's `template/`, and deletes the temporary folder. It copies and preserves files as in the manual steps. It needs no Git or ZIP tool. The line runs as a script block, so the execution policy for script files does not apply. Review the script first, or use the manual steps to inspect the whole archive before running it.
 
 To pin a reviewed version, set a full commit hash once. It selects both the script and the archive.
 
 ```powershell
-$ref = '<full commit hash>'; & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/web-install.ps1"))) -Ref $ref
+$ref = '<full commit hash>'; & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/install.ps1"))) -Ref $ref
 ```
 
 ### One command on Linux and macOS
@@ -29,13 +29,13 @@ $ref = '<full commit hash>'; & ([scriptblock]::Create((irm "https://raw.githubus
 Open a terminal in your project directory, for example with `cd ~/projects/my-app`, and run this line. It installs the template into the current directory. To install elsewhere, append `-s -- <project-directory>`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/web-install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.sh | bash
 ```
 
-[`scripts/web-install.sh`](../scripts/web-install.sh) works like the PowerShell script with the `.tar.gz` archive and `scripts/install.sh`. It needs Bash, curl and tar, which macOS and most Linux distributions include. The script runs only after it has downloaded completely. To pin a reviewed version, pass a full lowercase commit hash after the project directory.
+Run this way, [`scripts/install.sh`](../scripts/install.sh) works like the PowerShell script with the `.tar.gz` archive. It needs Bash, curl and tar, which macOS and most Linux distributions include. The script runs only after it has downloaded completely. To pin a reviewed version, pass a full lowercase commit hash after the project directory.
 
 ```bash
-ref=<full commit hash>; curl -fsSL "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/web-install.sh" | bash -s -- . "$ref"
+ref=<full commit hash>; curl -fsSL "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/install.sh" | bash -s -- . "$ref"
 ```
 
 Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
@@ -67,7 +67,7 @@ Tell Director what you want and how you will know it works. Ask it to record def
 
 For local Codex sessions, configure the [automatic TASK and REPORT path](../template/docs/COMMUNICATION.md#automatic-codex-delivery). Start the native daemon for saved idle targets and register the actual Director and Orchestrator thread IDs. On Windows, use the [verified Desktop setup](VERIFICATION.md#live-codex-workflow) with both sessions loaded and able to run the relay helper.
 
-For Claude or mixed sessions, register and verify both roles first, then set the outgoing `TASK` route and return `REPORT` route in their briefs. A loaded Claude session can receive a native peer marker. An external sender can use the opt-in Claude CLI relay if the target is discoverable and you approve the extra subscription turn. [Claude delivery](../template/docs/COMMUNICATION.md#delivery-to-claude-code) · [Mixed-provider handoff](CLAUDE_HANDOFF.md)
+For Claude or mixed sessions, register and verify both roles first, then set the outgoing `TASK` route and return `REPORT` route in their briefs. A loaded Claude session can receive a native peer marker. An external sender can use the opt-in Claude CLI relay if the target is discoverable and you approve the extra subscription turn. [Claude delivery](../template/docs/COMMUNICATION.md#delivery-to-claude-code)
 
 ## Upgrade a customized installation
 

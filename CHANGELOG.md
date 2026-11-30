@@ -15,8 +15,7 @@ This project follows Semantic Versioning.
 - Native Codex wake for registered local sessions, with one submission per relay envelope and a one-time recipient receipt.
 - Claude peer handoffs and an opt-in CLI wake for a verified live Claude recipient. Claude sessions can also use the native Codex queue.
 - GitHub-first bootstrap choices, local-only workflow records, phase-scoped execution approvals, and quoted Claude relay names with spaces.
-- A one-line PowerShell installation through `scripts/web-install.ps1` that downloads the GitHub archive, checks its ref, and runs the existing installer, with optional commit pinning.
-- A matching one-line Bash installation for Linux and macOS through `scripts/web-install.sh`.
+- One-line PowerShell and Bash installations into the current directory. Run from the web, `scripts/install.ps1` and `scripts/install.sh` download the GitHub archive, check its ref, and support commit pinning.
 - An Owner catalog section in `docs/PLUGINS.md` for the owner's own plugin, MCP and skill notes, which agents use when they name add-ons in delegate briefs.
 - A code review guide in `docs/REVIEW.md`, adapted from Google's engineering practices, with a review standard, finding labels and a verdict that the closure rules use.
 - Commands for Codex to start, resume or view Claude Code sessions in Desktop by default or in the terminal on request.

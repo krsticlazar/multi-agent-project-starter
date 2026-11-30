@@ -1,7 +1,12 @@
+# Installs template/ into a project directory.
+# Local: ./scripts/install.ps1 -Destination <path>
+# Web, from the project directory: & ([scriptblock]::Create((irm <raw url of this file>))) [-Destination <path>] [-Ref <full commit hash>]
 param(
-    [Parameter(Mandatory = $true, Position = 0)]
+    [Parameter(Position = 0)]
     [ValidateNotNullOrEmpty()]
-    [string]$Destination
+    [string]$Destination = '.',
+    [ValidatePattern('^(main|[a-fA-F0-9]{40})$')]
+    [string]$Ref = 'main'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,39 +17,6 @@ function Assert-UnlinkedDirectories($Directory) {
             throw "Use the real directory path instead of a linked directory: $($item.FullName)"
         }
     }
-}
-
-$source = Get-Item -LiteralPath (Join-Path $PSScriptRoot '../template') -Force
-if (!$source.PSIsContainer) {
-    throw 'Extract the template into a real directory before installing.'
-}
-Assert-UnlinkedDirectories $source
-$sourceRoot = $source.FullName
-$provider = $null
-$drive = $null
-$destinationPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination, [ref]$provider, [ref]$drive)
-if ($provider.Name -ne 'FileSystem') {
-    throw 'Choose a filesystem destination.'
-}
-$destinationPath = [System.IO.Path]::GetFullPath($destinationPath)
-$trimmedDestination = $destinationPath.TrimEnd('\', '/')
-$separator = [System.IO.Path]::DirectorySeparatorChar
-
-if (($trimmedDestination + $separator).StartsWith(($sourceRoot + $separator), [StringComparison]::OrdinalIgnoreCase)) {
-    throw 'Choose a destination outside the template directory.'
-}
-
-$root = Get-Item -LiteralPath $destinationPath -Force -ErrorAction SilentlyContinue
-if ($root -and (!$root.PSIsContainer -or ($root.Attributes -band [System.IO.FileAttributes]::ReparsePoint))) {
-    throw "Destination must be a directory, without a link at its root: $destinationPath"
-}
-$parent = if ($root) { $root.Parent } else { [System.IO.Directory]::GetParent($trimmedDestination) }
-Assert-UnlinkedDirectories $parent
-if (!$root) {
-    if (!$parent -or !$parent.Exists) {
-        throw "Destination parent directory does not exist: $parent"
-    }
-    [void][System.IO.Directory]::CreateDirectory($destinationPath)
 }
 
 function Install-TemplateTree($SourceDirectory, $TargetDirectory, $Prefix) {
@@ -75,5 +47,68 @@ function Install-TemplateTree($SourceDirectory, $TargetDirectory, $Prefix) {
     }
 }
 
-Install-TemplateTree $sourceRoot $destinationPath ''
-Write-Output "Installation finished in $destinationPath. Review any kept paths before running ASK_ME.md."
+$scratch = $null
+try {
+    # A script file next to template/ installs locally; a downloaded scriptblock has no $PSScriptRoot.
+    $localTemplate = if ($PSScriptRoot) { Join-Path $PSScriptRoot '../template' }
+    if ($localTemplate -and (Test-Path -LiteralPath $localTemplate)) {
+        if (!$PSBoundParameters.ContainsKey('Destination')) {
+            throw 'Choose a destination: ./scripts/install.ps1 -Destination <path>'
+        }
+        $source = Get-Item -LiteralPath $localTemplate -Force
+    }
+    else {
+        $repository = 'multi-agent-project-starter'
+        $scratch = Join-Path ([IO.Path]::GetTempPath()) "$repository-$([guid]::NewGuid())"
+        [void][IO.Directory]::CreateDirectory($scratch)
+        $archive = Join-Path $scratch 'starter.zip'
+        Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/krsticlazar/$repository/archive/$Ref.zip" -OutFile $archive
+        Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $scratch 'source')
+        # GitHub names the single archive root after the requested ref.
+        $roots = @(Get-ChildItem -LiteralPath (Join-Path $scratch 'source') -Force)
+        $extracted = Join-Path $scratch "source/$repository-$Ref/template"
+        if ($roots.Count -ne 1 -or $roots[0].Name -ne "$repository-$Ref" -or !(Test-Path -LiteralPath $extracted -PathType Container)) {
+            throw "Unexpected starter archive layout for ref $Ref."
+        }
+        $source = Get-Item -LiteralPath $extracted -Force
+    }
+    if (!$source.PSIsContainer) {
+        throw 'Extract the template into a real directory before installing.'
+    }
+    Assert-UnlinkedDirectories $source
+    $sourceRoot = $source.FullName
+    $provider = $null
+    $drive = $null
+    $destinationPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination, [ref]$provider, [ref]$drive)
+    if ($provider.Name -ne 'FileSystem') {
+        throw 'Choose a filesystem destination.'
+    }
+    $destinationPath = [System.IO.Path]::GetFullPath($destinationPath)
+    $trimmedDestination = $destinationPath.TrimEnd('\', '/')
+    $separator = [System.IO.Path]::DirectorySeparatorChar
+
+    if (($trimmedDestination + $separator).StartsWith(($sourceRoot + $separator), [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Choose a destination outside the template directory.'
+    }
+
+    $root = Get-Item -LiteralPath $destinationPath -Force -ErrorAction SilentlyContinue
+    if ($root -and (!$root.PSIsContainer -or ($root.Attributes -band [System.IO.FileAttributes]::ReparsePoint))) {
+        throw "Destination must be a directory, without a link at its root: $destinationPath"
+    }
+    $parent = if ($root) { $root.Parent } else { [System.IO.Directory]::GetParent($trimmedDestination) }
+    Assert-UnlinkedDirectories $parent
+    if (!$root) {
+        if (!$parent -or !$parent.Exists) {
+            throw "Destination parent directory does not exist: $parent"
+        }
+        [void][System.IO.Directory]::CreateDirectory($destinationPath)
+    }
+
+    Install-TemplateTree $sourceRoot $destinationPath ''
+    Write-Output "Installation finished in $destinationPath. Review any kept paths before running ASK_ME.md."
+}
+finally {
+    if ($scratch) {
+        Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}

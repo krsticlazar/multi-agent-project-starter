@@ -89,13 +89,13 @@ PowerShell and Bash install paths have been exercised on Windows. See [Getting s
    **Windows with PowerShell.** It needs no Git, ZIP tool or execution policy change. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-windows)
 
    ```powershell
-   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/web-install.ps1)))
+   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.ps1)))
    ```
 
    **Linux or macOS with Bash.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-linux-and-macos)
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/web-install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.sh | bash
    ```
 
 2. Review any `Kept existing` lines in the output.

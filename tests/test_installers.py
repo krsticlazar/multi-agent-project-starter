@@ -157,7 +157,6 @@ class InstallerTests(unittest.TestCase):
             archive = scratch / 'archive.zip'
             root = 'multi-agent-project-starter-main/'
             with zipfile.ZipFile(archive, 'w') as package:
-                package.write(REPO / 'scripts' / 'install.ps1', root + 'scripts/install.ps1')
                 package.writestr(root + 'template/ASK_ME.md', 'Bootstrap instructions\n')
                 package.writestr(root + 'template/.claude/agents/director.md', 'Claude agent\n')
             for index, shell in enumerate(shells):
@@ -173,7 +172,7 @@ class InstallerTests(unittest.TestCase):
                         STARTER_URI='https://github.com/krsticlazar/multi-agent-project-starter/archive/main.zip',
                         STARTER_ARCHIVE=str(archive),
                         STARTER_WORK=str(target),
-                        STARTER_WEB_INSTALL=str(REPO / 'scripts' / 'web-install.ps1'),
+                        STARTER_WEB_INSTALL=str(REPO / 'scripts' / 'install.ps1'),
                         STARTER_REF='main',
                     )
                     web = [shell[0], '-NoProfile', '-NonInteractive', '-Command', command]
@@ -204,7 +203,6 @@ class InstallerTests(unittest.TestCase):
             archive = scratch / 'archive.tar.gz'
             root = 'multi-agent-project-starter-main/'
             with tarfile.open(archive, 'w:gz') as package:
-                package.add(REPO / 'scripts' / 'install.sh', root + 'scripts/install.sh')
                 for name, text in (('ASK_ME.md', 'Bootstrap instructions\n'), ('.claude/agents/director.md', 'Claude agent\n')):
                     data = text.encode()
                     info = tarfile.TarInfo(root + 'template/' + name)
@@ -214,7 +212,7 @@ class InstallerTests(unittest.TestCase):
             script = (
                 'curl() { [ "$4" = "$STARTER_URI" ] || { echo "Unexpected URI $4" >&2; return 1; }; '
                 'cp -- "$STARTER_ARCHIVE" "$3"; }\n'
-                + (REPO / 'scripts' / 'web-install.sh').read_text(encoding='utf-8')
+                + (REPO / 'scripts' / 'install.sh').read_text(encoding='utf-8')
             )
             temp = scratch / 'temp'
             temp.mkdir()
@@ -254,6 +252,10 @@ class InstallerTests(unittest.TestCase):
             for index, (shell, script_name) in enumerate(installers()):
                 with self.subTest(shell=shell[0]):
                     target = Path(temporary) / f'project {index}'
+                    # A local run must name its destination instead of installing into the current directory.
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        run(*shell, str(REPO / 'scripts' / script_name), cwd=temporary)
+                    self.assertFalse((Path(temporary) / 'ASK_ME.md').exists())
                     run(*shell, str(REPO / 'scripts' / script_name), str(target))
                     for relative in (
                         'ASK_ME.md',
