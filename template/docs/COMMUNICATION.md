@@ -10,6 +10,20 @@ Codex can start a persistent CLI thread with `codex exec --json -` and a brief o
 
 Start a Claude role in the Code tab or run `claude --name PROJECT-ROLE` from its working directory. Give it the role briefing and confirm that it can run `python tools/session.py status` with its normal permissions. Get the real UUID from `/status` or the full `sessionId` in `claude agents --json --all --cwd PROJECT_DIRECTORY`. If you choose `claude --bg`, use the short job `id` for `claude attach JOB_ID` and the full `sessionId` for `register`. Review native background worktree isolation and its Git behavior before using it for roles authorized to edit. A background worker can stop when idle. Keep the role loaded or pin it in agent view if it needs to receive messages. Use `claude -p --output-format stream-json --verbose` for a one-shot readiness check in a trusted project and use `capture` on its `system/init` or `result` record. Check which authentication is active before a headless run. See [Claude CLI reference](https://code.claude.com/docs/en/cli-reference), [background sessions](https://code.claude.com/docs/en/agent-view) and [programmatic mode](https://code.claude.com/docs/en/headless).
 
+### Launch Claude Code from Codex
+
+Change to the directory where the Claude session should work, normally the project root, before running a command. The role's surface preference in [MODELS.md](MODELS.md) picks the row. Desktop is the default, and the terminal row is for an owner who chose CLI-only sessions.
+
+| Surface | New session | Existing session |
+| --- | --- | --- |
+| Claude Desktop (default) | `claude --desktop "PROMPT"` | `claude --desktop --resume UUID "PROMPT"` |
+| Terminal only | `claude -p "PROMPT"` | `claude -p --resume UUID "PROMPT"` |
+
+- A Desktop command hands the session to the Desktop app and exits. Continue the conversation there. If Desktop is already open, the session loads there and queues later prompts.
+- `--resume` takes the session UUID, never a session name. Get it from `/status` in the session or from the earlier launch output.
+- A terminal session started with `-p` runs one turn and stays out of Desktop. Check the active authentication first, as described below for headless runs.
+- To view a session that Codex created, run `claude --desktop --resume UUID` without a prompt. It opens the session in Desktop without sending a message.
+
 For registration from within a standalone Claude session, the shell tool can pass `CLAUDE_CODE_SESSION_ID` directly as the ID to `register` when Claude exports it. On explicit resume, confirm it matches the expected UUID. `receive` checks this ID for a Claude target when the variable is available. See [Claude Code environment variables](https://code.claude.com/docs/en/env-vars).
 
 When starting a headless session, retain its provider output in a private local location only for as long as needed. Observe the process exit code and verify the expected readiness response. If neither automatic creation nor reliable ID capture is available, ask the user to open a new provider chat with the role brief. Record provisioning as pending until you can confirm readiness and see the real ID.
