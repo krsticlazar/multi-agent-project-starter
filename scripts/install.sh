@@ -11,7 +11,7 @@ install_tree() {
         name=${entry##*/}
         relative=$prefix$name
         case "$name" in
-            .git|.runtime|__pycache__|.env|.env.*|*.key|*.pem) continue ;;
+            .git|.runtime|.env|.env.*|*.key|*.pem) continue ;;
         esac
         if [[ $relative == .claude/settings.local.json ]]; then
             continue

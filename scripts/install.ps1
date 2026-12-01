@@ -22,7 +22,7 @@ function Assert-UnlinkedDirectories($Directory) {
 function Install-TemplateTree($SourceDirectory, $TargetDirectory, $Prefix) {
     foreach ($entry in Get-ChildItem -LiteralPath $SourceDirectory -Force) {
         $relative = $Prefix + $entry.Name
-        if ($entry.Name -in '.git', '.runtime', '__pycache__', '.env' -or `
+        if ($entry.Name -in '.git', '.runtime', '.env' -or `
             $entry.Name -like '.env.*' -or $entry.Extension -in '.key', '.pem' -or `
             $relative -eq '.claude/settings.local.json') {
             continue

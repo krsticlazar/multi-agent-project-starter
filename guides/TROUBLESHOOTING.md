@@ -18,19 +18,17 @@ If the native Windows sandbox blocks the Bootstrap session's filesystem commands
 
 Confirm the client, account and workspace, project directory, and OS runtime. A saved session ID can be valid even when the client does not show it in the current sidebar. Check the native session list in the same environment. [Verification results](VERIFICATION.md) · [Communication workflow](../template/docs/COMMUNICATION.md)
 
-Claude's interactive picker omits sessions created with `-p`, including named sessions started in the correct folder. Use the saved UUID to continue one. For a role that must appear in both lists, start it interactively in the project root. After the turn, exit Claude and run `claude --desktop --resume UUID` in a terminal with attached input and output. If Codex reports a non-interactive invocation, allocate a PTY for the handoff command. [Launch Claude Code from Codex](../template/docs/COMMUNICATION.md#launch-claude-code-from-codex)
+Claude's interactive picker omits sessions created with `-p`. Continue one by its saved UUID, or follow the [terminal procedure](../template/docs/COMMUNICATION.md#launch-claude-code-from-codex) for a role that must appear in both lists.
 
 ## Codex says “This conversation is open in another app”
 
-The CLI and Desktop allow one writer per thread. If Desktop has the thread open, use `codex queue --thread UUID --message TEXT --resume` to send the instruction to that thread. Direct `codex resume` offers retry or fork. The queue command can warn about the active writer after accepting the message. Check the target history before retrying. [Verification results](VERIFICATION.md#native-transport)
+Each thread has one writer, so `codex resume` cannot take over a thread open in Desktop. Send to it with `codex queue` as described in [provider routing](../template/docs/COMMUNICATION.md#provider-routing).
 
 ## A turn stopped, a handoff failed, or a provider hit a limit
 
 Check the assigned task and local runtime status. A terminal task report needs an explicit outcome and evidence. Keep the pending report and checkpoint, then send it only once when the destination becomes available. If a subscription limit triggered a pause, checkpoint ongoing work and wait for explicit approval before resuming. [Project workflow](../template/docs/WORKFLOW.md) · [Communication workflow](../template/docs/COMMUNICATION.md)
 
-If `codex queue` prints a receipt without a target response, check the thread's history and `codex app-server daemon version`. A busy target can run the queued instruction after its current turn. An unloaded thread can keep an item pending when `--resume` was omitted. A failed `--resume` attempt can produce a warning and exit 0. Check for the original request before sending another command. [Provider routing](../template/docs/COMMUNICATION.md#provider-routing)
-
-For Claude, use the open session in its own client, or close it before resuming the exact UUID from another shell. An external CLI turn can succeed while the original terminal continues on a separate branch of the same transcript. [Terminal and Desktop procedure](../template/docs/COMMUNICATION.md#launch-claude-code-from-codex)
+If `codex queue` exits 0 without a target response, check the thread's history and `codex app-server daemon version` before sending again. A Claude session open in another client must be closed before you resume it. See [provider routing](../template/docs/COMMUNICATION.md#provider-routing).
 
 ## Runtime state appears in `git status`
 
