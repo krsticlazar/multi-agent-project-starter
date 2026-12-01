@@ -4,7 +4,7 @@
 
 Install and sign in to at least one official client. For Codex CLI, use `codex --version` and `codex login status`. To sign in with a ChatGPT subscription, run `codex login`. For Claude Code, use `claude --version` and `claude auth status`. To sign in with a Claude subscription, use `claude auth login` or `/login` inside Claude Code. Account availability and organization policy determine which models and features are offered. [Codex authentication](https://learn.chatgpt.com/docs/auth) · [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) · [Claude Code terms](https://code.claude.com/docs/en/legal-and-compliance)
 
-Use compatible local runtimes across the project. Keep native Windows and WSL2 sessions separate unless you have explicitly verified the environment and transport. Git is optional for setup and required for worktrees. Python 3.10 or newer enables the session helper. You can run the documented manual handoff using the project files and your client without Python.
+Use compatible local runtimes across the project. Keep native Windows and WSL2 sessions separate unless you have explicitly verified the environment and transport. Git is optional for setup and required for worktrees.
 
 ## Download and install
 
@@ -65,10 +65,8 @@ You can use Codex for every role, Claude Code for every role, or assign a provid
 
 Tell Director what you want and how you will know it works. Ask it to record deferred ideas in the idea queue. Director routes authorized work to the Orchestrator and brings in Planner for initial architecture or larger changes. Approve a draft plan through Director before implementation starts. The Orchestrator records work in `tasks/INDEX.md` and reports review and verification separately through Director. Review changes locally and decide when to commit or push.
 
-For local Codex sessions, configure the [automatic TASK and REPORT path](../template/docs/COMMUNICATION.md#automatic-codex-delivery). Start the native daemon for saved idle targets and register the actual Director and Orchestrator thread IDs. On Windows, use the [verified Desktop setup](VERIFICATION.md#live-codex-workflow) with both sessions loaded and able to run the relay helper.
-
-For Claude or mixed sessions, register and verify both roles first, then set the outgoing `TASK` route and return `REPORT` route in their briefs. A loaded Claude session can receive a native peer marker. An external sender can use the opt-in Claude CLI relay if the target is discoverable and you approve the extra subscription turn. [Claude delivery](../template/docs/COMMUNICATION.md#delivery-to-claude-code)
+Keep each role's provider UUID and project directory in the primary checkout's ignored `.runtime/STATE.md`. For a Codex target, run `codex queue --thread UUID --message 'Read the approved task brief.' --resume` directly from the sender's shell. Use the same command for Desktop, terminal and unloaded threads. Confirm the new turn produced the expected result. For a Claude target, start a new session or resume its UUID after the previous client has closed it. The optional Desktop handoff uses the same UUID after the terminal turn exits. [Native CLI procedures](../template/docs/COMMUNICATION.md#provider-routing)
 
 ## Upgrade a customized installation
 
-Download the new version into a separate directory. Install into a scratch project, compare it with your working installation, and apply the changes you want. Running the installer again can add missing files, and preserves any existing files it encounters. Keep your current plan, task records, memory, and local runtime. Check the changelog and the session helper help before bringing any changed commands into a running project. [Changelog](../CHANGELOG.md)
+Download the new version into a separate directory. Install into a scratch project, compare it with your working installation, and apply the changes you want. Running the installer again can add missing files, and preserves any existing files it encounters. Keep your current plan, task records, memory, and local runtime. [Changelog](../CHANGELOG.md)

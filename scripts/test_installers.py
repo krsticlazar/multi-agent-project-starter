@@ -55,7 +55,7 @@ class InstallerTests(unittest.TestCase):
                 '.claude/agents/director.md': 'Claude agent\n',
                 '.codex/agents/director.toml': 'Codex agent\n',
                 '.agents/skills/checkpoint/SKILL.md': 'Shared skill\n',
-                '.runtime/state.json': 'local fixture\n',
+                '.runtime/STATE.md': 'local fixture\n',
                 '.claude/settings.local.json': 'local fixture\n',
                 '.env.local': 'local fixture\n',
             }
@@ -267,10 +267,10 @@ class InstallerTests(unittest.TestCase):
                         '.claude/settings.json',
                         '.ignore',
                         '.agents/skills/project-checkpoint/SKILL.md',
-                        'tools/session.py',
                     ):
                         self.assertEqual((target / relative).read_bytes(), (REPO / 'template' / relative).read_bytes())
                     self.assertFalse((target / '.runtime').exists())
+                    self.assertFalse((target / 'tools').exists())
 
 
 if __name__ == '__main__':

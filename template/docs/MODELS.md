@@ -7,7 +7,7 @@ Bootstrap records the actual operating profile here. Native adapters inherit the
 - Profile:
 - Approved providers and subscription types:
 - Client or workspace constraints:
-- Desktop visibility by role and project (Desktop by default, or terminal only):
+- Session preference for each role (terminal only, or handoff to its Desktop project folder):
 - Planning mode: Planner led
 - Supervisor consult approval: per consult when enabled (off by default)
 - Allow same tier review for noncritical tasks: no unless the owner opts in

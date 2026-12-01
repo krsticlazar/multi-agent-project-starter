@@ -1,6 +1,6 @@
 # Verification and platform status
 
-Last checked on 2026-11-26. In a new environment, verify native feature availability with the installed provider and the selected account.
+Session communication was checked on native Windows 11 with Codex CLI 0.172.0. The Desktop and picker tests used Claude Code 2.1.332 on 2026-11-30. The direct CLI checks were repeated with Claude Code 2.1.333 on 2026-12-01.
 
 ## Installation
 
@@ -16,19 +16,26 @@ Codex detected the project guidance and the checkpoint skill through the native 
 
 | Route | Verified on Windows | Use |
 | --- | --- | --- |
-| Codex → Codex | With Codex CLI 0.172.0, `queue --resume` woke a saved idle session, and an open idle Desktop session consumed an external queue item. | Use the registered UUID. Verify native acceptance, envelope receipt and task completion separately. |
-| Claude Code → Claude Code | With CLI 2.1.332, a sender reached a named local peer through `SendMessage`, and the idle target answered without a user prompt. | Use the native tools with verified local peers. Keep the envelope pending until `receive`. |
-| Claude Code → Codex | Uses the same Codex queue. A live run from a Claude shell is still open. | `send FILE --wake` |
-| Codex → Claude Code | The official Claude `-p` client delivered a marker through native `SendMessage`, and the running target answered. | With owner opt-in, `send FILE --wake --claude-relay NAME`, then `receive`. |
+| Codex → Codex | With CLI 0.172.0 the Codex shell queued a marker to a loaded idle thread and verified the matching completed turn. A separate queue item sent without `--resume` while the target was unloaded waited until the thread was loaded. An earlier check verified delivery to an open idle Desktop session. | Use the provider-issued thread UUID. Verify the new completed turn and the requested output. |
+| Existing Claude conversation | Claude CLI 2.1.332 continued a closed conversation by UUID and returned a new answer with its earlier context. | Continue in the recipient's terminal, or resume it after its writer exits. |
+| Claude Code → Codex | Claude's Bash tool queued two distinct markers. A saved `notLoaded` thread completed the first with `--resume`. The same thread, confirmed loaded and idle, completed the second without it. Both replies were verified in the target's turn history. | Run `codex queue` from Claude's shell. Check the completed target turn. |
+| Codex → Claude Code | Terminal creation, UUID continuation and handoff to the Desktop project folder all worked. | Use the [terminal procedure](../template/docs/COMMUNICATION.md#launch-claude-code-from-codex). |
 
-The Codex App Server listed `gpt-6.2-sol` and `gpt-6.2-astra` with `low` through `ultra` reasoning, and `gpt-6-luna` through `max`, for the test account. [Codex CLI](https://learn.chatgpt.com/docs/cli/reference) · [Codex App Server](https://learn.chatgpt.com/docs/app-server) · [Claude Code messaging](https://code.claude.com/docs/en/cross-session-messaging) · [Claude Code CLI](https://code.claude.com/docs/en/cli-reference)
+The owner verified the single-writer lock in both directions. For a thread open in Codex Desktop, `codex resume UUID "PROMPT"` stopped with “This conversation is open in another app” and offered retry or fork. `codex queue --thread UUID --message TEXT` delivered the instruction to the same open thread.
+
+With `codex queue --thread UUID --message TEXT --resume`, a throwaway thread open in Desktop completed the requested turn despite an active-writer warning. An idle terminal TUI completed separate queued turns with and without that option. For an unloaded target the queue option loaded the saved thread and delivered the message. When the terminal was busy, the queue accepted a message during the current turn. The next turn started 62 ms after the first completed and returned the requested marker.
+
+With Claude Code 2.1.333, `claude -p --resume` wrote to a throwaway UUID already open in Desktop. Its Desktop index retained the earlier activity time. Whether Desktop displayed the new turn or preserved it after later input could not be established from disk. In a separate idle terminal session, the original client and the second process wrote replies with divergent parent chains under the same UUID. Close the session in its current client before resuming from elsewhere.
+
+The Codex App Server listed `gpt-6.2-sol` and `gpt-6.2-astra` with `low` through `ultra` reasoning, and `gpt-6-luna` through `max`, for the test account. [Codex CLI](https://learn.chatgpt.com/docs/cli/reference) · [Codex App Server](https://learn.chatgpt.com/docs/app-server) · [Claude Code CLI](https://code.claude.com/docs/en/cli-reference)
 
 ## Desktop
 
-- **Codex Desktop.** A `codex://threads/<id>` link opened a headless session with its history. External queue items started turns in an open idle session, including one queued during an active turn. Automatic sidebar placement and TUI handoff are unverified. [Codex Desktop commands](https://learn.chatgpt.com/docs/reference/commands)
-- **Claude Code Desktop.** CLI 2.1.332 exposes `--desktop`. CLI and Desktop keep separate session lists, so end the previous writer before opening the same UUID in Desktop. Roster discovery of Desktop-managed sessions, live cross-surface delivery and Desktop history display are open. [Claude Code Desktop](https://code.claude.com/docs/en/desktop#coming-from-the-cli)
+- **Codex Desktop 26.1120.6357.0.** The Windows package registers the `codex:` URL scheme. The interactive CLI's `/app` command uses `codex://threads/<id>` for the current thread. An earlier Windows check opened a headless thread by that link and delivered queued turns to an idle Desktop thread. Automatic project sidebar placement remains unverified. [Codex Desktop commands](https://learn.chatgpt.com/docs/reference/commands) · [CLI 0.172.0 handoff implementation](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/tui/src/app/history_ui.rs)
+- **Claude Desktop 6.28899.6.0.** With Desktop running, PowerShell 5.1, Git Bash and the Codex shell with a PTY all transferred a closed CLI session using `claude --desktop --resume UUID` (exit 0). Desktop indexed the original UUID under the exact project folder, for both print-mode and interactive histories. Adding a prompt to `--desktop`, with or without `--resume UUID`, exited 1. The Codex shell with redirected output also exited 1. The foreground process changed to Claude Desktop after a successful handoff. Cold start was untested because Desktop was already running. [CLI handoff procedure](../template/docs/COMMUNICATION.md#launch-claude-code-from-codex)
+- **Claude CLI picker.** In the same project, exact-name searches found the interactive session and a stopped background session. The picker omitted a named print-mode session whose explicit UUID resumed successfully. New print sessions started with lowercase and extended-length drive paths used the same transcript directory as the ordinary uppercase path on this host. The lowercase spelling persisted in the individual transcript. A supervised interactive turn followed by `/exit` preserved the UUID for handoff. [Claude sessions](https://code.claude.com/docs/en/sessions#where-the-session-picker-looks)
 
-For the first real project check, record each role's ID and workspace. Confirm native acceptance, one `receive` per envelope, and a `REPORT` visible to the Director. Check that a held or unidentified Claude peer leaves the envelope pending. Keep one writer per session.
+For a new project, confirm the role UUID and workspace, send one authorized instruction, and verify the expected reply and task output. Keep one writer per session.
 
 ## Local document discovery
 
@@ -36,8 +43,8 @@ A synthetic Windows fixture checked the [FileMap rules](../template/docs/FILEMAP
 
 ## Live Codex workflow
 
-A disposable Windows project ran from installation to final report with live Codex agents: Bootstrap, Director, Planner, owner approval, Orchestrator, one native worker, and a `REPORT` back to the Director. In a later fixture, two already-loaded Desktop sessions with workspace access completed a `TASK` and `REPORT` round trip without an intermediate user prompt, and replayed envelopes reused their receipts.
+A disposable Windows project ran from installation to final report with live Codex agents: Bootstrap, Director, Planner, owner approval, Orchestrator, one native worker, and a `REPORT` back to the Director.
 
-**Current Windows boundary.** Keep both Desktop sessions loaded with verified workspace access. The daemon can wake an unloaded session, but unattended execution in that process depends on Windows workspace provisioning. When the target cannot run the helper, the envelope stays pending.
+**Current Windows boundary.** A queued instruction runs with the target's native permissions. Verify its workspace access before assigning work.
 
-For the project workflow, use the [getting-started guide](GETTING_STARTED.md) and the [relay procedure](../template/docs/COMMUNICATION.md).
+For the project workflow, use the [getting-started guide](GETTING_STARTED.md) and the [CLI procedure](../template/docs/COMMUNICATION.md).

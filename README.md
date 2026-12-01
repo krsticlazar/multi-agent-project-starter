@@ -67,13 +67,12 @@ Key points:
 * **One owner per shared document.** Requirements, memory, plans, and tasks live in the project, not in chats.
 * **Safe installation.** The installer keeps existing files and Git configuration and reports each collision.
 * **Optional parallel work.** Small tasks take a direct path, and larger phases can delegate through specialist roles and Git worktrees.
-* **No hidden services.** The starter stores no provider credentials and operates no telemetry or relay service.
+* **No hidden services.** The starter stores no provider credentials and collects no telemetry.
 
 ### Built With
 
 * Markdown rules, roles, and native agent definitions for Codex and Claude Code
 * PowerShell and Bash installers
-* An optional Python session helper (`tools/session.py`)
 
 ## Getting Started
 
@@ -81,7 +80,6 @@ Key points:
 
 * One signed-in AI coding client: OpenAI Codex or Claude Code
 * Git, for worktrees
-* Python 3.10 or newer, for the optional session helper
 
 The installers are tested on Windows. See [Getting started](guides/GETTING_STARTED.md) for platform details and [verification results](guides/VERIFICATION.md) for what is checked and what is still pending.
 
@@ -123,7 +121,7 @@ The installer copies files from `template/`, including hidden provider directori
 3. **Orchestrator** delegates approved work directly by default, maintains the task index and memory, and reports independent review and acceptance checks separately. Optional Bosses coordinate parallel streams, multiple patches or distinct review questions.
 4. **Supervisor** gives one scoped opinion when a [consultation trigger](template/docs/WORKFLOW.md#events-and-escalation) and owner approval apply. Director reports outcomes and brings consequential decisions to you.
 
-The project documents carry progress across sessions, and an optional local relay passes `TASK` and `REPORT` messages between Codex and Claude Code sessions. On a confirmed usage limit, stop new project work, checkpoint the current changes, and wait for explicit approval to resume. See [the operational workflow](template/docs/WORKFLOW.md) and [session communication](template/docs/COMMUNICATION.md).
+The project documents carry progress across sessions, and the provider CLIs carry authorized handoffs using the recipient's native session ID. On a confirmed usage limit, stop new project work, checkpoint the current changes, and wait for explicit approval to resume. See [the operational workflow](template/docs/WORKFLOW.md) and [session communication](template/docs/COMMUNICATION.md).
 
 ### Project files
 
@@ -134,7 +132,7 @@ The project documents carry progress across sessions, and an optional local rela
 | `docs/` | Architecture, decisions, workflow, code review, roles, models, and tools |
 | `tasks/` | Task index, idea queue, and task records |
 | `.codex/`, `.claude/`, `.agents/skills/` | Native configuration and skills |
-| `tools/session.py`, `.runtime/` | Optional helper and local state created during setup |
+| `.runtime/` | Private session notes, handoffs and project pause |
 | `.ignore` | Keeps selected Git-ignored local documents discoverable through `@` in Codex and Claude Code ([details](template/docs/FILEMAP.md)) |
 
 Owners publish checkpoints themselves or authorize an agent to publish a specific checkpoint. Tags and releases stay with the owner. Bootstrap records the project's [GitHub, visibility, publishing and local-only workflow choices](template/docs/GIT_SETUP.md). Selected providers and third-party tools process data under their own terms.

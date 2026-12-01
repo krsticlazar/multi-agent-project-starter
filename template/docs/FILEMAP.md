@@ -10,12 +10,13 @@ Put any other local document under `.runtime/` as Markdown:
 
 | Path | Content |
 | --- | --- |
+| `.runtime/STATE.md` | Current role UUIDs, workspaces, assignments and project pause |
 | `.runtime/docs/` | Local plans, task notes and internal documentation |
 | `.runtime/prompts/` | Local prompts and briefs |
-| `.runtime/handoffs/` | Handoff notes beside pending relay envelopes |
+| `.runtime/handoffs/` | Handoff notes and reports awaiting the next authorized turn |
 | `.runtime/archive/` | Stale local documents, hidden from discovery |
 
-Only `*.md` under `.runtime/` is discoverable. Session state, envelopes, logs, keys and other files there stay hidden.
+Only `*.md` under `.runtime/` is discoverable. Non-Markdown files are excluded from the search rules below.
 
 ## Rules for agents
 

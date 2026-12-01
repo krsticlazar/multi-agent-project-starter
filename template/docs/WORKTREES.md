@@ -11,7 +11,7 @@ Use linked Git worktrees for concurrent writers when their file scopes can be is
 
 ## Local-only workflow records
 
-Before launching a role from a linked worktree, give it the primary checkout path, assigned scope, and exact paths for the local role briefing and shared records. If the client requires a briefing in its own root, transfer only the authorized files and verify that they are ignored before any staging. If the helper is absent, run `python PRIMARY/tools/session.py --cwd WORKTREE status` with the actual paths to check access. Keep shared state in the primary checkout and verify access on the intended client. For a fresh clone restore the approved local setup from the owner's private copy. [Local-only Git setup](GIT_SETUP.md#opt-into-local-only-workflow-records)
+Before launching a role from a linked worktree, give it the primary checkout path, assigned scope, and exact paths for the local role briefing and shared records. If the client requires a briefing in its own root, transfer only the authorized files and verify that they are ignored before any staging. From the role's client, verify it can read `.runtime/STATE.md` and the assigned handoff at their paths in the primary checkout. For a fresh clone restore the approved local setup from the owner's private copy. [Local-only Git setup](GIT_SETUP.md#opt-into-local-only-workflow-records)
 
 ## Transfer uncommitted files
 
