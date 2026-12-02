@@ -18,6 +18,8 @@ If the native Windows sandbox blocks the Bootstrap session's filesystem commands
 
 Confirm the client, account and workspace, project directory, and OS runtime. A saved session ID can be valid even when the client does not show it in the current sidebar. Check the native session list in the same environment. [Verification results](VERIFICATION.md) · [Communication workflow](../template/docs/COMMUNICATION.md)
 
+Codex Desktop lists a thread created with `codex exec` as an automation run, not a local chat. Its rollout file shows `source: exec`. Start the role again as an [interactive session](../template/docs/COMMUNICATION.md#open-or-resume-a-session), record the new thread ID and retire the old one.
+
 Claude's interactive picker omits sessions created with `-p`. Continue one by its saved UUID, or follow the [terminal procedure](../template/docs/COMMUNICATION.md#launch-claude-code-from-codex) for a role that must appear in both lists.
 
 ## Codex says “This conversation is open in another app”

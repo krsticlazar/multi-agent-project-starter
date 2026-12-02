@@ -1,6 +1,6 @@
 # Verification and platform status
 
-Checked on native Windows 11 with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.0, Claude Code 2.1.332–2.1.333 and Claude Desktop 6.28899.6.0, from 2026-11-30 to 2026-12-01.
+Checked on native Windows 11 with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.0, Claude Code 2.1.332–2.1.333 and Claude Desktop 6.28899.6.0, from 2026-11-30 to 2026-12-02.
 
 ## Installation
 
@@ -13,6 +13,7 @@ Checked on native Windows 11 with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.
 | Route | Result |
 | --- | --- |
 | Any session → Codex | `codex queue --thread UUID --message TEXT --resume` delivered to a thread open in Desktop, open in a terminal, busy, or not loaded. Each delivery was confirmed in the target's turn history. |
+| New Codex role | A thread started with `codex exec` (`source: exec`) appeared in Codex Desktop as an automation run. A thread started as an interactive `codex` session from the project root (`source: cli`) opened through `codex://threads/THREAD_ID` as a local conversation and ran in Desktop. |
 | Codex → Claude Code | `claude -p` created or continued a closed session by UUID. `claude --desktop --resume UUID` then added it to the Desktop project list from PowerShell, Git Bash and the Codex shell. |
 | Claude Code → Claude Code | Native `SendMessage` reached a local peer, which answered without a user prompt. |
 
