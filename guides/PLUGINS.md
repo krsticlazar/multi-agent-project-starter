@@ -2,23 +2,9 @@
 
 Start with the shipped agent definitions and checkpoint skill. Record optional additions in the project's [`docs/PLUGINS.md`](../template/docs/PLUGINS.md) during Bootstrap. Check the installation scope, granted tools, data sharing, and terms before opting in. Keep credentials in the provider's supported credential store and out of project files.
 
-## Bring your own catalog
+## Default list
 
-Keep a personal Markdown catalog of the plugins you use, with short notes on when to use each. Reuse it in each project by pasting it into the `## Owner catalog` section of the installed `docs/PLUGINS.md` before Bootstrap, or by pasting it when Bootstrap asks about add-ons. Bootstrap keeps the text, records what is actually installed, and agents name the relevant entries when they delegate. Keep credentials out of the catalog.
-
-## Optional catalog
-
-The install paths and licenses below come from the publishers. The starter does not install or verify these components on your account.
-
-| Addition | When to use it | Compatibility and installation |
-| --- | --- | --- |
-| Matt Pocock's `grill-me` | An optional interview skill for fleshing out ideas. It calls `grilling`, which surfaces and resolves design choices in rounds. | MIT. The publisher documents the `mattpocock-skills` plugin for Claude Code and Codex. [Install and skill index](https://github.com/mattpocock/skills) · [Grilling instructions](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md) |
-| Codex plugin for Claude Code | Delegate a scoped Codex task or review code from Claude Code. | Apache-2.0. In Claude Code, add marketplace `openai/codex-plugin-cc`, install `codex@openai-codex`, reload plugins, then run `/codex:setup`. A signed-in Codex CLI is needed. [OpenAI plugin](https://github.com/openai/codex-plugin-cc) |
-| Context7 | Look up current library documentation with an MCP tool. | MIT repository. Context7 documents plugins and OAuth for both clients. Choose the manual method if you need to control exactly which configuration files change. [Context7 installation](https://context7.com/docs/installation) · [License](https://github.com/upstash/context7) |
-| Superpowers | Add a specific development workflow where it fits the approved project process. | MIT. Follow the provider-specific steps for the Claude Code, Codex app, or Codex CLI integration. Check for overlapping planning and delegation policies. [Superpowers installation](https://github.com/obra/superpowers#installation) |
-| Code Simplifier | Simplify the implementation of a scoped change while preserving behavior. | Apache-2.0 Claude Code option. Install `code-simplifier@claude-plugins-official` through the native plugin system. A scoped simplification prompt works on either client. [Anthropic marketplace listing](https://claude.com/plugins/code-simplifier) · [License](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/code-simplifier/LICENSE) |
-| Playwright MCP | Browser interaction for a project that needs web UI verification. | Apache-2.0. The repository documents Node.js prerequisites and native Claude Code and Codex MCP installation. Limit browser access to the intended test workspace. [Microsoft Playwright MCP](https://github.com/microsoft/playwright-mcp) |
-| GitHub MCP | Read GitHub data that local Git and `gh` cannot provide. | MIT. Use the official client guide and grant only needed access. Choose read-only tools when the task is analysis. [GitHub MCP Server](https://github.com/github/github-mcp-server) |
+The installed [`docs/PLUGINS.md`](../template/docs/PLUGINS.md) ships with a default list: each add-on with its purpose, commands, source and license. Bootstrap shows the list and asks which entries to keep or remove and whether to paste more. To reuse your own list in every project, edit that file in your fork, or paste it under `## Owner notes` before Bootstrap. The starter does not install or verify these add-ons on your account.
 
 ## Scope and capabilities
 

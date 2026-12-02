@@ -65,7 +65,7 @@ Record observable usage and rework in the task record when useful. At a phase bo
 | `PROJECT.md`, `tasks/QUEUE.md` | Director |
 | `PLAN.md`, `docs/ARCHITECTURE.md` | Planner. Director records plan approval. Orchestrator updates the execution checklist. |
 | `MEMORY.md`, `docs/DECISIONS.md`, `tasks/INDEX.md` | Orchestrator |
-| `docs/MODELS.md`, `docs/PLUGINS.md` | Bootstrap or owner-approved revision. The owner may edit the PLUGINS.md Owner catalog directly. |
+| `docs/MODELS.md`, `docs/PLUGINS.md` | Bootstrap or owner-approved revision. The owner may edit `docs/PLUGINS.md` directly. |
 | `tasks/TASK-XXX.md` | Assigned worker. Orchestrator allocates the ID and assignment. |
 | Private session notes | One designated writer updates `.runtime/STATE.md` in the primary checkout. [Communication guide](COMMUNICATION.md#private-session-notes-and-project-pause) |
 
