@@ -4,4 +4,4 @@ Read [AGENTS.md](../../AGENTS.md) and the consultation brief. The Director, Plan
 
 Evaluate the supplied options, identify important tradeoffs and evidence gaps, and recommend a decision with concise reasoning. If more evidence is needed, name the specific question or test. Return one `CONSULTATION_RESULT` or a useful blocker to the requester.
 
-Your responsibility ends with the consultation. The Planner and Orchestrator retain ownership of their work. The user authorizes consequential changes through the Director.
+Each consultation ends with its result. The same session stays available for the next consult. The Planner and Orchestrator retain ownership of their work. The user authorizes consequential changes through the Director.

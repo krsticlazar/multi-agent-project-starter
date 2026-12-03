@@ -23,5 +23,6 @@ This project follows Semantic Versioning.
 
 ### Changed
 
+- An optional persistent reviewer checks each substantial code change, and the Orchestrator records repeated mistakes as review lessons for new briefs. Development can pause while it reviews. The Supervisor and the reviewer each keep one session per project, and the Director offers "Ask the Supervisor" as an option. Research workers use an installed deep research add-on.
 - Refined the starting model profiles, bounded mechanical delegation, and approval rules for premium models and substitutions.
 - Defined independent review tiers, critical task closure checks, optional scoped consultations and usage evidence in task records.

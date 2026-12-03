@@ -14,7 +14,7 @@
 | [Task workers](roles/worker.md) | Assigned task, narrowly scoped files and parent route | Assigned Boss, Planner or Orchestrator |
 | [Supervisor](roles/supervisor.md) | One consultation brief and evidence needed to answer it | Assigned Director, Planner or Orchestrator |
 
-Bootstrap prepares the environment once. The Director and Orchestrator persist as roles across session rotations. Activate the Planner for initial design and major approved revisions. Activate Bosses for work that benefits from coordination. Use the Supervisor on demand. The same role can use different physical sessions over time. A business task, native subagent, Git branch and Git worktree have their own lifecycles.
+Bootstrap prepares the environment once. The Director and Orchestrator persist as roles across session rotations. Activate the Planner for initial design and major approved revisions. Activate Bosses for work that benefits from coordination. Use the Supervisor on demand. The same role can use different physical sessions over time. An enabled Supervisor or persistent reviewer is one session per project: record its ID in `.runtime/STATE.md`, send every request to that ID, and start a new one only on [rotation](COMMUNICATION.md#rotation). A business task, native subagent, Git branch and Git worktree have their own lifecycles.
 
 ### Load context in layers
 
@@ -53,6 +53,8 @@ The Planner marks critical work in the plan. The Orchestrator checks the classif
 - Verification: `PASSED` when the required checks passed, `FAILED` when a check failed, or `NOT_RUN` with its reason when checks remain unrun. Record each check's actual result when evidence is mixed.
 
 Close critical work only with `REVIEWED` and `PASSED`, or with `REVIEWED_SAME_TIER`, `PASSED` and an explicit owner waiver recorded in the task. If a stronger reviewer is unavailable, keep the task open and have the Director present the options: wait, authorize an available stronger reviewer, or explicitly accept a fresh same tier review. For noncritical work that needs review, the same tier is acceptable only under recorded owner approval. In either case, unresolved [blocking findings](REVIEW.md#finding-labels) or failed or unrun required checks keep the task open. A report can close the assigned execution slice while recording a blocked task. After material fixes or newly run checks, update their evidence before closure.
+
+If the owner enabled a persistent reviewer, the Orchestrator sends it each substantial code change, not only work at closure, and names the installed review add-ons from [PLUGINS.md](PLUGINS.md) in the request. The reviewer reports findings and guidance directly to the Orchestrator. The Orchestrator records each recurring mistake as a one-line lesson under Review lessons in [memory](../MEMORY.md) and puts the relevant lessons into every new brief. If the owner also chose a review pause, start no new development while a review runs.
 
 Record observable usage and rework in the task record when useful. At a phase boundary, summarize meaningful patterns in [memory](../MEMORY.md) and model choices that result from them in [decisions](DECISIONS.md). Compare first pass acceptance, rework and observed usage across comparable tasks before proposing a profile change. Use the existing task records and parent route for continuity.
 

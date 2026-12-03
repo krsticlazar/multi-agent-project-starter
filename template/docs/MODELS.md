@@ -11,6 +11,7 @@ Bootstrap records the actual operating profile here. Native adapters inherit the
 - Planning mode: Planner led
 - Supervisor consult approval: per consult when enabled (off by default)
 - Allow same tier review for noncritical tasks: no unless the owner opts in
+- Persistent reviewer (model, effort) and review pause: off unless the owner opts in
 
 Confirm each role independently before session creation. A model approved for development or research leaves the Orchestrator's model and effort open. Obtain separate approval when a model uses paid credits.
 
@@ -36,7 +37,7 @@ Confirm each role independently before session creation. A model approved for de
 | Bootstrap, Director | Sol medium | Sol medium | Sonnet medium |
 | Planner | Opus medium | Sol high | Opus medium |
 | Orchestrator | Sol medium | Sol medium | Sonnet medium, or Opus medium for complex phases |
-| Supervisor | Off by default. Authorized Fable when available, or a scoped Opus consult | Off by default. Astra only on explicit owner request | Off by default. Authorized Fable when available, or a scoped Opus consult |
+| Supervisor | Off by default. Authorized Fable when available, a scoped Opus consult, or Astra on explicit owner request | Off by default. Astra only on explicit owner request | Off by default. Authorized Fable when available, or a scoped Opus consult |
 | Substantive Research Worker | Sonnet medium under Opus, Sol medium under Sol | Sol medium | Sonnet medium |
 | Development Worker | Sol medium in the Codex chain, Sonnet medium in the Claude chain | Sol medium | Sonnet medium |
 | Bounded Mechanical Worker | Luna low to medium under Sol, Haiku or equivalent in Claude | Luna low to medium | Haiku or available equivalent |
