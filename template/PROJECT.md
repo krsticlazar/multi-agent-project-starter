@@ -22,7 +22,9 @@ User-facing language:
 
 GitHub repository and visibility:
 
-Checkpoint publisher (owner or agent with specific approval):
+Git control (owner, agent on approval, or agent locally):
+
+AI attribution in commits, pull requests and files (none unless the owner allows it):
 
 Layout (repository or workspace) and application repository path:
 

@@ -13,6 +13,7 @@ This project follows Semantic Versioning.
 - PowerShell and Bash installers that preserve existing project files, including hidden provider configuration.
 - Installation, model, plugin, troubleshooting, and contribution guides, plus checks for archive and installer behavior.
 - GitHub-first bootstrap choices and phase-scoped execution approvals.
+- Bootstrap asks for a Git control mode (owner, agent on approval, or agent locally) and whether AI attribution is allowed. By default there is none, and the Claude Code settings leave out its co-author trailer and pull request line.
 - One-line PowerShell and Bash installations into the current directory. Run from the web, `scripts/install.ps1` and `scripts/install.sh` download the GitHub archive, check its ref, and support commit pinning.
 - A default add-on list in `docs/PLUGINS.md` with commands and sources. Bootstrap shows it, the owner keeps, removes or pastes more entries, and agents use only the installed ones.
 - A code review guide in `docs/REVIEW.md`, adapted from Google's engineering practices, with a review standard, finding labels and a verdict that the closure rules use.
