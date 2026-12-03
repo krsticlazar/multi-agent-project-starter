@@ -57,6 +57,8 @@ Open the destination in a new session. Select a model and effort from the [model
 Read ASK_ME.md and follow its instructions to initialize and configure this project.
 ```
 
+Install the starter into the folder you will start sessions from. For the workspace layout this is the outer folder, and Bootstrap clones or creates the application repository inside it. See [two layouts](../README.md#two-layouts).
+
 Answer the short configuration interview. Bootstrap records the project description and constraints, signs off its own setup, and gives Director a narrow handoff. Review any provider configuration changes before trusting project-local settings. Follow the reported Director link or ID if the current client exposes it. Otherwise start a new session from the same project root and paste the handoff prompt Bootstrap provides.
 
 You can use Codex for every role, Claude Code for every role, or assign a provider to each role. For example, use Claude Code to plan and use Codex to execute, then exchange a short handoff and the shared plan through the [communication workflow](../template/docs/COMMUNICATION.md).

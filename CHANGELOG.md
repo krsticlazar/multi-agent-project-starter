@@ -12,11 +12,12 @@ This project follows Semantic Versioning.
 - Local session and communication workflow with durable handoffs and a coordinated usage pause.
 - PowerShell and Bash installers that preserve existing project files, including hidden provider configuration.
 - Installation, model, plugin, troubleshooting, and contribution guides, plus checks for archive and installer behavior.
-- GitHub-first bootstrap choices, local-only workflow records and phase-scoped execution approvals.
+- GitHub-first bootstrap choices and phase-scoped execution approvals.
 - One-line PowerShell and Bash installations into the current directory. Run from the web, `scripts/install.ps1` and `scripts/install.sh` download the GitHub archive, check its ref, and support commit pinning.
 - A default add-on list in `docs/PLUGINS.md` with commands and sources. Bootstrap shows it, the owner keeps, removes or pastes more entries, and agents use only the installed ones.
 - A code review guide in `docs/REVIEW.md`, adapted from Google's engineering practices, with a review standard, finding labels and a verdict that the closure rules use.
 - Cross-session handoffs through the native CLIs only. Any session sends to a Codex thread with `codex queue --thread UUID --message TEXT --resume`, whether the thread is open in Desktop, open in a terminal or unloaded. Codex starts or continues Claude in the terminal and hands the same UUID to the Desktop project list. One designated writer keeps role UUIDs, assignments and the usage pause in the private `.runtime/STATE.md`. Persistent Codex roles start as interactive `codex` sessions, because Codex Desktop lists `codex exec` threads as automation runs.
+- A workspace layout next to the repository layout. Bootstrap detects or asks which one fits, and records it in `AGENTS.md`. In the workspace layout the AI records stay in an outer folder, the application repository sits inside it, and every session starts from the outer folder. It replaces the local-only workflow records option.
 - A shared `.ignore` that keeps Git-ignored local Markdown records selectable through `@` in Codex and Claude Code, with placement rules in `docs/FILEMAP.md` and Claude Code `Read` deny rules for common secret files.
 
 ### Changed

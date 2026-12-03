@@ -112,6 +112,32 @@ Bootstrap records your language, project scope, provider, models, and optional t
 
 The installer copies files from `template/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap and merge the relevant instructions deliberately. In particular, review any existing `AGENTS.md`, `CLAUDE.md`, provider settings, project memory, and plan. Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
 
+### Two layouts
+
+Bootstrap asks where the AI records belong and records the answer in `AGENTS.md`.
+
+**Repository layout.** The starter and the application share one folder and one Git repository. Choose it when collaborators or cloud sessions should get the AI instructions and records by cloning.
+
+```text
+my-app/
+├── .git/
+├── AGENTS.md, CLAUDE.md, PROJECT.md, PLAN.md, MEMORY.md
+├── docs/, tasks/, .runtime/, .codex/, .claude/, .agents/
+└── src/, tests/, README.md
+```
+
+**Workspace layout.** The starter lives in an outer folder that is not a Git repository, and the application repository sits inside it. AI records never enter the application's Git history. Every session starts from the outer folder. Choose it for solo work with private AI records, and keep your own backup of the outer folder.
+
+```text
+my-app-workspace/
+├── AGENTS.md, CLAUDE.md, PROJECT.md, PLAN.md, MEMORY.md
+├── docs/, tasks/, .runtime/, .codex/, .claude/, .agents/
+├── .worktrees/
+└── my-app/
+    ├── .git/
+    └── src/, tests/, README.md
+```
+
 ## Usage
 
 ### Workflow
@@ -135,7 +161,7 @@ The project documents carry progress across sessions, and the provider CLIs carr
 | `.runtime/` | Private session notes, handoffs and project pause |
 | `.ignore` | Keeps selected Git-ignored local documents discoverable through `@` in Codex and Claude Code ([details](template/docs/FILEMAP.md)) |
 
-Owners publish checkpoints themselves or authorize an agent to publish a specific checkpoint. Tags and releases stay with the owner. Bootstrap records the project's [GitHub, visibility, publishing and local-only workflow choices](template/docs/GIT_SETUP.md). Selected providers and third-party tools process data under their own terms.
+Owners publish checkpoints themselves or authorize an agent to publish a specific checkpoint. Tags and releases stay with the owner. Bootstrap records the project's [GitHub, visibility, publishing and layout choices](template/docs/GIT_SETUP.md). Selected providers and third-party tools process data under their own terms.
 
 ### Guides
 

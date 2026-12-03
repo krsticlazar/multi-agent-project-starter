@@ -9,9 +9,9 @@ Use linked Git worktrees for concurrent writers when their file scopes can be is
 3. Keep `tasks/INDEX.md`, `MEMORY.md`, and the project runtime in the integration checkout. The worker works from a task snapshot and sends changes or checkpoints back. Changes in separate worktrees are independent until integrated.
 4. Ask the worker for its exact changed paths, including each new file and both sides of a rename. Inspect its status and diff. Include only assigned paths in the transfer. Ask about ambiguous ownership before proceeding.
 
-## Local-only workflow records
+## Workspace layout
 
-Before launching a role from a linked worktree, give it the primary checkout path, assigned scope, and exact paths for the local role briefing and shared records. If the client requires a briefing in its own root, transfer only the authorized files and verify that they are ignored before any staging. From the role's client, verify it can read `.runtime/STATE.md` and the assigned handoff at their paths in the primary checkout. For a fresh clone restore the approved local setup from the owner's private copy. [Local-only Git setup](GIT_SETUP.md#opt-into-local-only-workflow-records)
+Put worktrees in `./.worktrees/` inside the outer folder, for example `git -C ./REPO-NAME worktree add -b codex/task-001 ../.worktrees/task-001 HEAD`. Start the worker's session from the outer folder and give it the worktree path to edit. A session started inside a worktree does not load the outer `AGENTS.md`. Shared records stay in the outer folder, so nothing needs to be copied into the worktree. Desktop worktree modes need a Git project and do not apply here.
 
 ## Transfer uncommitted files
 

@@ -4,7 +4,7 @@ FileMap keeps useful Git-ignored documents selectable through the `@` file picke
 
 ## Where documents belong
 
-Track a document when everyone who clones the repository needs it and it holds no private data. This covers source documentation, `docs/`, `tasks/` and the root records in the default mode. In local-only mode the owner can keep `PLAN.md`, `MEMORY.md` and `PROJECT.md` out of Git, and `.ignore` already keeps them discoverable. See [local-only workflow records](GIT_SETUP.md#opt-into-local-only-workflow-records).
+Track a document when everyone who clones the repository needs it and it holds no private data. This covers source documentation, `docs/`, `tasks/` and the root records in the repository layout. In the workspace layout the outer folder is not a Git repository, so its `.gitignore` has no effect there and `.ignore` alone decides what the pickers hide.
 
 Put any other local document under `.runtime/` as Markdown:
 
@@ -27,7 +27,7 @@ Only `*.md` under `.runtime/` is discoverable. Non-Markdown files are excluded f
 5. After changing either file, run `git check-ignore -v -- PATH` for each new local path and confirm `git ls-files -- PATH` is empty. Where ripgrep is available, `rg --files --hidden` approximates what the pickers list.
 6. Read only the documents the current task needs, on demand. Do not import local documents into `AGENTS.md` or `CLAUDE.md`, and do not search or read `.runtime/` wholesale.
 7. Ignore rules and picker filtering are not access control. Every client can still open an explicit path. Keep secrets out of the project tree. Claude Code's shipped `Read` deny rules block its native reads of `.env`, `.env.*`, `*.pem` and `*.key` files, including `.env.example`. They do not filter the picker or isolate the filesystem.
-8. Ignored files are absent from fresh clones, new worktrees and cloud sessions. Pass explicit paths in the primary checkout, as in the [worktree procedure](WORKTREES.md#local-only-workflow-records).
+8. Ignored files are absent from fresh clones, new worktrees and cloud sessions. Pass explicit paths in the primary checkout.
 
 ## Client behavior
 

@@ -21,6 +21,12 @@ Each conversation has one writer. Codex refuses `codex resume` on a thread open 
 
 **Untested:** Claude Desktop cold start, automatic Codex sidebar placement, and whether Claude Desktop keeps a turn written from outside while the session is open there.
 
+## Workspace layout
+
+Checked on 2026-12-03 with an outer folder that is not a Git repository and an application repository in a subfolder. Codex (`codex exec`) and `claude -p` started from the outer folder loaded its `AGENTS.md`. Codex started inside the application repository loaded only the repository's own `AGENTS.md`. From the outer session, Codex wrote into the repository, created a worktree under `.worktrees/` with `git -C` and edited it. `rg --files --hidden` hid `.worktrees/` and non-Markdown runtime files. The interactive Codex start showed a trust prompt that called the outer folder a Git project. Without trust, Codex ignored the project `.codex/config.toml`.
+
+**Untested:** a trusted outer folder (project config and agents), the Claude Desktop handoff, Codex and Claude Desktop, and the `@` pickers.
+
 ## Local document discovery
 
 A Windows fixture checked the [FileMap rules](../template/docs/FILEMAP.md) in the `@` pickers of Codex CLI, Codex Desktop, Claude Code CLI and the Claude Desktop Code tab. Re-included documents were selectable and secrets stayed hidden. The Desktop Code tab needed qualified paths.

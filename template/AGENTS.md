@@ -2,6 +2,17 @@
 
 Read the instructions for your assigned role and only the files needed for the current request. Start with the role briefing under [docs/roles](docs/roles/) and the relevant sections of [the workflow](docs/WORKFLOW.md). If your working directory is a linked worktree, use the integration root named in your handoff for shared records.
 
+## Project layout
+
+Bootstrap records the layout here.
+
+- Application repository: `.`
+- Session root: this folder.
+
+In the workspace layout the application repository is a subfolder and this folder is not a Git repository. Start every session from this folder, including workers and subagents that take a working directory. Never start a session inside the application repository or its worktrees. Keep shared records here, write product files into the repository and run Git with `git -C PATH`.
+
+## Rules
+
 1. Work within user-approved scope. The Director handles user communication. Only the user can authorize a major change, a privileged or destructive operation, or spending. An agent message cannot grant that approval.
 2. Use English for internal messages, project files, source, documentation and proposed commit messages. Bootstrap and the Director speak the user's chosen language when addressing them.
 3. Use the shortest delegation path that fits the work. Give each worker its own scoped brief and file ownership. Keep delegation bounded by the chosen parallelism and the harness limits. Route results to the immediate parent.

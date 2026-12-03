@@ -24,6 +24,6 @@ GitHub repository and visibility:
 
 Checkpoint publisher (owner or agent with specific approval):
 
-Workflow record mode, versioned paths and local exclusions:
+Layout (repository or workspace) and application repository path:
 
 See [model choices](docs/MODELS.md) and [selected add-ons](docs/PLUGINS.md) for the operating configuration.
