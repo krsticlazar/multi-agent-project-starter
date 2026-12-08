@@ -12,7 +12,7 @@ The Planner drafts and revises the plan. The Director presents it to the user an
 
 ## Phases and completion checks
 
-Cover the roadmap through production, recovery and owner acceptance. Give each phase prerequisites, outputs, observable checks and a handoff. Detail the first executable phase and refine later phases from verified outcomes.
+Cover the roadmap through production, recovery and owner acceptance. Number the phases `Phase 0`, `Phase 1` and so on, each a major checkpoint with a short title. Under each phase, list numbered steps (`3.1`, `3.2`, `3.3`) that say in one line what gets done. Give each phase prerequisites, outputs, observable checks and a handoff. Keep only the current plan here. Record revisions in the table above, not as extra phases. Detail the first executable phase and refine later phases from verified outcomes.
 
 Flag [critical tasks](docs/WORKFLOW.md#review-and-verification) with the reason and required checks. Record any proposed [Supervisor consultation](docs/WORKFLOW.md#events-and-escalation) with its trigger and approval reference before execution authorization.
 

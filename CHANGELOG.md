@@ -23,6 +23,8 @@ This project follows Semantic Versioning.
 
 ### Changed
 
-- An optional persistent reviewer checks each substantial code change, and the Orchestrator records repeated mistakes as review lessons for new briefs. Development can pause while it reviews. The Supervisor and the reviewer each keep one session per project, and the Director offers "Ask the Supervisor" as an option. Research workers use an installed deep research add-on.
+- An optional persistent reviewer checks each completed phase as a whole, and the Orchestrator records repeated mistakes as review lessons for new briefs. Development can pause while it reviews. The Supervisor and the reviewer each keep one session per project, and the Director offers "Ask the Supervisor" as an option. Research workers use an installed deep research add-on.
+- A second mixed profile, Claude leads Codex executes. A Sonnet Director writes prompts and reports progress. Opus runs the Planner (in plan mode, with Sonnet research workers) and the reviewer. A Sol Orchestrator delegates to Sol, Luna and one Claude worker for design and logic, and reuses the same subagent for the same part of the code.
+- Plans use numbered phases (`Phase 0`, `Phase 1`) with numbered steps (`3.3`). The Planner drafts in `.runtime/plans/` and returns the draft's path and a summary. `PLAN.md` is written after the owner approves.
 - Refined the starting model profiles, bounded mechanical delegation, and approval rules for premium models and substitutions.
 - Defined independent review tiers, critical task closure checks, optional scoped consultations and usage evidence in task records.

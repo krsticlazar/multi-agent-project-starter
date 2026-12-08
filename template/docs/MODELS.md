@@ -4,7 +4,7 @@ Bootstrap records the actual operating profile here. Native adapters inherit the
 
 ## Active configuration
 
-- Profile:
+- Profile (Codex + Claude Code, Claude leads Codex executes, Codex only, or Claude Code only):
 - Approved providers and subscription types:
 - Client or workspace constraints:
 - Session preference for each role (terminal only, or handoff to its Desktop project folder):
@@ -43,7 +43,25 @@ Confirm each role independently before session creation. A model approved for de
 | Bounded Mechanical Worker | Luna low to medium under Sol, Haiku or equivalent in Claude | Luna low to medium | Haiku or available equivalent |
 | Bosses when needed | Research and Develop: suitable substantive worker model. Review: use the writer-to-reviewer table | Same rule with Codex models | Same rule with Claude models |
 
-Opus leads planning in the mixed profile. If the owner chooses to conserve Opus quota, Sol may draft the roadmap, phases and checks, and Opus reviews and refines architecture, risks and critical tasks before the plan goes to the Director. Record the selected mode above. Select Astra only on explicit owner request. Check Fable access on the signed-in client and obtain separate approval for any paid credits.
+### Claude leads, Codex executes
+
+A second profile for owners with both subscriptions. Claude handles the owner conversation, planning, review and design work. Codex does the bulk of execution.
+
+| Role | Model |
+| --- | --- |
+| Bootstrap, Director | Sonnet medium. Fixed in this profile: the Director writes prompts and reports progress to the owner |
+| Planner | Opus high in plan mode. Sonnet medium research workers |
+| Orchestrator | Sol medium, or Sol high for hard phases. It tracks progress and delegates, and does not implement |
+| Codex workers | Sol medium for the hardest tasks. Luna medium for medium and light tasks that have a clear acceptance check |
+| Claude worker | Sonnet medium for UI/UX design and core domain logic, or Opus medium when that logic is complex. These tasks go only to the Claude worker. Everything else goes to Codex workers. It is one persistent Claude session: the Orchestrator starts and continues it with the [Claude terminal procedure](COMMUNICATION.md#launch-claude-code-from-codex) and records its UUID through the designated writer |
+| Reviewer | One persistent Opus high reviewer, after each completed phase |
+| Supervisor | Off by default. Astra on explicit owner request |
+
+The Director gives the Orchestrator the approved phase and one sentence on what it does and when it is done. Opus serves the Planner and the reviewer, so on a Claude Pro plan watch the Opus quota.
+
+### Planning in the Codex + Claude Code profile
+
+Opus leads planning in the Codex + Claude Code profile. If the owner chooses to conserve Opus quota, Sol may draft the roadmap, phases and checks, and Opus reviews and refines architecture, risks and critical tasks before the plan goes to the Director. Record the selected mode above. Select Astra only on explicit owner request. Check Fable access on the signed-in client and obtain separate approval for any paid credits.
 
 ## Worker fit
 
