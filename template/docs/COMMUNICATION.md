@@ -42,6 +42,8 @@ Claude runs `codex queue` directly in its own shell when sending to Codex. A Cod
 
 `session-peer` reaches only sessions that `session-peer list` shows, which covers the case where `claude -p --resume` fails because the session is open in Desktop. Address the session by its name, because the PID changes when the session restarts. If the name appears more than once, use the PID of the entry whose `CWD` is this project, and report the duplicate to the Orchestrator. The Orchestrator sends its reports to the Director this way. Setup is in the README prerequisites. Without `session-peer`, a Codex sender waits until the Desktop session closes and then resumes its UUID. It uses computer use only if the owner allows it, because driving the Desktop window costs far more tokens than one terminal command.
 
+A message to another session never returns its answer in the same turn. Before sending, record in your handoff or notes what remains and what you wait for from whom. Send all pending messages together, and name your session name or Codex thread UUID for the reply. Then end the turn at once: no waiting, polling or other work. The reply arrives as your next prompt. This applies to every role and provider, also when no reply is expected, and not to native subagents inside your session.
+
 Use a single writer per conversation. Record a terminal `REPORT` ([contents](WORKFLOW.md#approval-and-execution)). A completed turn alone cannot establish that the requested work succeeded. If the destination is unavailable, keep the handoff in the ignored `.runtime/handoffs/` directory for the next authorized turn.
 
 ## Private session notes and project pause
