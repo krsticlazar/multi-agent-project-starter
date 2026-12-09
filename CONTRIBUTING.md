@@ -6,10 +6,10 @@ Keep public repository content in English. Put installable project files under `
 
 - Keep project requirements, plans, and memory independent of provider session history.
 - Put provider-specific arguments only where the current supported formats need them. Link to the provider's documentation and state the version and environment used for any local verification.
-- Run the focused checks in disposable directories. The suite uses the Python standard library to check direct, archive-based and one-line installation. Some tests need Git on PATH.
+- Run the installer checks. They need Bash and Git, work offline in a temporary directory, and check direct, archive-based and one-line installation with Bash and each PowerShell on PATH. On Windows, run them from Git Bash.
 
   ```sh
-  python -B -m unittest discover -s scripts -v
+  bash scripts/test-installers.sh
   ```
 
 - Run `git diff --check`. Review new files for secrets, session IDs, runtime data, and unrelated changes. Keep `.runtime/` local. See [verification notes](guides/VERIFICATION.md) for the other checks.

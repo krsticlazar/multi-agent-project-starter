@@ -23,6 +23,7 @@ This project follows Semantic Versioning.
 
 ### Changed
 
+- The installer checks run in Bash with `scripts/test-installers.sh`, so the repository needs no Python.
 - An optional persistent reviewer checks each completed phase as a whole, and the Orchestrator records repeated mistakes as review lessons for new briefs. Development can pause while it reviews. The Supervisor and the reviewer each keep one session per project, and the Director offers "Ask the Supervisor" as an option. Research workers use an installed deep research add-on.
 - A second mixed profile, Claude leads Codex executes. A Sonnet Director writes prompts and reports progress. Opus runs the Planner (in plan mode, with Sonnet research workers) and the reviewer. A Sol Orchestrator delegates to Sol, Luna and Sonnet Claude workers for design and domain logic, and reuses the same subagent for the same part of the code.
 - Plans use numbered phases (`Phase 0`, `Phase 1`) with numbered steps (`3.3`). The Planner drafts in `.runtime/plans/` and returns the draft's path and a summary. `PLAN.md` is written after the owner approves.

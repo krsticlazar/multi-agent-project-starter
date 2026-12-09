@@ -4,7 +4,7 @@ Checked on native Windows 11 with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.
 
 ## Installation
 
-- **Checked:** the installed payload and ZIP installation with Windows PowerShell 5.1, PowerShell 7.6.9 and Git Bash 5.3.15. The repository suite also runs the one-line installations against offline archives: `python -B -m unittest discover -s scripts -v`.
+- **Checked:** the installed payload and ZIP installation with Windows PowerShell 5.1, PowerShell 7.6.9 and Git Bash 5.3.15. The installer checks also run the one-line installations against offline archives: `bash scripts/test-installers.sh`.
 - **Pending:** a live run of the `scripts/install.*` one-liners from GitHub `main` and from a pinned commit.
 - **Not yet tested:** Linux, macOS and WSL2.
 

@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+# Checks install.sh with this Bash and install.ps1 with each PowerShell on PATH, offline.
+# Usage: bash scripts/test-installers.sh
+set -u
+shopt -s dotglob nullglob
+
+repo=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/starter test.XXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+failures=0
+checks=0
+
+check() { # check <description> <command...>
+    checks=$((checks + 1))
+    if "${@:2}"; then
+        printf 'ok   %s\n' "$1"
+    else
+        printf 'FAIL %s\n' "$1"
+        failures=$((failures + 1))
+    fi
+}
+fails() { ! "$@" > /dev/null 2>&1; }
+missing() { [[ ! -e $1 && ! -L $1 ]]; }
+empty() { [[ -d $1 && -z $(ls -A -- "$1") ]]; }
+contains() { [[ $1 == *"$2"* ]]; }
+bytes() { cmp -s -- "$1" <(printf "$2"); }
+# Windows programs need Windows paths; elsewhere paths pass through.
+native() { if command -v cygpath > /dev/null; then cygpath -w -- "$1"; else printf '%s' "$1"; fi; }
+
+link_directory() { # link_directory <target> <link>
+    if command -v cygpath > /dev/null; then
+        TARGET=$(native "$1") LINK=$(native "$2") powershell -NoProfile -NonInteractive -Command \
+            'New-Item -ItemType Junction -Path $env:LINK -Target $env:TARGET | Out-Null'
+    else
+        ln -s -- "$1" "$2"
+    fi
+}
+
+shells=(bash)
+for candidate in powershell pwsh; do
+    if command -v "$candidate" > /dev/null; then
+        shells+=("$candidate")
+    fi
+done
+
+installer() { # installer <shell> <scripts-directory> [destination]
+    local shell=$1 directory=$2 arguments=() argument
+    shift 2
+    if [[ $shell == bash ]]; then
+        "$BASH" "$directory/install.sh" "$@"
+    else
+        for argument in "$@"; do
+            arguments+=("$(native "$argument")")
+        done
+        "$shell" -NoProfile -NonInteractive -File "$(native "$directory/install.ps1")" ${arguments[@]+"${arguments[@]}"}
+    fi
+}
+
+# Writes a template fixture and returns a Git tree for git archive.
+fixture_tree() { # fixture_tree <repository> <relative=contents>...
+    local repository=$1 pair
+    shift
+    git init --quiet -- "$repository"
+    git -C "$repository" config core.autocrlf false
+    for pair in "$@"; do
+        mkdir -p -- "$(dirname -- "$repository/${pair%%=*}")"
+        printf '%s\n' "${pair#*=}" > "$repository/${pair%%=*}"
+    done
+    git -C "$repository" add .
+    git -C "$repository" write-tree
+}
+
+printf '# Source archive and safe installation\n'
+source="$scratch/source bundle"
+template=$source/template
+mkdir -p -- "$source"
+cp -R -- "$repo/scripts" "$source/scripts"
+cp -- "$repo/.gitignore" "$source/.gitignore"
+tree=$(fixture_tree "$source" \
+    'template/.gitignore=/.runtime/' \
+    'template/ASK_ME.md=Bootstrap instructions' \
+    'template/AGENTS.md=Shared instructions' \
+    'template/.claude/agents/director.md=Claude agent' \
+    'template/.codex/agents/director.toml=Codex agent' \
+    'template/.agents/skills/checkpoint/SKILL.md=Shared skill' \
+    'template/.runtime/STATE.md=local fixture' \
+    'template/.claude/settings.local.json=local fixture' \
+    'template/.env.local=local fixture')
+git -C "$source" archive --format=tar --prefix=bundle/ "$tree" > "$scratch/snapshot.tar"
+entries=$(tar -tf "$scratch/snapshot.tar")
+check 'archive keeps hidden template directories' contains "$entries" 'bundle/template/.agents/skills/checkpoint/SKILL.md'
+check 'archive leaves out Git metadata and runtime state' fails grep -E '/\.git/|/\.runtime/' <<< "$entries"
+check 'archive leaves out local secrets and settings' fails grep -E 'template/\.env\.local|settings\.local\.json' <<< "$entries"
+tar -xf "$scratch/snapshot.tar" -C "$scratch"
+
+index=0
+for shell in "${shells[@]}"; do
+    index=$((index + 1))
+    fresh="$scratch/fresh project $index"
+    installer "$shell" "$scratch/bundle/scripts" "$fresh" > /dev/null
+    check "$shell: fresh install has no Git directory" missing "$fresh/.git"
+    check "$shell: fresh install copies the template .gitignore" bytes "$fresh/.gitignore" '/.runtime/\n'
+    check "$shell: fresh install copies hidden provider directories" test -f "$fresh/.codex/agents/director.toml" -a -f "$fresh/.claude/agents/director.md" -a -f "$fresh/.agents/skills/checkpoint/SKILL.md"
+
+    existing="$scratch/existing project $index"
+    link_target="$scratch/other directory $index"
+    mkdir -- "$link_target"
+    git init --quiet -- "$existing"
+    git -C "$existing" remote add origin https://example.invalid/project.git
+    cp -- "$existing/.git/config" "$scratch/config $index"
+    printf 'User instructions\r\n' > "$existing/AGENTS.md"
+    printf 'private-project-file\r\n' > "$existing/.gitignore"
+    printf 'Blocked directory' > "$existing/.codex"
+    link_directory "$link_target" "$existing/.claude"
+
+    output=$(installer "$shell" "$source/scripts" "$existing")
+    check "$shell: reports kept AGENTS.md" contains "$output" 'Kept existing AGENTS.md'
+    check "$shell: reports kept .gitignore" contains "$output" 'Kept existing .gitignore'
+    check "$shell: keeps existing AGENTS.md bytes" bytes "$existing/AGENTS.md" 'User instructions\r\n'
+    check "$shell: keeps existing .gitignore bytes" bytes "$existing/.gitignore" 'private-project-file\r\n'
+    check "$shell: keeps a file where a template directory goes" bytes "$existing/.codex" 'Blocked directory'
+    check "$shell: preserves Git config" cmp -s -- "$existing/.git/config" "$scratch/config $index"
+    check "$shell: writes nothing through a linked directory" empty "$link_target"
+    check "$shell: skips runtime state" missing "$existing/.runtime"
+    check "$shell: skips local secrets" missing "$existing/.env.local"
+    check "$shell: skips local Claude settings" missing "$existing/.claude/settings.local.json"
+    check "$shell: installs missing files" test -f "$existing/ASK_ME.md"
+    output=$(installer "$shell" "$source/scripts" "$existing")
+    check "$shell: rerun keeps installed files" contains "$output" 'Kept existing ASK_ME.md'
+    check "$shell: rejects a destination inside the template" fails installer "$shell" "$source/scripts" "$template/bad destination"
+    check "$shell: creates nothing inside the template" missing "$template/bad destination"
+done
+
+printf '# Linked template overlap\n'
+linked=$scratch/linked
+mkdir -p -- "$linked/source/template"
+cp -R -- "$repo/scripts" "$linked/source/scripts"
+link_directory "$linked/source/template" "$linked/template alias"
+mkdir -- "$linked/linked source"
+cp -R -- "$repo/scripts" "$linked/linked source/scripts"
+link_directory "$linked/source/template" "$linked/linked source/template"
+for shell in "${shells[@]}"; do
+    check "$shell: rejects a destination under a template alias" fails installer "$shell" "$linked/source/scripts" "$linked/template alias/new child"
+    check "$shell: creates nothing under the alias" missing "$linked/template alias/new child"
+    check "$shell: rejects a linked template" fails installer "$shell" "$linked/linked source/scripts" "$linked/new target"
+    check "$shell: creates no target from a linked template" missing "$linked/new target"
+done
+
+printf '# One-line installation from an offline archive\n'
+web=$scratch/web
+web_tree=$(fixture_tree "$web/fixture" \
+    'template/ASK_ME.md=Bootstrap instructions' \
+    'template/.claude/agents/director.md=Claude agent')
+git -C "$web/fixture" archive --format=zip --prefix=multi-agent-project-starter-main/ -o "$web/archive.zip" "$web_tree"
+git -C "$web/fixture" archive --format=tar.gz --prefix=multi-agent-project-starter-main/ -o "$web/archive.tar.gz" "$web_tree"
+uri=https://github.com/krsticlazar/multi-agent-project-starter/archive
+pinned_ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+for shell in "${shells[@]}"; do
+    target="$web/$shell project"
+    temp="$web/$shell temp"
+    mkdir -p -- "$target" "$temp"
+    if [[ $shell == bash ]]; then
+        # Stands in for curl so the documented piped call runs offline.
+        script="curl() { [ \"\$4\" = \"\$STARTER_URI\" ] || { echo \"Unexpected URI \$4\" >&2; return 1; }; cp -- \"\$STARTER_ARCHIVE\" \"\$3\"; }
+$(cat -- "$repo/scripts/install.sh")"
+        one_line() { # one_line <directory> <archive name> [arguments]
+            local directory=$1 name=$2
+            shift 2
+            (cd -- "$directory" && TMPDIR=$temp STARTER_URI=$uri/$name STARTER_ARCHIVE=$web/archive.tar.gz \
+                "$BASH" -s -- "$@" <<< "$script")
+        }
+        main=main.tar.gz
+        pinned=$pinned_ref.tar.gz
+    else
+        # Stands in for Invoke-WebRequest so the documented scriptblock call runs offline.
+        one_line() { # one_line <directory> <archive name> [ref]
+            STARTER_WORK=$(native "$1") STARTER_URI=$uri/$2 STARTER_REF=${3:-main} TEMP=$(native "$temp") TMP=$(native "$temp") \
+                STARTER_ARCHIVE=$(native "$web/archive.zip") STARTER_SCRIPT=$(native "$repo/scripts/install.ps1") \
+                "$shell" -NoProfile -NonInteractive -Command '
+                    function Invoke-WebRequest([string]$Uri, [string]$OutFile, [switch]$UseBasicParsing) {
+                        if ($Uri -ne $env:STARTER_URI) { throw "Unexpected URI $Uri" }
+                        Copy-Item -LiteralPath $env:STARTER_ARCHIVE -Destination $OutFile
+                    }
+                    Set-Location -LiteralPath $env:STARTER_WORK
+                    & ([scriptblock]::Create((Get-Content -Raw -LiteralPath $env:STARTER_SCRIPT))) -Ref $env:STARTER_REF'
+        }
+        main=main.zip
+        pinned=$pinned_ref.zip
+    fi
+    output=$(one_line "$target" "$main")
+    check "$shell one-line: installs into the current directory" contains "$output" 'Installed ASK_ME.md'
+    check "$shell one-line: installs the archive template" bytes "$target/.claude/agents/director.md" 'Claude agent\n'
+    printf 'User edit\n' > "$target/ASK_ME.md"
+    output=$(one_line "$target" "$main")
+    check "$shell one-line: rerun reports kept files" contains "$output" 'Kept existing ASK_ME.md'
+    check "$shell one-line: rerun keeps user edits" bytes "$target/ASK_ME.md" 'User edit\n'
+    check "$shell one-line: removes its temporary folder" empty "$temp"
+    mkdir -- "$web/$shell pinned"
+    if [[ $shell == bash ]]; then
+        check "$shell one-line: rejects an archive root that differs from the pinned ref" fails one_line "$web" "$pinned" "$shell pinned" "$pinned_ref"
+        check "$shell one-line: rejects a ref that is not main or a lowercase hash" fails one_line "$web" "$pinned" "$shell pinned" Main
+    else
+        check "$shell one-line: rejects an archive root that differs from the pinned ref" fails one_line "$web/$shell pinned" "$pinned" "$pinned_ref"
+    fi
+    check "$shell one-line: installs nothing after a rejected ref" empty "$web/$shell pinned"
+    check "$shell one-line: removes its temporary folder after a failure" empty "$temp"
+done
+
+printf '# Public template\n'
+public=$scratch/public
+mkdir -- "$public"
+index=0
+for shell in "${shells[@]}"; do
+    index=$((index + 1))
+    check "$shell: a local run without a destination fails" fails eval '(cd -- "$public" && installer "$shell" "$repo/scripts")'
+    check "$shell: a local run without a destination writes nothing" missing "$public/ASK_ME.md"
+    target="$public/project $index"
+    installer "$shell" "$repo/scripts" "$target" > /dev/null
+    for relative in ASK_ME.md AGENTS.md CLAUDE.md docs/WORKFLOW.md docs/COMMUNICATION.md .codex/config.toml \
+        .claude/settings.json .ignore .agents/skills/project-checkpoint/SKILL.md; do
+        check "$shell: installs $relative unchanged" cmp -s -- "$target/$relative" "$repo/template/$relative"
+    done
+    check "$shell: installs no runtime state" missing "$target/.runtime"
+done
+
+printf '%d checks, %d failed, shells: %s\n' "$checks" "$failures" "${shells[*]}"
+[[ $failures == 0 ]]
