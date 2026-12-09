@@ -20,6 +20,7 @@ This project follows Semantic Versioning.
 - Cross-session handoffs through the native CLIs only, with one designated writer for role UUIDs and the usage pause, and persistent Codex roles started as interactive sessions.
 - A workspace layout next to the repository layout. Bootstrap detects or asks which one fits, and records it in `AGENTS.md`. In the workspace layout the AI records stay in an outer folder, the application repository sits inside it, and every session starts from the outer folder. It replaces the local-only workflow records option.
 - A shared `.ignore` that keeps Git-ignored local Markdown records selectable through `@` in Codex and Claude Code, with placement rules in `docs/FILEMAP.md` and Claude Code `Read` deny rules for common secret files.
+- `session-peer` messaging from Codex to Claude sessions that are open in Desktop, addressed by session name, with the terminal procedure kept for sessions that are not loaded there.
 
 ### Changed
 

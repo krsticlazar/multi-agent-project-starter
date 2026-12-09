@@ -81,6 +81,7 @@ Key points:
 
 * One signed-in AI coding client: OpenAI Codex or Claude Code
 * Git, for worktrees
+* For Codex and Claude Code together, install [session-peer](https://pypi.org/project/session-peer/) with `uv tool install session-peer` and set `"crossSessionInbound": "accept"` in `~/.claude/settings.json`
 
 The installers are tested on Windows. See [Getting started](guides/GETTING_STARTED.md) for platform details and [verification results](guides/VERIFICATION.md) for what is checked and what is still pending.
 
