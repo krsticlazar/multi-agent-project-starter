@@ -12,6 +12,7 @@ Bootstrap records the actual operating profile here. Native adapters inherit the
 - Supervisor consult approval: per consult when enabled (off by default)
 - Allow same tier review for noncritical tasks: no unless the owner opts in
 - Persistent reviewer (model, effort) and review pause: off unless the owner opts in
+- Phase review only (noncritical tasks skip per task review): no unless the owner opts in
 
 Confirm each role independently before session creation. A model approved for development or research leaves the Orchestrator's model and effort open. Obtain separate approval when a model uses paid credits.
 
