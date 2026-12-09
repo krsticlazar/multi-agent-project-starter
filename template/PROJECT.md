@@ -1,6 +1,6 @@
 # Project
 
-The Director maintains this brief in English.
+Keep this brief in English.
 
 ## Brief
 

@@ -36,6 +36,7 @@
         <li><a href="#prerequisites">Prerequisites</a></li>
         <li><a href="#installation">Installation</a></li>
         <li><a href="#existing-projects">Existing projects</a></li>
+        <li><a href="#two-layouts">Two layouts</a></li>
       </ul>
     </li>
     <li>
@@ -110,7 +111,7 @@ Bootstrap records your language, project scope, provider, models, and optional t
 
 ### Existing projects
 
-The installer copies files from `template/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap and merge the relevant instructions deliberately. In particular, review any existing `AGENTS.md`, `CLAUDE.md`, provider settings, project memory, and plan. Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
+The installer copies files from `template/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap, as described in [Troubleshooting](guides/TROUBLESHOOTING.md#the-installer-kept-an-existing-path). Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
 
 ### Two layouts
 
@@ -126,7 +127,7 @@ my-app/
 └── src/, tests/, README.md
 ```
 
-**Workspace layout.** The starter lives in an outer folder that is not a Git repository, and the application repository sits inside it. AI records never enter the application's Git history. Every session starts from the outer folder. Choose it for solo work with private AI records, and keep your own backup of the outer folder.
+**Workspace layout.** The starter lives in an outer folder that is not a Git repository, and the application repository sits inside it. AI records never enter the application's Git history. Every session starts from the outer folder. Choose it for solo work with private AI records.
 
 ```text
 my-app-workspace/
@@ -147,7 +148,7 @@ my-app-workspace/
 3. **Orchestrator** delegates approved work directly by default, maintains the task index and memory, and reports independent review and acceptance checks separately. Optional Bosses coordinate parallel streams, multiple patches or distinct review questions.
 4. **Supervisor** gives one scoped opinion when a [consultation trigger](template/docs/WORKFLOW.md#events-and-escalation) and owner approval apply. Director reports outcomes and brings consequential decisions to you.
 
-The project documents carry progress across sessions, and the provider CLIs carry authorized handoffs using the recipient's native session ID. On a confirmed usage limit, stop new project work, checkpoint the current changes, and wait for explicit approval to resume. See [the operational workflow](template/docs/WORKFLOW.md) and [session communication](template/docs/COMMUNICATION.md).
+The project documents carry progress across sessions, and the provider CLIs carry authorized handoffs using the recipient's native session ID. See [the operational workflow](template/docs/WORKFLOW.md) and [session communication](template/docs/COMMUNICATION.md).
 
 ### Project files
 
@@ -161,12 +162,12 @@ The project documents carry progress across sessions, and the provider CLIs carr
 | `.runtime/` | Private session notes, handoffs and project pause |
 | `.ignore` | Keeps selected Git-ignored local documents discoverable through `@` in Codex and Claude Code ([details](template/docs/FILEMAP.md)) |
 
-Owners publish checkpoints themselves or authorize an agent to publish a specific checkpoint. Tags and releases stay with the owner. Bootstrap records the project's [GitHub, visibility, publishing and layout choices](template/docs/GIT_SETUP.md). Selected providers and third-party tools process data under their own terms.
+Bootstrap records the project's [GitHub, visibility, publishing and layout choices](template/docs/GIT_SETUP.md). Selected providers and third-party tools process data under their own terms.
 
 ### Guides
 
 - [Getting started and upgrading](guides/GETTING_STARTED.md)
-- [Choosing models and effort](guides/MODELS.md)
+- [Choosing models and effort](template/docs/MODELS.md)
 - [Optional plugins, MCP servers, and skills](guides/PLUGINS.md)
 - [Troubleshooting](guides/TROUBLESHOOTING.md)
 - [Changelog](CHANGELOG.md)

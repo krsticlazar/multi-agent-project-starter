@@ -37,7 +37,7 @@ Confirm each role independently before session creation. A model approved for de
 | Bootstrap, Director | Sol medium | Sol medium | Sonnet medium |
 | Planner | Opus medium | Sol high | Opus medium |
 | Orchestrator | Sol medium | Sol medium | Sonnet medium, or Opus medium for complex phases |
-| Supervisor | Off by default. Authorized Fable when available, a scoped Opus consult, or Astra on explicit owner request | Off by default. Astra only on explicit owner request | Off by default. Authorized Fable when available, or a scoped Opus consult |
+| Supervisor | Authorized Fable when available, a scoped Opus consult, or Astra on explicit owner request | Astra only on explicit owner request | Authorized Fable when available, or a scoped Opus consult |
 | Substantive Research Worker | Sonnet medium under Opus, Sol medium under Sol | Sol medium | Sonnet medium |
 | Development Worker | Sol medium in the Codex chain, Sonnet medium in the Claude chain | Sol medium | Sonnet medium |
 | Bounded Mechanical Worker | Luna low to medium under Sol, Haiku or equivalent in Claude | Luna low to medium | Haiku or available equivalent |
@@ -53,9 +53,9 @@ A second profile for owners with both subscriptions. Claude handles the owner co
 | Planner | Opus high in plan mode. Sonnet medium research workers |
 | Orchestrator | Sol medium, or Sol high for hard phases. It tracks progress and delegates, and does not implement |
 | Codex workers | Sol medium for the hardest tasks. Luna medium for medium and light tasks that have a clear acceptance check |
-| Claude worker | Sonnet medium for UI/UX design and core domain logic, or Opus medium when that logic is complex. These tasks go only to the Claude worker. Everything else goes to Codex workers. It is one persistent Claude session: the Orchestrator starts and continues it with the [Claude terminal procedure](COMMUNICATION.md#launch-claude-code-from-codex) and records its UUID through the designated writer |
-| Reviewer | One persistent Opus high reviewer, after each completed phase |
-| Supervisor | Off by default. Astra on explicit owner request |
+| Claude workers | Sonnet medium for UI/UX design and core domain logic. These tasks go only to Claude workers, and everything else goes to Codex workers. Each is an ordinary Claude session started with the [Claude terminal procedure](COMMUNICATION.md#launch-claude-code-from-codex) and listed in [subagents](COMMUNICATION.md#private-session-notes-and-project-pause) |
+| Reviewer | Opus high, persistent reviewer |
+| Supervisor | Astra on explicit owner request |
 
 The Director gives the Orchestrator the approved phase and one sentence on what it does and when it is done. Opus serves the Planner and the reviewer, so on a Claude Pro plan watch the Opus quota.
 
@@ -66,7 +66,7 @@ Opus leads planning in the Codex + Claude Code profile. If the owner chooses to 
 ## Worker fit
 
 - Use Luna or an equivalent mechanical worker for file discovery, extraction from known fields, formatting, mechanical edits or routine boilerplate. The brief must give a deterministic pass/fail check the parent can verify independently, such as an exact diff, schema check or lint result.
-- Use Sol or Sonnet for research that needs source evaluation, diagnosis with an unknown cause, behavioral changes, or work whose acceptance requires judgment. Prefer delegation within the parent's provider. Choose across providers based on tool fit and approved availability.
+- Use Sol or Sonnet for research that needs source evaluation, diagnosis with an unknown cause, behavioral changes, or work whose acceptance requires judgment. Prefer delegation within the parent's provider unless the active profile routes the work elsewhere. Choose across providers based on tool fit and approved availability.
 
 ## Review tier
 

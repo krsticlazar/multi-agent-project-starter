@@ -1,6 +1,6 @@
 # Project add-ons
 
-This is the project's add-on list. It ships with a default set. During Bootstrap the owner keeps, removes or adds entries, and Bootstrap sets each status after a read-only check: `Pending`, `Installed`, `Unavailable` or `Removed`. Agents use only `Installed` entries. The owner may edit this file directly at any time. Keep credentials, tokens and private endpoint details out of it.
+This is the project's add-on list. It ships with a default set. Bootstrap sets each status after a read-only check: `Pending`, `Installed`, `Unavailable` or `Removed`. Agents use only `Installed` entries. The owner may edit this file directly at any time. Keep credentials, tokens and private endpoint details out of it.
 
 ## Add-ons
 
@@ -92,7 +92,7 @@ Claude Code experiment, off by default. Batches tool calls and filters large res
 
 ## Owner notes
 
-Paste your own add-ons or notes here, in any format. Bootstrap keeps the text and adds a matching entry under Add-ons for each tool you want.
+Paste your own add-ons or notes here, in any format.
 
 ## Configuration
 

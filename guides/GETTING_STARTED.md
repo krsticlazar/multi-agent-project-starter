@@ -10,11 +10,7 @@ Use compatible local runtimes across the project. Keep native Windows and WSL2 s
 
 ### One command on Windows
 
-Open Windows PowerShell 5.1 or PowerShell 7 in your project directory, for example with `cd C:\Projects\my-app`, and run this line. It installs the template into the current directory. To install elsewhere, add `-Destination` with an existing directory or a new one whose parent exists.
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.ps1)))
-```
+Open Windows PowerShell 5.1 or PowerShell 7 in your project directory, for example with `cd C:\Projects\my-app`, and run the [Windows command in the README](../README.md#installation). It installs the template into the current directory. To install elsewhere, add `-Destination` with an existing directory or a new one whose parent exists.
 
 Run this way, [`scripts/install.ps1`](../scripts/install.ps1) downloads the GitHub source archive for the selected ref to a temporary folder, checks that its single root folder matches that ref, installs the archive's `template/`, and deletes the temporary folder. It copies and preserves files as in the manual steps. It needs no Git or ZIP tool. The line runs as a script block, so the execution policy for script files does not apply. Review the script first, or use the manual steps to inspect the whole archive before running it.
 
@@ -26,11 +22,7 @@ $ref = '<full commit hash>'; & ([scriptblock]::Create((irm "https://raw.githubus
 
 ### One command on Linux and macOS
 
-Open a terminal in your project directory, for example with `cd ~/projects/my-app`, and run this line. It installs the template into the current directory. To install elsewhere, append `-s -- <project-directory>`.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.sh | bash
-```
+Open a terminal in your project directory, for example with `cd ~/projects/my-app`, and run the [Linux and macOS command in the README](../README.md#installation). It installs the template into the current directory. To install elsewhere, append `-s -- <project-directory>`.
 
 Run this way, [`scripts/install.sh`](../scripts/install.sh) works like the PowerShell script with the `.tar.gz` archive. It needs Bash, curl and tar, which macOS and most Linux distributions include. The script runs only after it has downloaded completely. To pin a reviewed version, pass a full lowercase commit hash after the project directory.
 
@@ -45,13 +37,13 @@ Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
 1. On GitHub, select a published `vX.Y.Z` tag or a specific implementation commit, then choose **Code → Download ZIP**. Branch snapshots can change, so prefer a tag or commit when sharing an installation. Review the extracted installer before running it. [GitHub download instructions](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
 2. Open a shell in the extracted directory that contains `scripts/` and `template/`.
 3. Run `./scripts/install.ps1 -Destination 'C:\Projects\my-app'` in PowerShell or `bash scripts/install.sh "$HOME/projects/my-app"` in Bash. Use your actual project path. The final directory can be created if its parent exists.
-4. For an existing project, review lines beginning `Kept existing` before starting an agent. Bring over any needed starter rules, setting keys, or template structure by reviewing a diff. Keep existing project decisions and provider configuration.
+4. For an existing project, review lines beginning `Kept existing` as described in [Troubleshooting](TROUBLESHOOTING.md#the-installer-kept-an-existing-path) before starting an agent.
 
 The installer copies the template's files and hidden directories. It skips local runtime state and does not initialize Git. Windows PowerShell, PowerShell 7, and Git Bash were exercised on Windows. Linux, macOS, and WSL2 Bash are target environments. For the scope of testing, see [Verification](VERIFICATION.md).
 
 ## Start Bootstrap
 
-Open the destination in a new session. Select a model and effort from the [model guide](MODELS.md), then send the following prompt.
+Open the destination in a new session. Select a model and effort from the [model guide](../template/docs/MODELS.md), then send the following prompt.
 
 ```text
 Read ASK_ME.md and follow its instructions to initialize and configure this project.
@@ -67,7 +59,7 @@ You can use Codex for every role, Claude Code for every role, or assign a provid
 
 Tell Director what you want and how you will know it works. Ask it to record deferred ideas in the idea queue. Director routes authorized work to the Orchestrator and brings in Planner for initial architecture or larger changes. Approve a draft plan through Director before implementation starts. The Orchestrator records work in `tasks/INDEX.md` and reports review and verification separately through Director. Review changes locally and decide when to commit or push.
 
-Keep each role's provider UUID and project directory in the primary checkout's ignored `.runtime/STATE.md`. For a Codex target, run `codex queue --thread UUID --message 'Read the approved task brief.' --resume` directly from the sender's shell. Use the same command for Desktop, terminal and unloaded threads. Confirm the new turn produced the expected result. For a Claude target, start a new session or resume its UUID after the previous client has closed it. The optional Desktop handoff uses the same UUID after the terminal turn exits. [Native CLI procedures](../template/docs/COMMUNICATION.md#provider-routing)
+Authorized handoffs between roles use each provider's native CLI. [Native CLI procedures](../template/docs/COMMUNICATION.md#provider-routing)
 
 ## Upgrade a customized installation
 

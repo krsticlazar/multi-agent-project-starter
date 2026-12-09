@@ -10,7 +10,7 @@ If PowerShell blocks a downloaded script, review the source and follow your orga
 
 ## Bootstrap could not open Director
 
-Start a new session in the same project root and paste the handoff prompt Bootstrap printed. If the provider exposes a session ID, record it in the private session note. If it exposes neither an ID nor a link, record the handoff and use the role prompt on return. Resume a saved session only after its writer exits. [Communication workflow](../template/docs/COMMUNICATION.md)
+Start a new session in the same project root and paste the handoff prompt Bootstrap printed. If the provider exposes a session ID, record it in the private session note. If it exposes neither an ID nor a link, record the handoff and use the role prompt on return. [Communication workflow](../template/docs/COMMUNICATION.md)
 
 If the native Windows sandbox blocks the Bootstrap session's filesystem commands, check the current client and its permission profile. Continue in a supported project session with authorized workspace access. Keep the pending handoff until that session can read and update the project files. [Codex Windows sandbox](https://learn.chatgpt.com/docs/windows/windows-sandbox)
 
@@ -18,19 +18,19 @@ If the native Windows sandbox blocks the Bootstrap session's filesystem commands
 
 Confirm the client, account and workspace, project directory, and OS runtime. A saved session ID can be valid even when the client does not show it in the current sidebar. Check the native session list in the same environment. [Verification results](VERIFICATION.md) · [Communication workflow](../template/docs/COMMUNICATION.md)
 
-Codex Desktop lists a thread created with `codex exec` as an automation run, not a local chat. Its rollout file shows `source: exec`. Start the role again as an [interactive session](../template/docs/COMMUNICATION.md#open-or-resume-a-session), record the new thread ID and retire the old one.
+Codex Desktop lists a `codex exec` thread as an automation run, not a local chat (its rollout file shows `source: exec`). Restart the role as an [interactive session](../template/docs/COMMUNICATION.md#open-or-resume-a-session).
 
-Claude's interactive picker omits sessions created with `-p`. Continue one by its saved UUID, or follow the [terminal procedure](../template/docs/COMMUNICATION.md#launch-claude-code-from-codex) for a role that must appear in both lists.
+Claude's interactive picker omits sessions created with `-p`. See the [terminal procedure](../template/docs/COMMUNICATION.md#launch-claude-code-from-codex) for a role that must appear in both lists.
 
 ## Codex says “This conversation is open in another app”
 
-Each thread has one writer, so `codex resume` cannot take over a thread open in Desktop. Send to it with `codex queue` as described in [provider routing](../template/docs/COMMUNICATION.md#provider-routing).
+`codex resume` cannot take over a thread open in Desktop. Send to it with `codex queue` as described in [provider routing](../template/docs/COMMUNICATION.md#provider-routing).
 
 ## A turn stopped, a handoff failed, or a provider hit a limit
 
-Check the assigned task and local runtime status. A terminal task report needs an explicit outcome and evidence. Keep the pending report and checkpoint, then send it only once when the destination becomes available. If a subscription limit triggered a pause, checkpoint ongoing work and wait for explicit approval before resuming. [Project workflow](../template/docs/WORKFLOW.md) · [Communication workflow](../template/docs/COMMUNICATION.md)
+Check the assigned task and local runtime status. Keep the pending report and checkpoint, then send it only once when the destination becomes available. If a subscription limit triggered a pause, follow the [coordinated pause](../template/docs/WORKFLOW.md#coordinated-pause). [Communication workflow](../template/docs/COMMUNICATION.md)
 
-If `codex queue` exits 0 without a target response, check the thread's history and `codex app-server daemon version` before sending again. A Claude session open in another client must be closed before you resume it. See [provider routing](../template/docs/COMMUNICATION.md#provider-routing).
+If `codex queue` exits 0 without a target response, see [provider routing](../template/docs/COMMUNICATION.md#provider-routing).
 
 ## Runtime state appears in `git status`
 
@@ -38,4 +38,4 @@ Check `git ls-files -- .runtime` for tracked paths. For an ignored probe file, `
 
 ## Native settings, models, or agents are missing
 
-Check that the session is rooted at the installed directory and that the native client trusts that project when prompted. Inspect installer collisions and restart a session when the client requires it. Use the provider's model picker to verify current access. Then update the project profile after an approved change. [Models](MODELS.md) · [Plugins and skills](PLUGINS.md)
+Check that the session is rooted at the installed directory and that the native client trusts that project when prompted. Inspect installer collisions and restart a session when the client requires it. Use the provider's model picker to verify current access. Then update the project profile after an approved change. [Models](../template/docs/MODELS.md) · [Plugins and skills](PLUGINS.md)

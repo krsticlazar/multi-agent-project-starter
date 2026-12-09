@@ -1,6 +1,6 @@
 # Application architecture
 
-The Planner maintains this document to describe the installed project's application.
+This document describes the installed project's application.
 
 ## System boundaries and components
 

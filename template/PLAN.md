@@ -1,7 +1,5 @@
 # Project plan
 
-The Planner drafts and revises the plan. The Director presents it to the user and records the approval evidence. The Orchestrator tracks execution in the [Task Index](tasks/INDEX.md).
-
 | Revision | Status | Approval reference | Approved scope |
 | --- | --- | --- | --- |
 | — | Unplanned | — | — |

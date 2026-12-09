@@ -12,7 +12,7 @@ In an open Claude session, get the real UUID from `/status`. To start or continu
 
 ### Launch Claude Code from Codex
 
-Run Claude from the role's working directory, using the provider, model, effort and Desktop preference recorded in [MODELS.md](MODELS.md). Substitute the approved model and effort for `MODEL` and `EFFORT`. Omit either flag when that field uses the provider default. Save the authorized prompt under `.runtime/prompts/` using a unique request and role name. The examples run from the primary project root. From a linked worktree, refer to the brief by its verified absolute path in the primary checkout, or use an authorized ignored copy in that worktree. Passing a short literal instruction preserves quotes and shell syntax inside the file, including on Windows PowerShell 5.1. A short, literal task can also be supplied directly. Use the recorded directory and exact UUID for a follow-up after the previous writer exits.
+Run Claude from the session root in the [project layout](../AGENTS.md#project-layout), using the provider, model, effort and Desktop preference recorded in [MODELS.md](MODELS.md). Substitute the approved model and effort for `MODEL` and `EFFORT`. Omit either flag when that field uses the provider default. Save the authorized prompt under `.runtime/prompts/` using a unique request and role name. The examples run from the primary project root. In the repository layout, from a linked worktree, refer to the brief by its verified absolute path in the primary checkout, or use an authorized ignored copy in that worktree. Passing a short literal instruction preserves quotes and shell syntax inside the file, including on Windows PowerShell 5.1. A short, literal task can also be supplied directly.
 
 | Terminal operation | Command |
 | --- | --- |
@@ -25,15 +25,13 @@ Wait for exit, check `is_error` and the answer in `result`, and capture the retu
 
 1. Allocate a terminal for Claude. In Codex's shell tool set `tty: true`. Start a new role with `claude --name PROJECT-ROLE --model MODEL --effort EFFORT -- 'Read .runtime/prompts/REQ-001-planner.md and perform the authorized assignment.'`, or continue an inactive role with `claude --resume UUID --model MODEL --effort EFFORT -- 'Read .runtime/prompts/REQ-001-planner.md and perform the authorized assignment.'`. Keep the terminal handle for this process.
 2. Wait for the reply and the return of Claude's input prompt. Check the result of the assignment. Send `/exit` followed by Enter to that terminal. Wait for the process to exit and take the UUID from its resume line. Record the new role's UUID in its private handoff or compare it with the UUID already recorded.
-3. Open a fresh terminal in the same directory (in Codex, again use `tty: true`) and run **`claude --desktop --resume UUID`**. Let the command exit. Supply the prompt, model and effort only on the preceding turn. Redirecting the handoff's output or piping it to another program can make it fail. On Windows the handoff brought the running Desktop app to the foreground. If the command does not launch Desktop, open the app yourself and repeat the handoff. Keep one writer for the conversation across both clients. [Claude Desktop handoff](https://code.claude.com/docs/en/desktop#coming-from-the-cli) · [CLI reference](https://code.claude.com/docs/en/cli-reference)
-
-On the verified Windows Desktop build, the project list has an on-disk record under `%APPDATA%\Claude\claude-code-sessions`. To check a handoff without opening the UI, find `local_UUID.json` there for the exact UUID. Check `cliSessionId`, `folderPlace.realPath`, a populated `indexedAt` and `isArchived: false`. These fields are version-specific diagnostics.
+3. Open a fresh terminal in the same directory (in Codex, again use `tty: true`) and run **`claude --desktop --resume UUID`**. Let the command exit. Supply the prompt, model and effort only on the preceding turn. Redirecting the handoff's output or piping it to another program can make it fail. On Windows the handoff brought the running Desktop app to the foreground. If the command does not launch Desktop, open the app yourself and repeat the handoff. [Claude Desktop handoff](https://code.claude.com/docs/en/desktop#coming-from-the-cli) · [CLI reference](https://code.claude.com/docs/en/cli-reference)
 
 A Claude sender uses the same commands. If the CLI cannot create the session or you cannot capture its ID, ask the user to open a new provider chat with the role brief, and record the role as pending until its real ID is confirmed.
 
 ## Provider routing
 
-Use the native CLI in the project directory for each authorized handoff. Check the target UUID and the shared pause before dispatch. Put the request ID, scope and expected result in the instruction or refer to a private project brief.
+Use the native CLI in the project directory for each authorized handoff. Check the target UUID before dispatch. Put the request ID, scope and expected result in the instruction or refer to a private project brief.
 
 | Destination | Command | Verification |
 | --- | --- | --- |
@@ -42,15 +40,15 @@ Use the native CLI in the project directory for each authorized handoff. Check t
 
 Claude runs `codex queue` directly in its own shell when sending to Codex. A Codex sender uses the same command. Use this queue command whether the target is open in Desktop, open in the terminal or unloaded. `--resume` asks the daemon to load a saved thread. An open Desktop writer can cause a resume warning after the message was queued. Inspect the original turn before considering another submission. Use the same Codex home and an available native daemon. Check it with `codex app-server daemon version`. A queue item submitted to an unloaded thread without `--resume` can wait until the thread next loads. [Codex queue](https://learn.chatgpt.com/docs/developer-commands) · [Desktop commands](https://learn.chatgpt.com/docs/reference/commands)
 
-Use a single writer per conversation. Record a terminal `REPORT` with the outcome, artifacts, verification, blockers and next action. A completed turn alone cannot establish that the requested work succeeded. If the destination is unavailable, keep the handoff in the ignored `.runtime/handoffs/` directory for the next authorized turn.
+Use a single writer per conversation. Record a terminal `REPORT` ([contents](WORKFLOW.md#approval-and-execution)). A completed turn alone cannot establish that the requested work succeeded. If the destination is unavailable, keep the handoff in the ignored `.runtime/handoffs/` directory for the next authorized turn.
 
 ## Private session notes and project pause
 
-Keep provider-issued UUIDs in the primary checkout's ignored `.runtime/STATE.md`. One designated writer records each persistent role, provider, project path, UUID and current assignment. Linked worktrees use this same note. Keep project decisions and results in `MEMORY.md` and the task record. Keep transcripts and credentials out of those files.
+Keep the main roles in the primary checkout's ignored `.runtime/STATE.md`: Director, Planner, Orchestrator, reviewer and Supervisor. One designated writer records each role's provider, project path, UUID and current assignment. The Orchestrator owns `.runtime/subagents.md`, with one line per subagent: name, area, provider and ID. This includes Claude sessions that act as its workers. Name each one after its area, such as `PROJECT-ui-design` or `PROJECT-domain-logic`. Linked worktrees use these same notes. Keep project decisions and results in `MEMORY.md` and the task record. Keep transcripts and credentials out of those files.
 
-Before writing private notes in a Git project, check that `git ls-files -- .runtime` is empty and `git check-ignore .runtime/STATE.md .runtime/handoffs/example.md` lists both paths. Add `.runtime/` to local Git exclusions if necessary.
+Before writing private notes in a Git project, verify that `.runtime/` is ignored ([FileMap rules](FILEMAP.md#rules-for-agents)). Add `.runtime/` to local Git exclusions if necessary.
 
-Use the provider's exit status, final turn event and actual answer to verify an outcome. Record a failure with the request it affected. For a confirmed usage limit, checkpoint active work, record the pause and any known reset time, and check the note before starting another task. The designated writer clears the pause after explicit owner approval. [Coordinated pause](WORKFLOW.md#coordinated-pause)
+Use the provider's exit status, final turn event and actual answer to verify an outcome. Record a failure with the request it affected. Usage limits follow the [coordinated pause](WORKFLOW.md#coordinated-pause).
 
 ## Rotation
 

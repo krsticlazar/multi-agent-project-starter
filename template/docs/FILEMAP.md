@@ -10,8 +10,10 @@ Put any other local document under `.runtime/` as Markdown:
 
 | Path | Content |
 | --- | --- |
-| `.runtime/STATE.md` | Current role UUIDs, workspaces, assignments and project pause |
-| `.runtime/docs/` | Local plans, task notes and internal documentation |
+| `.runtime/STATE.md` | Main role UUIDs, workspaces, assignments and project pause |
+| `.runtime/subagents.md` | The Orchestrator's subagents and Claude workers, by area |
+| `.runtime/docs/` | Local task notes and internal documentation |
+| `.runtime/plans/` | Plan drafts awaiting owner approval |
 | `.runtime/prompts/` | Local prompts and briefs |
 | `.runtime/handoffs/` | Handoff notes and reports awaiting the next authorized turn |
 | `.runtime/archive/` | Stale local documents, hidden from discovery |

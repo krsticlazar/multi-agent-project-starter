@@ -270,7 +270,6 @@ class InstallerTests(unittest.TestCase):
                     ):
                         self.assertEqual((target / relative).read_bytes(), (REPO / 'template' / relative).read_bytes())
                     self.assertFalse((target / '.runtime').exists())
-                    self.assertFalse((target / 'tools').exists())
 
 
 if __name__ == '__main__':

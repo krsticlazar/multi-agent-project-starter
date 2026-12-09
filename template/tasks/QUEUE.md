@@ -1,6 +1,6 @@
 # Idea queue
 
-The Director maintains this backlog of independent user requests. A queued item needs explicit user approval before execution.
+This backlog holds independent user requests. A queued item needs explicit user approval before execution.
 
 | Request ID | Date | Idea or change | Acceptance notes and dependencies | Status |
 | --- | --- | --- | --- | --- |

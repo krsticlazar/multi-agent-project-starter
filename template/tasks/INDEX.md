@@ -1,6 +1,6 @@
 # Task index
 
-The Orchestrator maintains this table in the integration checkout. Workers update the assigned [task document](TEMPLATE.md) and report their outcome to their parent.
+Keep this table in the integration checkout.
 
 | Task ID | Request ID | Title | Owner | Dependencies | Status | Outcome or reference |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -6,7 +6,7 @@ Keep public repository content in English. Put installable project files under `
 
 - Keep project requirements, plans, and memory independent of provider session history.
 - Put provider-specific arguments only where the current supported formats need them. Link to the provider's documentation and state the version and environment used for any local verification.
-- Run the focused checks in disposable directories. The suite uses the Python standard library and Git to check direct, archive-based and one-line installation.
+- Run the focused checks in disposable directories. The suite uses the Python standard library to check direct, archive-based and one-line installation. Some tests need Git on PATH.
 
   ```sh
   python -B -m unittest discover -s scripts -v

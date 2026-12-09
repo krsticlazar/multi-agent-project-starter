@@ -5,13 +5,13 @@ Use linked Git worktrees for concurrent writers when their file scopes can be is
 ## Isolate the work
 
 1. Record the integration checkout's `git status --short` and `git rev-parse HEAD` before assigning the task. Use an existing commit as the worker's base.
-2. From the integration checkout, run `git worktree add -b codex/task-001 ../project-task-001 HEAD`. Give the worker the assigned paths, task document reference, and integration checkout path.
-3. Keep `tasks/INDEX.md`, `MEMORY.md`, and the project runtime in the integration checkout. The worker works from a task snapshot and sends changes or checkpoints back. Changes in separate worktrees are independent until integrated.
+2. From the integration checkout, run `git worktree add -b task/task-001 ../project-task-001 HEAD`. Give the worker the assigned paths, task document reference, and integration checkout path.
+3. Keep `tasks/INDEX.md`, `MEMORY.md`, and the project runtime in the session root (the integration checkout in the repository layout). The worker works from a task snapshot and sends changes or checkpoints back. Changes in separate worktrees are independent until integrated.
 4. Ask the worker for its exact changed paths, including each new file and both sides of a rename. Inspect its status and diff. Include only assigned paths in the transfer. Ask about ambiguous ownership before proceeding.
 
 ## Workspace layout
 
-Put worktrees in `./.worktrees/` inside the outer folder, for example `git -C ./REPO-NAME worktree add -b codex/task-001 ../.worktrees/task-001 HEAD`. Start the worker's session from the outer folder and give it the worktree path to edit. A session started inside a worktree does not load the outer `AGENTS.md`. Shared records stay in the outer folder, so nothing needs to be copied into the worktree. Desktop worktree modes need a Git project and do not apply here.
+Put worktrees in `./.worktrees/` inside the outer folder, for example `git -C ./REPO-NAME worktree add -b task/task-001 ../.worktrees/task-001 HEAD`. Give the worker the worktree path to edit. A session started inside a worktree does not load the outer `AGENTS.md`. Shared records stay in the outer folder, so nothing needs to be copied into the worktree. Desktop worktree modes need a Git project and do not apply here.
 
 ## Transfer uncommitted files
 
