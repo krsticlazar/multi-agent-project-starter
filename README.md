@@ -79,7 +79,7 @@ Key points:
 
 ### Prerequisites
 
-* CLI mode: Claude Code and the Codex CLI, both signed in
+* CLI mode: Windows, Claude Code and the Codex CLI, both signed in, and preferably Windows Terminal
 * Desktop mode: one signed-in AI coding client, OpenAI Codex or Claude Code
 * Git, for worktrees
 * Desktop mode with Codex and Claude Code together: install [session-peer](https://pypi.org/project/session-peer/) with `uv tool install session-peer` and set `"crossSessionInbound": "accept"` in `~/.claude/settings.json`
@@ -92,7 +92,7 @@ Open a terminal in your project directory, which can be empty or an existing pro
 
 #### CLI mode (recommended)
 
-Claude Code leads in the terminal and runs Codex workers through `codex exec`. You talk only to Claude, and no messages pass between open sessions. Requires Claude Code and the Codex CLI, both signed in.
+Four Claude Code sessions run the project, each in its own terminal window: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. They message each other natively, so you never copy text between windows. Requires Windows, Claude Code and the Codex CLI, both signed in. Windows Terminal is preferred, and PowerShell windows are the fallback. Linux and macOS are not supported in this mode yet.
 
 1. Run the command for your shell. It installs `template_cli/`.
 
@@ -112,12 +112,12 @@ Claude Code leads in the terminal and runs Codex workers through `codex exec`. Y
 3. Start Claude Code from the destination.
 
    ```bash
-   claude --dangerously-skip-permissions --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
+   claude --dangerously-skip-permissions --settings .claude/messaging.json --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
    ```
 
-   `--dangerously-skip-permissions` lets the lead run Codex workers without a prompt for each command. Leave it out if you prefer to approve commands yourself.
+   `--dangerously-skip-permissions` lets Bootstrap run its setup commands without a prompt for each one. Leave it out if you prefer to approve them yourself. `.claude/messaging.json` sets `crossSessionInbound` to `accept` for Bootstrap and the four sessions, so they take messages from your other local Claude Code sessions without asking you.
 
-Bootstrap asks the same questions as in Desktop mode, records your choices in `PROJECT.md`, checks one Codex worker, and then stays on as the lead. The [lead workflow](template_cli/docs/WORKFLOW.md) has the commands.
+Bootstrap asks the same questions as in Desktop mode, records your choices in `PROJECT.md` and checks one Codex worker. It then opens four windows titled Director, Planner, Orchestrator and Reviewer, checks that each session answers a message, and writes `START_AGENTS.cmd`. Close Bootstrap and talk only to the Director. To reopen the same four sessions later, run `START_AGENTS.cmd`. It sends no prompt and never creates a session. The [workflow](template_cli/docs/WORKFLOW.md) and the [roles](template_cli/docs/roles/) have the details.
 
 #### Desktop mode
 

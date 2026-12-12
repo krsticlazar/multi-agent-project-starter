@@ -1,6 +1,6 @@
-# Lead workflow
+# Workflow
 
-The lead is the Claude Code session the owner talks to. Codex workers are `codex exec` processes that the lead starts, checks and resumes. There are no other long-lived sessions and no messages between sessions.
+The Orchestrator runs the approved plan. Codex workers are `codex exec` processes that it starts, checks and resumes. The other roles are in [docs/roles/](roles/).
 
 Run the commands below as written in Bash. In PowerShell, wrap each one as `cmd /c "COMMAND"`: Windows PowerShell 5.1 has no `<` redirection and can re-encode redirected files.
 
@@ -8,20 +8,23 @@ Run the commands below as written in Bash. In PowerShell, wrap each one as `cmd 
 
 | Role | Default | Use for |
 | --- | --- | --- |
-| Lead | Claude Code `opus`, effort `medium` | Owner conversation, plans, briefs, checks, review and Git |
+| Director | Claude Code `sonnet`, effort `medium` | Owner conversation, decisions and reports |
+| Planner | Claude Code `opus`, effort `high`, plan mode | Initial plan and major changes |
+| Orchestrator | Claude Code `sonnet`, effort `medium` | Tasks, briefs, workers, integration and Git |
+| Reviewer | Claude Code `opus`, effort `high` | One review per completed phase |
 | Worker | Codex `gpt-6.2-sol`, effort `medium` | Features, debugging, refactoring, research and anything that needs judgment |
-| Light worker | Codex `gpt-6-luna`, effort `medium` | Mechanical edits, boilerplate, search, simple tests and docs with a check the lead can rerun |
+| Light worker | Codex `gpt-6-luna`, effort `medium` | Mechanical edits, boilerplate, search, simple tests and docs with a deterministic check |
 
-`PROJECT.md` records the owner's choices, which override these defaults. When either worker fits and the brief has a deterministic check, choose Luna. `codex debug models` lists the models and efforts the account accepts. Use Astra only when the owner asks. Use a Claude subagent (Sonnet) only for a second opinion when needed.
+`PROJECT.md` records the owner's choices, which override these defaults. When either worker fits and the brief has a deterministic check, choose Luna. `codex debug models` lists the models and efforts the account accepts. Use Astra only when the owner asks. Sonnet sessions start with an Opus advisor (`--advisor opus`), and Opus sessions follow your own `advisorModel` setting. Use a Claude subagent (Sonnet) only for a second opinion when needed.
 
 ## Plan
 
-For work larger than one task, propose numbered phases (`Phase 0`, `Phase 1`) with numbered steps (`1.1`, `1.2`), each with an observable check. Mark critical steps: security, authentication, secrets, sensitive data, migrations, deletions, public contracts, payments and deployment. After the owner approves, create or update `PLAN.md` with the approved plan, each step's task ID and status, decisions, and one-line review lessons.
+For work larger than one task, the Planner proposes numbered phases (`Phase 0`, `Phase 1`) with numbered steps (`1.1`, `1.2`), each with an observable check. Mark critical steps: security, authentication, secrets, sensitive data, migrations, deletions, public contracts, payments and deployment. After the owner approves, the Orchestrator creates or updates `PLAN.md` with the approved plan, each step's task ID and status, decisions, and one-line review lessons.
 
 ## Run a worker
 
 1. Take the next task ID, such as `TASK-001`, and write `.runtime/tasks/TASK-001/brief.md`:
-   - the goal and an acceptance check the lead can rerun
+   - the goal and an acceptance check that can be rerun
    - the files or areas the worker may change, and what it must not touch
    - the context to read (paths, decisions, constraints), without transcripts
    - the worker rules: follow `AGENTS.md` at the session root, and if scope or a needed decision is unclear, change nothing and ask
@@ -39,7 +42,7 @@ For work larger than one task, propose numbered phases (`Phase 0`, `Phase 1`) wi
 4. When it finishes:
    - A nonzero exit code in the notification, or a `turn.failed` event in `events.jsonl`, means the run failed. Its message says why, and the end of `stderr.log` has more. Otherwise, if the last line of `events.jsonl` is not a `turn.completed` event, the run was interrupted.
    - Otherwise read `report.md`. Exit code 0 does not mean success: read the status.
-   - Treat `COMPLETED` as a claim. Check `git -C WORKDIR status --short` and the diff stat, and rerun the acceptance check.
+   - Treat `COMPLETED` as a claim. Check `git -C WORKDIR status --short` and the diff stat against the report. Rerun the acceptance check only when the report or the diff looks wrong.
 5. To answer a question, correct the work or finish an interrupted run, write the message to `.runtime/tasks/TASK-001/answer.md` and resume the same thread in the background:
 
    ```text
@@ -56,22 +59,24 @@ For work larger than one task, propose numbered phases (`Phase 0`, `Phase 1`) wi
 
 ## Review and integrate
 
-Review each task's diff before integrating, with a model a tier above the writer. The lead reviews Sol's work and every critical task itself. It may read a small Luna diff itself. Review a larger Luna diff with Sol, in the background like a worker, then read `review.md`:
+The Reviewer reviews each completed phase as a whole, and each critical task as well when `PROJECT.md` requires it. Send it one message with the phase, the commit range or worktree, and the checks the workers reported. Send its fixes to the workers through resume, ask it to recheck the blocking ones, and add a review lesson to `PLAN.md` when a mistake repeats.
+
+Within a phase, a larger Luna diff can get a quick Sol review, run in the background like a worker. Then read `review.md`:
 
 ```text
 codex exec --skip-git-repo-check --yolo -C WORKDIR review --uncommitted -m MODEL -c model_reasoning_effort=EFFORT -o .runtime/tasks/TASK-001/review.md > .runtime/tasks/TASK-001/review.log 2>&1
 ```
 
-If `PROJECT.md` says phase review only, noncritical tasks skip their own review, and the lead reviews the phase's whole diff when the phase ends. Send findings back to the worker through resume, recheck, and add a review lesson to `PLAN.md` when a mistake repeats.
-
-Integrate one task at a time: commit as the Git control mode allows, merge a worktree branch into the main branch, rerun the checks, then remove the worktree and its branch. Update the task status in `PLAN.md` and give the owner a short report.
+Integrate one task at a time: commit as the Git control mode allows, merge a worktree branch into the main branch, rerun the checks, then remove the worktree and its branch. Update the task status in `PLAN.md`.
 
 ## Usage limits
 
-A Codex `turn.failed` or `error` event that mentions a usage or rate limit, or a Claude usage limit, pauses the project. Start no new workers. Let running ones finish, record open tasks and their status in `PLAN.md`, and tell the owner, with the reset time if the provider states one. After the reset, resume the open threads. Never switch to paid API credits without the owner's approval.
+A Codex `turn.failed` or `error` event that mentions a usage or rate limit, or a Claude usage limit, pauses the project. Start no new workers. Let running ones finish, record open tasks and their status in `PLAN.md`, and tell the Director, with the reset time if the provider states one. After the reset, resume the open threads. Never switch to paid API credits without the owner's approval.
 
 ## Records
 
+- `.runtime/sessions.json`: the four Claude sessions, with role, name, ID, model, effort, permission mode and advisor. `.claude/sessions.ps1` reads it.
+- `.runtime/plans/`: the Planner's plan files.
 - `.runtime/workers.md`: one line per worker (step 3).
 - `.runtime/tasks/TASK-NNN/`: `brief.md`, `answer.md`, `report.md`, `review.md`, `events.jsonl` (with the thread ID), `stderr.log` and `review.log`.
 

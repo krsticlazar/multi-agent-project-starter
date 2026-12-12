@@ -1,0 +1,58 @@
+# Opens the four role sessions in .runtime/sessions.json, each in its own Windows Terminal window,
+# or in a PowerShell window when wt.exe is missing.
+# Default (START_AGENTS.cmd): resumes each recorded session with no prompt. It never creates a session.
+# -Create (Bootstrap only): gives each role without an ID a new one and starts the sessions that do not exist yet with their role prompt.
+param([switch]$Create)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$registry = Join-Path $root '.runtime\sessions.json'
+$config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }
+$sessions = (Get-Content -Raw -LiteralPath $registry | ConvertFrom-Json).sessions
+$wt = Get-Command wt.exe -ErrorAction SilentlyContinue
+
+function Test-Transcript($id) { [bool](Get-ChildItem -Path (Join-Path $config "projects\*\$id.jsonl") -ErrorAction SilentlyContinue) }
+# shortcut: finds only the native claude.exe; an npm install runs node.exe, which this check misses.
+function Test-Open($id) { [bool](Get-CimInstance Win32_Process -Filter "Name='claude.exe' AND CommandLine LIKE '%$id%'") }
+
+if ($Create) {
+    foreach ($s in $sessions) { if (-not $s.id) { $s | Add-Member -NotePropertyName id -NotePropertyValue ([guid]::NewGuid().ToString()) } }
+    [IO.File]::WriteAllText($registry, (@{ sessions = $sessions } | ConvertTo-Json -Depth 3))
+}
+
+$failed = 0
+$started = @()
+foreach ($s in $sessions) {
+    if (-not $s.id) { Write-Output "$($s.role): no session ID in the registry. Run Bootstrap."; $failed++; continue }
+    if (Test-Open $s.id) { Write-Output "$($s.role) is already open."; continue }
+    $flags = "--model $($s.model) --effort $($s.effort) --permission-mode $($s.permissionMode) --settings .claude/messaging.json"
+    if ($s.advisor) { $flags += " --advisor $($s.advisor)" }
+    $prompt = $null
+    if ($Create) {
+        if (Test-Transcript $s.id) { Write-Output "$($s.role) already exists."; continue }
+        $command = "claude --session-id $($s.id) -n $($s.name) $flags"
+        $prompt = "You are the $($s.role). Read docs/roles/$($s.role.ToLower()).md, then reply with one word: ready."
+        $started += $s
+    } elseif (Test-Transcript $s.id) {
+        $command = "claude --resume $($s.id) $flags"
+    } else {
+        Write-Output "$($s.role): session $($s.id) was not found. Nothing was opened for it."; $failed++; continue
+    }
+    # wt treats ';' as a command separator, so names, flags and prompts stay free of it.
+    if ($wt) {
+        if ($prompt) { $command += " `"$prompt`"" }
+        Start-Process wt.exe -WorkingDirectory $root -ArgumentList "-w new --title $($s.role) --suppressApplicationTitle -d . $command"
+    } else {
+        if ($prompt) { $command += " '$prompt'" }
+        Start-Process powershell -WorkingDirectory $root -ArgumentList "-NoExit -Command $command"
+    }
+    Write-Output "Opened $($s.role)."
+}
+
+# A new session writes its transcript once it has taken the role prompt.
+foreach ($s in $started) {
+    $deadline = (Get-Date).AddSeconds(90)
+    while (-not (Test-Transcript $s.id) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
+    if (Test-Transcript $s.id) { Write-Output "$($s.role) started as $($s.name), session $($s.id)." }
+    else { Write-Output "$($s.role) did not start."; $failed++ }
+}
+exit $failed

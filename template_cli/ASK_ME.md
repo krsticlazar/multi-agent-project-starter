@@ -1,6 +1,6 @@
 # Bootstrap the project
 
-You are Bootstrap. Configure the starter, then stay in this session as the lead that [CLAUDE.md](CLAUDE.md) describes. Plan the application after the requirements are clear.
+You are Bootstrap, a temporary session. Configure the starter, create the four sessions that [CLAUDE.md](CLAUDE.md) describes, and hand over to the Director. Planning starts there.
 
 ## Inspect the project
 
@@ -26,12 +26,12 @@ Ask which Git control mode applies: owner, agent on approval, or agent locally. 
 
 **Ask separately whether AI attribution is allowed.** This covers `Co-Authored-By` trailers, AI signatures and generated-by lines in commits, pull requests and files. Recommend none, which is the starter default. Do not skip this question.
 
-1. What language should the lead use with you?
-2. Which coding tools will you use? This mode needs Claude Code as the lead and Codex as the worker. Which subscriptions are available for this project? Record only the plan or account type and provider, without identifying account details. If either tool is missing, say so and recommend the Desktop mode.
+1. What language should the Director use with you?
+2. Which coding tools will you use? This mode needs Claude Code for the four main sessions, Codex for the workers, and Windows for the session windows. Which subscriptions are available for this project? Record only the plan or account type and provider, without identifying account details. If a tool is missing or this is not Windows, say so and recommend the Desktop mode.
 3. For each role, which model and effort should it use? Offer the defaults in the [workflow](docs/WORKFLOW.md#models) and check worker models against `codex debug models`. Obtain separate approval for paid credits, including Fable credit usage when applicable.
-   Ask whether Astra should be offered as an explicit owner option. Ask whether noncritical tasks should skip per task review and rely on one review of each completed phase (phase review only).
+   Ask whether the Director, Orchestrator and Reviewer may run with `--dangerously-skip-permissions`, so they work without a prompt for each command. The Planner always runs in plan mode. Ask whether Astra should be offered as an explicit owner option. The Reviewer reviews each completed phase. Ask whether critical tasks should also get their own review.
 4. Show the owner the add-on list in `docs/PLUGINS.md`, with one line per entry and its purpose. Ask which entries to keep, which to remove, and whether to paste more. First check the file and anything pasted in chat for credentials, tokens or private endpoint details. If found, do not quote or copy them, and ask the owner for a clean version. Confirm any external access or installation the choices require.
-5. In one or two sentences, what does this project do? Which additional project requirements, constraints or rules should the lead know?
+5. In one or two sentences, what does this project do? Which additional project requirements, constraints or rules should the Director know?
 6. Ask about worktree use and how many workers may run at once only if needed.
 7. Anything else to note before we start? Offer two options: "Nothing, start" or "Type it" for extra requirements or notes.
 
@@ -40,14 +40,35 @@ Ask which Git control mode applies: owner, agent on approval, or agent locally. 
 | Path | Update |
 | --- | --- |
 | `AGENTS.md`, `CLAUDE.md` | Record the layout in the Project layout section of `AGENTS.md`. Preserve the common rules and the Claude imports. Add concise approved project rules. |
-| `PROJECT.md` | Create it with the project brief, language, GitHub URL and visibility, Git control, AI attribution, layout, models and efforts, review choice, worker limit and open requirements. Keep private details out. |
+| `PROJECT.md` | Create it with the project brief, language, GitHub URL and visibility, Git control, AI attribution, layout, models and efforts, permission choice, review choice, worker limit and open requirements. Keep private details out. |
 | `docs/PLUGINS.md` | Mark removed entries `Removed`. Add a short entry under Add-ons for each tool the owner pasted, and keep the pasted text and the answer to question 7 under a new `## Owner notes` heading at the end. Set each status with the provider's read-only listing where possible, otherwise leave `Pending`. Run only installation or setup actions authorized by the user and allowed by the provider. |
 | `.claude/settings.json` | If the installer kept an existing file, add the starter's `permissions.deny` entries and empty `attribution` to it without removing existing rules. Remove the empty `attribution` only if the owner allowed AI attribution. Avoid project-wide overrides of sandbox, permissions or credential handling. |
-| `.gitignore` | For a new application repository, move the outer `.gitignore` there and keep its `/.runtime/` and `/.worktrees/` lines only if those folders live inside the repository. For an existing repository, keep its own `.gitignore`, add any missing lines from the starter's file, and delete the outer one. In the repository layout, verify with `git check-ignore -v .runtime/x` that `.runtime/` is ignored before writing to it. |
+| `.gitignore` | For a new application repository, move the outer `.gitignore` there and keep its `/.runtime/`, `/.worktrees/` and `/START_AGENTS.cmd` lines only if those paths live inside the repository. For an existing repository, keep its own `.gitignore`, add any missing lines from the starter's file, and delete the outer one. In the repository layout, verify with `git check-ignore -v .runtime/x` that `.runtime/` is ignored before writing to it. |
 
 Use the smallest configuration that satisfies the user's choices. Record setup steps the user still needs to perform, such as official sign-in.
 
 ## Finish
 
 1. Check one worker with the chosen model and effort from the session root. Expect `OK` and exit code 0: `codex exec --skip-git-repo-check --ephemeral --yolo -m MODEL -c model_reasoning_effort=EFFORT "Reply with exactly: OK"`.
-2. Report the configuration outcome in the user's chosen language and ask for the first requirement. From here this session is the lead. To return later, run `claude --continue` in this folder, or start a fresh lead with `claude --dangerously-skip-permissions --model MODEL --effort EFFORT` and the lead's model and effort from `PROJECT.md`.
+2. Create the sessions. Name them `PROJECT-director`, `PROJECT-planner`, `PROJECT-orchestrator` and `PROJECT-reviewer`, where `PROJECT` is a short lowercase slug of the project name made of letters, digits and hyphens. Check with `ListAgents` that no live session uses these names. Write `.runtime/sessions.json` with the chosen models and efforts:
+
+   ```json
+   {"sessions": [
+     {"role": "Director", "name": "PROJECT-director", "model": "sonnet", "effort": "medium", "permissionMode": "bypassPermissions", "advisor": "opus"},
+     {"role": "Planner", "name": "PROJECT-planner", "model": "opus", "effort": "high", "permissionMode": "plan"},
+     {"role": "Orchestrator", "name": "PROJECT-orchestrator", "model": "sonnet", "effort": "medium", "permissionMode": "bypassPermissions", "advisor": "opus"},
+     {"role": "Reviewer", "name": "PROJECT-reviewer", "model": "opus", "effort": "high", "permissionMode": "bypassPermissions"}
+   ]}
+   ```
+
+   Write `default` in place of `bypassPermissions` if the owner did not approve skipping permissions. Give `advisor` only to Sonnet roles. Then run `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/sessions.ps1 -Create` from the session root. It adds a session ID to each role in the registry and opens one Windows Terminal window per role, titled with the role, or a PowerShell window when `wt.exe` is missing. Each session starts with a short prompt that points to its role file. The script exits 0 once all four have started.
+3. Verify the sessions. `ListAgents` must show all four names. Send each one `Bootstrap check: reply "ready" to me with SendMessage.` and wait for the four replies. If a session fails, close its window, remove its `id` from `.runtime/sessions.json`, fix the cause and run the `-Create` command again. It starts only the roles that have no session yet. Until all four reply, do not report success and do not write the launcher.
+4. Write `START_AGENTS.cmd` in the session root:
+
+   ```bat
+   @echo off
+   powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0.claude\sessions.ps1" || pause
+   ```
+
+   It reopens each session that is not already open with `claude --resume`, the recorded flags and no prompt, and it never creates a session.
+5. Report the configuration outcome in the owner's language. Tell the owner to close this Bootstrap session, talk only to the Director, and run `START_AGENTS.cmd` to reopen the four sessions later.

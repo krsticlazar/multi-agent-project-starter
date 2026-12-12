@@ -1,5 +1,6 @@
 /.runtime/
 /.worktrees/
+/START_AGENTS.cmd
 .claude/settings.local.json
 .env
 .env.*
