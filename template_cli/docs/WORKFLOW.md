@@ -2,7 +2,7 @@
 
 The lead is the Claude Code session the owner talks to. Codex workers are `codex exec` processes that the lead starts, checks and resumes. There are no other long-lived sessions and no messages between sessions.
 
-The commands below use only redirections that Bash and `cmd` share. In Bash, run them as written. In PowerShell, wrap each one as `cmd /c "COMMAND"` and do not translate the redirections: a translated run once reported completion while its worker was still running.
+The commands below use only redirections that Bash and `cmd` share. In Bash, run them as written. In PowerShell, wrap each one as `cmd /c "COMMAND"` instead of translating it: Windows PowerShell 5.1 has no `<` redirection and can change the encoding of redirected files.
 
 ## Models
 
@@ -33,7 +33,7 @@ For work larger than one task, propose numbered phases (`Phase 0`, `Phase 1`) wi
    codex exec --skip-git-repo-check -s workspace-write -m gpt-6.2-sol -c model_reasoning_effort=medium -C WORKDIR --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/brief.md > .runtime/tasks/TASK-001/events.jsonl 2> .runtime/tasks/TASK-001/stderr.log
    ```
 
-   Then continue with other work or end the turn. The completion notification starts the next turn. Never run a worker in the foreground: the shell tool stops foreground commands after 2 minutes.
+   Then continue with other work or end the turn. The completion notification starts the next turn. Until it arrives, do not read the task's files or start the task again: the files are still being written, and a second run would collide with the first. Never run a worker in the foreground: the shell tool stops foreground commands after 2 minutes.
 4. When it finishes:
    - A nonzero exit code in the notification, or an `error` or `turn.failed` event in `events.jsonl`, means the run failed. Read that event and the end of `stderr.log`. An empty `report.md` means the run was interrupted.
    - Otherwise read `report.md`. Exit code 0 does not mean success: read the status.
