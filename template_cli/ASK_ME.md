@@ -22,7 +22,7 @@ Without a local repository, ask one question: should AI instructions and records
 
 Then ask whether the project already has a GitHub repository and request its URL. If it has none, ask whether the owner wants to create an empty one now. Confirm who creates it and its visibility. Check an existing remote with `git ls-remote APPROVED_URL` and ask before linking it. In the workspace layout, only with the owner's explicit approval, clone the existing remote into `./REPO-NAME` or run `git init ./REPO-NAME`. Before the first commit, agree on which files are versioned. Apply and verify the agreed ignore rules before staging.
 
-Ask which Git control mode applies: owner, agent on approval, or agent locally. [AGENTS.md](AGENTS.md#rules) defines them.
+Ask which Git control mode applies: owner, agent, agent on approval, or agent locally. Recommend agent. [AGENTS.md](AGENTS.md#rules) defines them.
 
 **Ask separately whether AI attribution is allowed.** This covers `Co-Authored-By` trailers, AI signatures and generated-by lines in commits, pull requests and files. Recommend none, which is the starter default. Do not skip this question.
 
