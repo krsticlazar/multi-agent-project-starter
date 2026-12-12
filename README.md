@@ -79,7 +79,8 @@ Key points:
 
 ### Prerequisites
 
-* One signed-in AI coding client: OpenAI Codex or Claude Code
+* CLI mode: Claude Code and the Codex CLI, both signed in
+* Desktop mode: one signed-in AI coding client, OpenAI Codex or Claude Code
 * Git, for worktrees
 * For Codex and Claude Code together, install [session-peer](https://pypi.org/project/session-peer/) with `uv tool install session-peer` and set `"crossSessionInbound": "accept"` in `~/.claude/settings.json`
 
@@ -87,7 +88,40 @@ The installers are tested on Windows. See [Getting started](guides/GETTING_START
 
 ### Installation
 
-1. Open a terminal in your project directory, which can be empty or an existing project, and run the command for your shell. It installs the template into the current directory. These commands install the Desktop mode (`template_desktop/`). A CLI mode is planned.
+Open a terminal in your project directory, which can be empty or an existing project. The installer copies the template into the current directory.
+
+#### CLI mode (recommended)
+
+Claude Code leads in the terminal and runs Codex workers through `codex exec`. You talk only to Claude, and no messages pass between open sessions. Requires Claude Code and the Codex CLI, both signed in.
+
+1. Run the command for your shell. It installs `template_cli/`.
+
+   **Windows with PowerShell.** It needs no Git, ZIP tool or execution policy change. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-windows)
+
+   ```powershell
+   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install-cli.ps1)))
+   ```
+
+   **Linux or macOS with Bash.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-linux-and-macos)
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install-cli.sh | bash
+   ```
+
+2. Review any `Kept existing` lines in the output.
+3. Start Claude Code from the destination.
+
+   ```bash
+   claude --dangerously-skip-permissions --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
+   ```
+
+   `--dangerously-skip-permissions` lets the lead run Codex workers without a prompt for each command. Leave it out if you prefer to approve commands yourself.
+
+Bootstrap asks the same questions as in Desktop mode, records your choices in `PROJECT.md`, checks one Codex worker, and then stays on as the lead. The [lead workflow](template_cli/docs/WORKFLOW.md) has the commands.
+
+#### Desktop mode
+
+1. Run the command for your shell. It installs `template_desktop/`.
 
    **Windows with PowerShell.** It needs no Git, ZIP tool or execution policy change. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-windows)
 
@@ -112,7 +146,7 @@ Bootstrap records your language, project scope, provider, models, and optional t
 
 ### Existing projects
 
-The installer copies files from `template_desktop/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap, as described in [Troubleshooting](guides/TROUBLESHOOTING.md#the-installer-kept-an-existing-path). Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
+The installer copies files from `template_cli/` or `template_desktop/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap, as described in [Troubleshooting](guides/TROUBLESHOOTING.md#the-installer-kept-an-existing-path). Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
 
 ### Two layouts
 
