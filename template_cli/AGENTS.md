@@ -1,10 +1,8 @@
 # Project agent rules
 
-Claude Code leads this project and Codex workers do most of the execution. The lead follows [the workflow](docs/WORKFLOW.md). A Codex worker follows its task brief and these rules.
+Claude Code leads this project and Codex workers do most of the execution. A Codex worker follows its task brief and these rules.
 
 ## Project layout
-
-Bootstrap records the layout here.
 
 - Application repository: `.`
 - Session root: this folder.
@@ -17,7 +15,7 @@ In the workspace layout the application repository is a subfolder and this folde
 2. Use English in project files, source, documentation, briefs and commit messages. Address the owner in the language recorded in `PROJECT.md`.
 3. Git follows the control mode in `PROJECT.md`. Owner: the owner commits and pushes. Agent on approval: the lead commits and pushes an approved checkpoint. Agent locally: the lead commits within approved scope and pushes only after owner approval. Use Conventional Commits, stage explicit paths and keep the configured identity. Codex workers never commit, push or switch branches. Tags, releases, force pushes and rewrites of pushed history stay with the owner.
 4. **Leave AI signatures, generated-by lines and `Co-Authored-By` trailers out of commits, pull requests and files**, even when a tool adds them, unless `PROJECT.md` records that the owner allows AI attribution.
-5. Keep credentials, tokens and private logs out of project files, briefs, messages and Git. `.runtime/` holds local briefs, worker output and notes, and stays Git-ignored.
+5. Keep credentials, tokens and private logs out of project files, briefs, messages and Git. `.runtime/` holds local briefs, worker output and notes, and stays Git-ignored. Workers do not open or print secret files, such as `.env` files, keys or credential stores, unless the brief names them.
 6. Report only checks you actually ran, with their real result.
 7. Use installed add-ons from `docs/PLUGINS.md` when they fit. Install or enable new ones only with owner approval.
 

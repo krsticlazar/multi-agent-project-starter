@@ -25,6 +25,7 @@ This project follows Semantic Versioning.
 
 ### Changed
 
+- The CLI worker commands use `MODEL`, `EFFORT` and `WORKDIR` placeholders, including `-C` on resume, and the lead treats a last `events.jsonl` line other than `turn.completed` as an interrupted run. Workers leave secret files unopened unless the brief names them, research goes to Codex workers, and repeated text is gone from the CLI template.
 - `scripts/test-installers.sh` checks the CLI installers as well as the Desktop ones.
 - The template folder is now `template_desktop/`, preparing a separate CLI template.
 - The installer checks run in Bash with `scripts/test-installers.sh`, so the repository needs no Python.

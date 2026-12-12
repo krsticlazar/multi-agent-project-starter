@@ -6,13 +6,12 @@ This is the project's add-on list. It ships with a default set. Bootstrap sets e
 
 ### Ponytail · Pending
 
-Claude Code, Codex. Makes agents reuse existing code and make the smallest change that meets the request. [Source](https://github.com/DietrichGebert/ponytail) (MIT)
+Claude Code, Codex. Makes agents reuse existing code and make the smallest change that meets the request. In Codex, replace the leading `/` with `$ponytail:`. [Source](https://github.com/DietrichGebert/ponytail) (MIT)
 
-- `/ponytail [lite|full|ultra|off]` · Codex `$ponytail:ponytail`: switch the session mode, or show it without an argument.
-- `/ponytail-review [target]` · Codex `$ponytail:ponytail-review`: review uncommitted, staged or branch changes, files or a PR URL.
-- `/ponytail-audit [scope]` · Codex `$ponytail:ponytail-audit`: audit the repo or a folder and rank the findings.
-- `/ponytail-debt [marker]` · Codex `$ponytail:ponytail-debt`: list `shortcut:` comments or another marker.
-- `/ponytail-gain`, `/ponytail-help`: benchmark results and the command list. Codex uses the `$ponytail:` prefix.
+- `/ponytail [lite|full|ultra|off]`: switch the session mode, or show it without an argument.
+- `/ponytail-review [target]`: review uncommitted, staged or branch changes, files or a PR URL.
+- `/ponytail-audit [scope]`: audit the repo or a folder and rank the findings.
+- `/ponytail-debt [marker]`, `/ponytail-gain`, `/ponytail-help`: list `shortcut:` comments or another marker, benchmark results, the command list.
 - `/ponytail band [on|off|import]` (Claude Code only): status band and Task board import.
 
 ### Matt Pocock skills · Pending
@@ -38,7 +37,6 @@ Claude Code, Codex, any shell. Condenses noisy terminal output so the agent sees
 - `rtk git status`, `rtk git diff`: compact view of changes.
 - `rtk test npm test`: failure-focused test summary.
 - `rtk gain`: estimated output savings.
-- `rtk recall HASH --full`: recover saved output. RTK prints the hash.
 - `rtk bypass COMMAND`: rerun a command without filtering.
 
 ### CodeBurn · Pending
@@ -84,15 +82,6 @@ Claude Code, Anthropic skill. Investigates a complex question across several sou
 ### Code Mode · Pending
 
 Claude Code experiment, off by default. Batches tool calls and filters large results once enabled. No commands.
-
-## Built into the starter
-
-- **Karpathy guidelines** in `AGENTS.md`: surface assumptions, keep changes small and verify results.
-- **Shared instructions**: Codex reads `AGENTS.md`, and Claude Code loads it through `CLAUDE.md`.
-
-## Owner notes
-
-Paste your own add-ons or notes here, in any format.
 
 ## Configuration
 

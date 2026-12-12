@@ -5,7 +5,7 @@ You are Bootstrap. Configure the starter, then stay in this session as the lead 
 ## Inspect the project
 
 1. Locate the installed project root and read [AGENTS.md](AGENTS.md). Inspect the working directory, OS, available tools and project instructions. Before initializing Git, connecting a remote or staging anything, run `git rev-parse --show-toplevel` in the project folder and compare it with the intended root. Where a repository exists, inspect `git status --short --branch`, `git diff --cached` and `git remote -v`. Preserve staged changes and redact credentials in reported URLs.
-2. If the installer reported collisions, compare the files it named with the same paths in the downloaded starter. Keep existing project instructions and settings. Reconcile any missing starter rules, links or settings in place with the user's agreed configuration. Surface genuine conflicts to the user. Keep one common set of rules in `AGENTS.md` and retain the `@AGENTS.md` import in `CLAUDE.md`.
+2. If the installer reported collisions, compare each named file with the starter's version. Keep existing instructions and settings, merge in missing starter rules, links and settings to match the agreed configuration, and ask the owner about genuine conflicts. Keep one set of rules in `AGENTS.md` and the `@AGENTS.md` import in `CLAUDE.md`.
 3. Inspect versions and sign-in status without requesting or copying credentials: `claude --version`, `codex --version`, `codex login status`, and `codex debug models` for the Codex models and efforts this account accepts. Keep tool detection read-only unless you have a specific approved setup action.
 
 ## Ask the configuration questions
@@ -40,13 +40,13 @@ Ask which Git control mode applies: owner, agent on approval, or agent locally. 
 | --- | --- |
 | `AGENTS.md`, `CLAUDE.md` | Record the layout in the Project layout section of `AGENTS.md`. Preserve the common rules and the Claude imports. Add concise approved project rules. |
 | `PROJECT.md` | Create it with the project brief, language, GitHub URL and visibility, Git control, AI attribution, layout, models and efforts, review choice, worker limit and open requirements. Keep private details out. |
-| `docs/PLUGINS.md` | Mark removed entries `Removed`. Add a short entry under Add-ons for each tool the owner pasted, and keep the pasted text in Owner notes. Set each status with the provider's read-only listing where possible, otherwise leave `Pending`. Run only installation or setup actions authorized by the user and allowed by the provider. |
+| `docs/PLUGINS.md` | Mark removed entries `Removed`. Add a short entry under Add-ons for each tool the owner pasted, and keep the pasted text under a new `## Owner notes` heading at the end. Set each status with the provider's read-only listing where possible, otherwise leave `Pending`. Run only installation or setup actions authorized by the user and allowed by the provider. |
 | `.claude/settings.json` | If the installer kept an existing file, add the starter's `permissions.deny` entries and empty `attribution` to it without removing existing rules. Remove the empty `attribution` only if the owner allowed AI attribution. Avoid project-wide overrides of sandbox, permissions or credential handling. |
-| `.gitignore` | For a new application repository, move the outer `.gitignore` there and keep its `/.runtime/` and `/.worktrees/` lines only if those folders live inside the repository. For an existing repository, keep its own `.gitignore`, add any missing lines from the starter's file, and delete the outer one. Verify with `git check-ignore -v .runtime/x` that `.runtime/` is ignored before writing to it. |
+| `.gitignore` | For a new application repository, move the outer `.gitignore` there and keep its `/.runtime/` and `/.worktrees/` lines only if those folders live inside the repository. For an existing repository, keep its own `.gitignore`, add any missing lines from the starter's file, and delete the outer one. In the repository layout, verify with `git check-ignore -v .runtime/x` that `.runtime/` is ignored before writing to it. |
 
 Use the smallest configuration that satisfies the user's choices. Record setup steps the user still needs to perform, such as official sign-in.
 
 ## Finish
 
 1. Check one worker with the chosen model and effort from the session root. Expect `OK` and exit code 0: `codex exec --skip-git-repo-check --ephemeral --yolo -m MODEL -c model_reasoning_effort=EFFORT "Reply with exactly: OK"`.
-2. Report the configuration outcome in the user's chosen language and ask for the first requirement. From here this session is the lead. To return later, run `claude --continue` in this folder, or start a fresh lead with the same `claude` command and the lead's recorded model and effort.
+2. Report the configuration outcome in the user's chosen language and ask for the first requirement. From here this session is the lead. To return later, run `claude --continue` in this folder, or start a fresh lead with `claude --dangerously-skip-permissions --model MODEL --effort EFFORT` and the lead's model and effort from `PROJECT.md`.
