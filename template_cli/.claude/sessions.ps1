@@ -9,6 +9,10 @@ $registry = Join-Path $root '.runtime\sessions.json'
 $config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }
 $sessions = (Get-Content -Raw -LiteralPath $registry | ConvertFrom-Json).sessions
 $wt = Get-Command wt.exe -ErrorAction SilentlyContinue
+# Started from Bootstrap, the sessions would inherit its session variables through wt.exe and record the wrong permission mode.
+'CLAUDECODE', 'CLAUDE_PID', 'CLAUDE_EFFORT', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_EXECPATH', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_SESSION_ATTENDED',
+'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_CHILD_NOTES_DIR', 'CLAUDE_CODE_BRIDGE_SESSION_ID', 'CLAUDE_CODE_MESSAGING_SOCKET', 'CLAUDE_CODE_MESSAGING_TOKEN' |
+    ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
 
 function Test-Transcript($id) { [bool](Get-ChildItem -Path (Join-Path $config "projects\*\$id.jsonl") -ErrorAction SilentlyContinue) }
 # shortcut: finds only the native claude.exe; an npm install runs node.exe, which this check misses.
