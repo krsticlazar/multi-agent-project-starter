@@ -48,5 +48,5 @@ Use the smallest configuration that satisfies the user's choices. Record setup s
 
 ## Finish
 
-1. Check one worker with the chosen model and effort from the session root. Expect `OK` and exit code 0: `codex exec --skip-git-repo-check --ephemeral -s read-only -m MODEL -c model_reasoning_effort=EFFORT "Reply with exactly: OK" < /dev/null`.
+1. Check one worker with the chosen model and effort from the session root. Expect `OK` and exit code 0: `codex exec --skip-git-repo-check --ephemeral -s read-only -m MODEL -c model_reasoning_effort=EFFORT "Reply with exactly: OK"`.
 2. Report the configuration outcome in the user's chosen language and ask for the first requirement. From here this session is the lead. To return later, run `claude --continue` in this folder, or start a fresh lead with the same `claude` command and the lead's recorded model and effort.

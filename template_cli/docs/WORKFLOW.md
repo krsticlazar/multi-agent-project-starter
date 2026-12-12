@@ -1,6 +1,8 @@
 # Lead workflow
 
-The lead is the Claude Code session the owner talks to. Codex workers are `codex exec` processes that the lead starts, checks and resumes from its Bash tool. There are no other long-lived sessions and no messages between sessions.
+The lead is the Claude Code session the owner talks to. Codex workers are `codex exec` processes that the lead starts, checks and resumes. There are no other long-lived sessions and no messages between sessions.
+
+The commands below use only redirections that Bash and `cmd` share. In Bash, run them as written. In PowerShell, wrap each one as `cmd /c "COMMAND"` and do not translate the redirections: a translated run once reported completion while its worker was still running.
 
 ## Models
 
@@ -25,23 +27,21 @@ For work larger than one task, propose numbered phases (`Phase 0`, `Phase 1`) wi
    - the worker rules: follow `AGENTS.md` at the session root, do not commit, and if scope or a needed decision is unclear, change nothing and ask
    - the reply format: `STATUS:` (`COMPLETED`, `PARTIAL`, `BLOCKED`, `QUESTION` or `FAILED`), `SUMMARY:`, `CHANGED:` files, `CHECKS:` each command and its result, and `QUESTION:` when needed
 2. Choose the working directory: the application repository, or a worktree for parallel code changes.
-3. Start the worker from the session root with the Bash tool and `run_in_background: true`. The brief goes in through stdin:
+3. Start the worker from the session root as a background command (`run_in_background: true`). The brief goes in through stdin:
 
-   ```bash
-   D=.runtime/tasks/TASK-001
-   codex exec --skip-git-repo-check -s workspace-write -m gpt-6.2-sol -c model_reasoning_effort=medium -C WORKDIR --json -o $D/report.md - < $D/brief.md > $D/events.jsonl 2> $D/stderr.log; echo "exit=$?"
+   ```text
+   codex exec --skip-git-repo-check -s workspace-write -m gpt-6.2-sol -c model_reasoning_effort=medium -C WORKDIR --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/brief.md > .runtime/tasks/TASK-001/events.jsonl 2> .runtime/tasks/TASK-001/stderr.log
    ```
 
-   Then continue with other work or end the turn. The completion notification starts the next turn. Never run a worker in the foreground: the Bash tool stops foreground commands after 2 minutes.
+   Then continue with other work or end the turn. The completion notification starts the next turn. Never run a worker in the foreground: the shell tool stops foreground commands after 2 minutes.
 4. When it finishes:
-   - A nonzero exit or an `error` or `turn.failed` event in `events.jsonl` means the run failed. Read that event and the end of `stderr.log`. An empty `report.md` means the run was interrupted.
+   - A nonzero exit code in the notification, or an `error` or `turn.failed` event in `events.jsonl`, means the run failed. Read that event and the end of `stderr.log`. An empty `report.md` means the run was interrupted.
    - Otherwise read `report.md`. Exit code 0 does not mean success: read the status.
    - Treat `COMPLETED` as a claim. Check `git -C WORKDIR status --short` and the diff stat, and rerun the acceptance check.
-5. To answer a question, correct the work or finish an interrupted run, resume the same thread:
+5. To answer a question, correct the work or finish an interrupted run, write the message to `.runtime/tasks/TASK-001/answer.md` and resume the same thread in the background. `THREAD_ID` is in the first line of `events.jsonl`:
 
-   ```bash
-   ID=$(grep -m1 -o '"thread_id":"[^"]*"' $D/events.jsonl | cut -d'"' -f4)
-   codex exec --skip-git-repo-check -s workspace-write resume -m gpt-6.2-sol -c model_reasoning_effort=medium "$ID" --json -o $D/report.md "ANSWER OR CORRECTION" >> $D/events.jsonl 2>> $D/stderr.log < /dev/null; echo "exit=$?"
+   ```text
+   codex exec --skip-git-repo-check -s workspace-write resume -m gpt-6.2-sol -c model_reasoning_effort=medium THREAD_ID --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/answer.md >> .runtime/tasks/TASK-001/events.jsonl 2>> .runtime/tasks/TASK-001/stderr.log
    ```
 
    Repeat the sandbox, model and effort on every resume. Without them the thread falls back to the user's Codex defaults, which can mean no sandbox. Resume keeps the thread's working directory and context. Start a new thread only when the old context would mislead.
@@ -49,18 +49,18 @@ For work larger than one task, propose numbered phases (`Phase 0`, `Phase 1`) wi
 ## Worker limits
 
 - In the `workspace-write` sandbox a worker writes only inside its working directory and temp folders. It has no network access and cannot commit. The lead runs dependency installs and other network steps itself.
-- Run at most 3 workers at once unless `PROJECT.md` sets another limit. Parallel code changes need one worktree each: `git -C REPO worktree add "$PWD/.worktrees/TASK-001" -b task-001`. Research and read-only work can share a checkout.
+- Run at most 3 workers at once unless `PROJECT.md` sets another limit. Parallel code changes need one worktree each: `git worktree add .worktrees/TASK-001 -b task-001`, or `git -C REPO worktree add ../.worktrees/TASK-001 -b task-001` in the workspace layout. Research and read-only work can share a checkout.
 - Stop a stuck worker with `TaskStop` on its background task. Its finished steps stay in the thread. Resume it with an instruction to finish.
 
 ## Review and integrate
 
-Review each task's diff before integrating, with a model a tier above the writer. Review Luna's work with Sol, in the background like a worker, then read `review.md`:
+Review each task's diff before integrating, with a model a tier above the writer. The lead reviews Sol's work and every critical task itself. It may read a small Luna diff itself. Review a larger Luna diff with Sol, in the background like a worker, then read `review.md`:
 
-```bash
-codex exec --skip-git-repo-check -s read-only -C WORKDIR review --uncommitted -m gpt-6.2-sol -c model_reasoning_effort=medium -o $D/review.md > /dev/null 2> $D/review.log < /dev/null; echo "exit=$?"
+```text
+codex exec --skip-git-repo-check -s read-only -C WORKDIR review --uncommitted -m gpt-6.2-sol -c model_reasoning_effort=medium -o .runtime/tasks/TASK-001/review.md > .runtime/tasks/TASK-001/review.log 2>&1
 ```
 
-The lead reviews Sol's work and every critical task itself. If `PROJECT.md` says phase review only, noncritical tasks skip their own review, and the lead reviews the phase's whole diff when the phase ends. Send findings back to the worker through resume, recheck, and add a review lesson to `PLAN.md` when a mistake repeats.
+If `PROJECT.md` says phase review only, noncritical tasks skip their own review, and the lead reviews the phase's whole diff when the phase ends. Send findings back to the worker through resume, recheck, and add a review lesson to `PLAN.md` when a mistake repeats.
 
 Integrate one task at a time: commit as the Git control mode allows, merge a worktree branch into the main branch, rerun the checks, then remove the worktree and its branch. Update the task status in `PLAN.md` and give the owner a short report.
 
