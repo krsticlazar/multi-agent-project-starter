@@ -35,7 +35,7 @@ For work larger than one task, propose numbered phases (`Phase 0`, `Phase 1`) wi
 
    Then continue with other work or end the turn. The completion notification starts the next turn. Until it arrives, do not read the task's files or start the task again: the files are still being written, and a second run would collide with the first. Never run a worker in the foreground: the shell tool stops foreground commands after 2 minutes.
 4. When it finishes:
-   - A nonzero exit code in the notification, or an `error` or `turn.failed` event in `events.jsonl`, means the run failed. Read that event and the end of `stderr.log`. An empty `report.md` means the run was interrupted.
+   - A nonzero exit code in the notification, or a `turn.failed` event in `events.jsonl`, means the run failed. Its message says why, and the end of `stderr.log` has more. An empty `report.md` means the run was interrupted.
    - Otherwise read `report.md`. Exit code 0 does not mean success: read the status.
    - Treat `COMPLETED` as a claim. Check `git -C WORKDIR status --short` and the diff stat, and rerun the acceptance check.
 5. To answer a question, correct the work or finish an interrupted run, write the message to `.runtime/tasks/TASK-001/answer.md` and resume the same thread in the background. `THREAD_ID` is in the first line of `events.jsonl`:
@@ -66,12 +66,12 @@ Integrate one task at a time: commit as the Git control mode allows, merge a wor
 
 ## Usage limits
 
-A Codex `error` or `turn.failed` event that mentions a usage or rate limit, or a Claude usage limit, pauses the project. Start no new workers. Let running ones finish, record open tasks and their status in `PLAN.md`, and tell the owner, with the reset time if the provider states one. After the reset, resume the open threads. Never switch to paid API credits without the owner's approval.
+A Codex `turn.failed` or `error` event that mentions a usage or rate limit, or a Claude usage limit, pauses the project. Start no new workers. Let running ones finish, record open tasks and their status in `PLAN.md`, and tell the owner, with the reset time if the provider states one. After the reset, resume the open threads. Never switch to paid API credits without the owner's approval.
 
 ## Records
 
 - `PROJECT.md`: Bootstrap creates it. Requirements and the owner's choices.
 - `PLAN.md`: created when the owner approves the first plan.
-- `.runtime/tasks/TASK-NNN/`: `brief.md`, `report.md`, `events.jsonl` (with the thread ID) and `stderr.log`.
+- `.runtime/tasks/TASK-NNN/`: `brief.md`, `answer.md`, `report.md`, `review.md`, `events.jsonl` (with the thread ID), `stderr.log` and `review.log`.
 
 Create any other record only when it has real content. After a restart, read `PLAN.md` and the reports of open tasks before starting new work.
