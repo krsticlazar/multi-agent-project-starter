@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs template/ into a project directory.
+# Installs template_desktop/ into a project directory.
 # Local: bash scripts/install.sh <project-directory>
 # Web, from the project directory: curl -fsSL <raw url of this file> | bash [-s -- <project-directory> [main|full commit hash]]
 set -eu
@@ -36,16 +36,18 @@ install_tree() {
 }
 
 # The whole script is one function call, so a truncated download runs nothing.
+template_folder=template_desktop
+
 install_starter() {
     local script=${BASH_SOURCE[1]-} repository=multi-agent-project-starter ref pattern='^(main|[0-9a-f]{40})$'
     local source_path source_root target_root target_parent roots
-    # A script file next to template/ installs locally; a piped script has no source path.
-    if [[ -n $script && ( -e $(dirname -- "$script")/../template || -L $(dirname -- "$script")/../template ) ]]; then
+    # A script file next to $template_folder installs locally; a piped script has no source path.
+    if [[ -n $script && ( -e $(dirname -- "$script")/../$template_folder || -L $(dirname -- "$script")/../$template_folder ) ]]; then
         if [[ $# != 1 || -z $1 ]]; then
             printf 'Usage: bash scripts/install.sh <project-directory>\n' >&2
             exit 2
         fi
-        source_path=$(dirname -- "$script")/../template
+        source_path=$(dirname -- "$script")/../$template_folder
         target_root=$1
     else
         target_root=${1-.}
@@ -61,7 +63,7 @@ install_starter() {
         (cd -- "$scratch" && mkdir source && tar -xzf starter.tar.gz -C source)
         # GitHub names the single archive root after the requested ref.
         roots=("$scratch"/source/*)
-        source_path=$scratch/source/$repository-$ref/template
+        source_path=$scratch/source/$repository-$ref/$template_folder
         if [[ ${#roots[@]} != 1 || ${roots[0]##*/} != "$repository-$ref" || ! -d $source_path ]]; then
             printf 'Unexpected starter archive layout for ref %s.\n' "$ref" >&2
             exit 1

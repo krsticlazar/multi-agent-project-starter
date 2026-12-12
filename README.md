@@ -87,7 +87,7 @@ The installers are tested on Windows. See [Getting started](guides/GETTING_START
 
 ### Installation
 
-1. Open a terminal in your project directory, which can be empty or an existing project, and run the command for your shell. It installs the template into the current directory.
+1. Open a terminal in your project directory, which can be empty or an existing project, and run the command for your shell. It installs the template into the current directory. These commands install the Desktop mode (`template_desktop/`). A CLI mode is planned.
 
    **Windows with PowerShell.** It needs no Git, ZIP tool or execution policy change. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-windows)
 
@@ -112,7 +112,7 @@ Bootstrap records your language, project scope, provider, models, and optional t
 
 ### Existing projects
 
-The installer copies files from `template/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap, as described in [Troubleshooting](guides/TROUBLESHOOTING.md#the-installer-kept-an-existing-path). Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
+The installer copies files from `template_desktop/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap, as described in [Troubleshooting](guides/TROUBLESHOOTING.md#the-installer-kept-an-existing-path). Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
 
 ### Two layouts
 
@@ -147,9 +147,9 @@ my-app-workspace/
 1. **Director** clarifies requirements in your preferred language and records deferred ideas in `tasks/QUEUE.md`.
 2. **Planner** proposes architecture, milestones, and acceptance criteria. Director brings the plan to you for approval.
 3. **Orchestrator** delegates approved work directly by default, maintains the task index and memory, and reports independent review and acceptance checks separately. Optional Bosses coordinate parallel streams, multiple patches or distinct review questions.
-4. **Supervisor** gives one scoped opinion when a [consultation trigger](template/docs/WORKFLOW.md#events-and-escalation) and owner approval apply. Director reports outcomes and brings consequential decisions to you.
+4. **Supervisor** gives one scoped opinion when a [consultation trigger](template_desktop/docs/WORKFLOW.md#events-and-escalation) and owner approval apply. Director reports outcomes and brings consequential decisions to you.
 
-The project documents carry progress across sessions, and the provider CLIs carry authorized handoffs using the recipient's native session ID. See [the operational workflow](template/docs/WORKFLOW.md) and [session communication](template/docs/COMMUNICATION.md).
+The project documents carry progress across sessions, and the provider CLIs carry authorized handoffs using the recipient's native session ID. See [the operational workflow](template_desktop/docs/WORKFLOW.md) and [session communication](template_desktop/docs/COMMUNICATION.md).
 
 ### Project files
 
@@ -161,14 +161,14 @@ The project documents carry progress across sessions, and the provider CLIs carr
 | `tasks/` | Task index, idea queue, and task records |
 | `.codex/`, `.claude/`, `.agents/skills/` | Native configuration and skills |
 | `.runtime/` | Private session notes, handoffs and project pause |
-| `.ignore` | Keeps selected Git-ignored local documents discoverable through `@` in Codex and Claude Code ([details](template/docs/FILEMAP.md)) |
+| `.ignore` | Keeps selected Git-ignored local documents discoverable through `@` in Codex and Claude Code ([details](template_desktop/docs/FILEMAP.md)) |
 
-Bootstrap records the project's [GitHub, visibility, publishing and layout choices](template/docs/GIT_SETUP.md). Selected providers and third-party tools process data under their own terms.
+Bootstrap records the project's [GitHub, visibility, publishing and layout choices](template_desktop/docs/GIT_SETUP.md). Selected providers and third-party tools process data under their own terms.
 
 ### Guides
 
 - [Getting started and upgrading](guides/GETTING_STARTED.md)
-- [Choosing models and effort](template/docs/MODELS.md)
+- [Choosing models and effort](template_desktop/docs/MODELS.md)
 - [Optional plugins, MCP servers, and skills](guides/PLUGINS.md)
 - [Troubleshooting](guides/TROUBLESHOOTING.md)
 - [Changelog](CHANGELOG.md)

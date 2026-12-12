@@ -1,4 +1,4 @@
-# Installs template/ into a project directory.
+# Installs template_desktop/ into a project directory.
 # Local: ./scripts/install.ps1 -Destination <path>
 # Web, from the project directory: & ([scriptblock]::Create((irm <raw url of this file>))) [-Destination <path>] [-Ref <full commit hash>]
 param(
@@ -47,10 +47,11 @@ function Install-TemplateTree($SourceDirectory, $TargetDirectory, $Prefix) {
     }
 }
 
+$templateFolder = 'template_desktop'
 $scratch = $null
 try {
-    # A script file next to template/ installs locally; a downloaded scriptblock has no $PSScriptRoot.
-    $localTemplate = if ($PSScriptRoot) { Join-Path $PSScriptRoot '../template' }
+    # A script file next to $templateFolder installs locally; a downloaded scriptblock has no $PSScriptRoot.
+    $localTemplate = if ($PSScriptRoot) { Join-Path $PSScriptRoot "../$templateFolder" }
     if ($localTemplate -and (Test-Path -LiteralPath $localTemplate)) {
         if (!$PSBoundParameters.ContainsKey('Destination')) {
             throw 'Choose a destination: ./scripts/install.ps1 -Destination <path>'
@@ -66,7 +67,7 @@ try {
         Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $scratch 'source')
         # GitHub names the single archive root after the requested ref.
         $roots = @(Get-ChildItem -LiteralPath (Join-Path $scratch 'source') -Force)
-        $extracted = Join-Path $scratch "source/$repository-$Ref/template"
+        $extracted = Join-Path $scratch "source/$repository-$Ref/$templateFolder"
         if ($roots.Count -ne 1 -or $roots[0].Name -ne "$repository-$Ref" -or !(Test-Path -LiteralPath $extracted -PathType Container)) {
             throw "Unexpected starter archive layout for ref $Ref."
         }

@@ -12,7 +12,7 @@ Use compatible local runtimes across the project. Keep native Windows and WSL2 s
 
 Open Windows PowerShell 5.1 or PowerShell 7 in your project directory, for example with `cd C:\Projects\my-app`, and run the [Windows command in the README](../README.md#installation). It installs the template into the current directory. To install elsewhere, add `-Destination` with an existing directory or a new one whose parent exists.
 
-Run this way, [`scripts/install.ps1`](../scripts/install.ps1) downloads the GitHub source archive for the selected ref to a temporary folder, checks that its single root folder matches that ref, installs the archive's `template/`, and deletes the temporary folder. It copies and preserves files as in the manual steps. It needs no Git or ZIP tool. The line runs as a script block, so the execution policy for script files does not apply. Review the script first, or use the manual steps to inspect the whole archive before running it.
+Run this way, [`scripts/install.ps1`](../scripts/install.ps1) downloads the GitHub source archive for the selected ref to a temporary folder, checks that its single root folder matches that ref, installs the archive's `template_desktop/`, and deletes the temporary folder. It copies and preserves files as in the manual steps. It needs no Git or ZIP tool. The line runs as a script block, so the execution policy for script files does not apply. Review the script first, or use the manual steps to inspect the whole archive before running it.
 
 To pin a reviewed version, set a full commit hash once. It selects both the script and the archive.
 
@@ -35,7 +35,7 @@ Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
 ### Manual installation
 
 1. On GitHub, select a published `vX.Y.Z` tag or a specific implementation commit, then choose **Code → Download ZIP**. Branch snapshots can change, so prefer a tag or commit when sharing an installation. Review the extracted installer before running it. [GitHub download instructions](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
-2. Open a shell in the extracted directory that contains `scripts/` and `template/`.
+2. Open a shell in the extracted directory that contains `scripts/` and `template_desktop/`.
 3. Run `./scripts/install.ps1 -Destination 'C:\Projects\my-app'` in PowerShell or `bash scripts/install.sh "$HOME/projects/my-app"` in Bash. Use your actual project path. The final directory can be created if its parent exists.
 4. For an existing project, review lines beginning `Kept existing` as described in [Troubleshooting](TROUBLESHOOTING.md#the-installer-kept-an-existing-path) before starting an agent.
 
@@ -43,7 +43,7 @@ The installer copies the template's files and hidden directories. It skips local
 
 ## Start Bootstrap
 
-Open the destination in a new session. Select a model and effort from the [model guide](../template/docs/MODELS.md), then send the following prompt.
+Open the destination in a new session. Select a model and effort from the [model guide](../template_desktop/docs/MODELS.md), then send the following prompt.
 
 ```text
 Read ASK_ME.md and follow its instructions to initialize and configure this project.
@@ -53,13 +53,13 @@ Install the starter into the folder you will start sessions from. For the worksp
 
 Answer the short configuration interview. Bootstrap records the project description and constraints, signs off its own setup, and gives Director a narrow handoff. Review any provider configuration changes before trusting project-local settings. Follow the reported Director link or ID if the current client exposes it. Otherwise start a new session from the same project root and paste the handoff prompt Bootstrap provides.
 
-You can use Codex for every role, Claude Code for every role, or assign a provider to each role. For example, use Claude Code to plan and use Codex to execute, then exchange a short handoff and the shared plan through the [communication workflow](../template/docs/COMMUNICATION.md).
+You can use Codex for every role, Claude Code for every role, or assign a provider to each role. For example, use Claude Code to plan and use Codex to execute, then exchange a short handoff and the shared plan through the [communication workflow](../template_desktop/docs/COMMUNICATION.md).
 
 ## Run one small project task
 
 Tell Director what you want and how you will know it works. Ask it to record deferred ideas in the idea queue. Director routes authorized work to the Orchestrator and brings in Planner for initial architecture or larger changes. Approve a draft plan through Director before implementation starts. The Orchestrator records work in `tasks/INDEX.md` and reports review and verification separately through Director. Review changes locally and decide when to commit or push.
 
-Authorized handoffs between roles use each provider's native CLI. [Native CLI procedures](../template/docs/COMMUNICATION.md#provider-routing)
+Authorized handoffs between roles use each provider's native CLI. [Native CLI procedures](../template_desktop/docs/COMMUNICATION.md#provider-routing)
 
 ## Upgrade a customized installation
 

@@ -17,7 +17,7 @@ Checked on native Windows 11 with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.
 | Codex → Claude Code | `claude -p` created or continued a closed session by UUID. `claude --desktop --resume UUID` then added it to the Desktop project list from PowerShell, Git Bash and the Codex shell. |
 | Claude Code → Claude Code | Native `SendMessage` reached a local peer, which answered without a user prompt. |
 
-Each conversation has one writer. Codex refuses `codex resume` on a thread open in Desktop, but `codex queue` still delivers to it. Claude has no lock, and a second `claude -p --resume` on an open session wrote a separate branch of the same transcript, so close a Claude session before resuming it elsewhere. The [communication guide](../template/docs/COMMUNICATION.md) has the commands.
+Each conversation has one writer. Codex refuses `codex resume` on a thread open in Desktop, but `codex queue` still delivers to it. Claude has no lock, and a second `claude -p --resume` on an open session wrote a separate branch of the same transcript, so close a Claude session before resuming it elsewhere. The [communication guide](../template_desktop/docs/COMMUNICATION.md) has the commands.
 
 **Untested:** Claude Desktop cold start, automatic Codex sidebar placement, and whether Claude Desktop keeps a turn written from outside while the session is open there.
 
@@ -29,7 +29,7 @@ Checked on 2026-12-03 with an outer folder that is not a Git repository and an a
 
 ## Local document discovery
 
-A Windows fixture checked the [FileMap rules](../template/docs/FILEMAP.md) in the `@` pickers of Codex CLI, Codex Desktop, Claude Code CLI and the Claude Desktop Code tab. Re-included documents were selectable and secrets stayed hidden. The Desktop Code tab needed qualified paths.
+A Windows fixture checked the [FileMap rules](../template_desktop/docs/FILEMAP.md) in the `@` pickers of Codex CLI, Codex Desktop, Claude Code CLI and the Claude Desktop Code tab. Re-included documents were selectable and secrets stayed hidden. The Desktop Code tab needed qualified paths.
 
 ## Live Codex workflow
 

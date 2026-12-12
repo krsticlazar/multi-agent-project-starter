@@ -1,4 +1,4 @@
-# File discovery for Git-ignored local documents. See template/docs/FILEMAP.md.
+# File discovery for Git-ignored local documents. See template_desktop/docs/FILEMAP.md.
 # .gitignore decides what Git tracks. This file only changes what search tools list.
 /.git/
 

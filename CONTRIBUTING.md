@@ -1,6 +1,6 @@
 # Contributing
 
-Keep public repository content in English. Put installable project files under `template/`, distribution scripts and their installer checks under `scripts/`, and starter user documentation under `guides/`. Keep native settings minimal and shared behavior in a provider-independent source whenever possible.
+Keep public repository content in English. Put installable project files under `template_desktop/`, distribution scripts and their installer checks under `scripts/`, and starter user documentation under `guides/`. Keep native settings minimal and shared behavior in a provider-independent source whenever possible.
 
 ## Changes
 
@@ -16,7 +16,7 @@ Keep public repository content in English. Put installable project files under `
 
 ## Versioned archives
 
-Use Conventional Commits and Semantic Versioning with `vX.Y.Z` tags. Keep changes under **Unreleased** in [the changelog](CHANGELOG.md) until a release owner assigns a version. The package is a source snapshot that includes the installer and the `template/` payload. The installer copies only `template/`. GitHub can generate ZIP and tar archives from the chosen tag. The following command prepares a ZIP from an existing tag without a remote action.
+Use Conventional Commits and Semantic Versioning with `vX.Y.Z` tags. Keep changes under **Unreleased** in [the changelog](CHANGELOG.md) until a release owner assigns a version. The package is a source snapshot that includes the installer and the `template_desktop/` payload. The installer copies only `template_desktop/`. GitHub can generate ZIP and tar archives from the chosen tag. The following command prepares a ZIP from an existing tag without a remote action.
 
 ```sh
 git archive --format=zip --prefix=multi-agent-project-starter-vX.Y.Z/ -o multi-agent-project-starter-vX.Y.Z.zip vX.Y.Z

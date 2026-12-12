@@ -72,25 +72,25 @@ fixture_tree() { # fixture_tree <repository> <relative=contents>...
 
 printf '# Source archive and safe installation\n'
 source="$scratch/source bundle"
-template=$source/template
+template=$source/template_desktop
 mkdir -p -- "$source"
 cp -R -- "$repo/scripts" "$source/scripts"
 cp -- "$repo/.gitignore" "$source/.gitignore"
 tree=$(fixture_tree "$source" \
-    'template/.gitignore=/.runtime/' \
-    'template/ASK_ME.md=Bootstrap instructions' \
-    'template/AGENTS.md=Shared instructions' \
-    'template/.claude/agents/director.md=Claude agent' \
-    'template/.codex/agents/director.toml=Codex agent' \
-    'template/.agents/skills/checkpoint/SKILL.md=Shared skill' \
-    'template/.runtime/STATE.md=local fixture' \
-    'template/.claude/settings.local.json=local fixture' \
-    'template/.env.local=local fixture')
+    'template_desktop/.gitignore=/.runtime/' \
+    'template_desktop/ASK_ME.md=Bootstrap instructions' \
+    'template_desktop/AGENTS.md=Shared instructions' \
+    'template_desktop/.claude/agents/director.md=Claude agent' \
+    'template_desktop/.codex/agents/director.toml=Codex agent' \
+    'template_desktop/.agents/skills/checkpoint/SKILL.md=Shared skill' \
+    'template_desktop/.runtime/STATE.md=local fixture' \
+    'template_desktop/.claude/settings.local.json=local fixture' \
+    'template_desktop/.env.local=local fixture')
 git -C "$source" archive --format=tar --prefix=bundle/ "$tree" > "$scratch/snapshot.tar"
 entries=$(tar -tf "$scratch/snapshot.tar")
-check 'archive keeps hidden template directories' contains "$entries" 'bundle/template/.agents/skills/checkpoint/SKILL.md'
+check 'archive keeps hidden template directories' contains "$entries" 'bundle/template_desktop/.agents/skills/checkpoint/SKILL.md'
 check 'archive leaves out Git metadata and runtime state' fails grep -E '/\.git/|/\.runtime/' <<< "$entries"
-check 'archive leaves out local secrets and settings' fails grep -E 'template/\.env\.local|settings\.local\.json' <<< "$entries"
+check 'archive leaves out local secrets and settings' fails grep -E 'template_desktop/\.env\.local|settings\.local\.json' <<< "$entries"
 tar -xf "$scratch/snapshot.tar" -C "$scratch"
 
 index=0
@@ -133,12 +133,12 @@ done
 
 printf '# Linked template overlap\n'
 linked=$scratch/linked
-mkdir -p -- "$linked/source/template"
+mkdir -p -- "$linked/source/template_desktop"
 cp -R -- "$repo/scripts" "$linked/source/scripts"
-link_directory "$linked/source/template" "$linked/template alias"
+link_directory "$linked/source/template_desktop" "$linked/template alias"
 mkdir -- "$linked/linked source"
 cp -R -- "$repo/scripts" "$linked/linked source/scripts"
-link_directory "$linked/source/template" "$linked/linked source/template"
+link_directory "$linked/source/template_desktop" "$linked/linked source/template_desktop"
 for shell in "${shells[@]}"; do
     check "$shell: rejects a destination under a template alias" fails installer "$shell" "$linked/source/scripts" "$linked/template alias/new child"
     check "$shell: creates nothing under the alias" missing "$linked/template alias/new child"
@@ -149,8 +149,8 @@ done
 printf '# One-line installation from an offline archive\n'
 web=$scratch/web
 web_tree=$(fixture_tree "$web/fixture" \
-    'template/ASK_ME.md=Bootstrap instructions' \
-    'template/.claude/agents/director.md=Claude agent')
+    'template_desktop/ASK_ME.md=Bootstrap instructions' \
+    'template_desktop/.claude/agents/director.md=Claude agent')
 git -C "$web/fixture" archive --format=zip --prefix=multi-agent-project-starter-main/ -o "$web/archive.zip" "$web_tree"
 git -C "$web/fixture" archive --format=tar.gz --prefix=multi-agent-project-starter-main/ -o "$web/archive.tar.gz" "$web_tree"
 uri=https://github.com/krsticlazar/multi-agent-project-starter/archive
@@ -219,7 +219,7 @@ for shell in "${shells[@]}"; do
     installer "$shell" "$repo/scripts" "$target" > /dev/null
     for relative in ASK_ME.md AGENTS.md CLAUDE.md docs/WORKFLOW.md docs/COMMUNICATION.md .codex/config.toml \
         .claude/settings.json .ignore .agents/skills/project-checkpoint/SKILL.md; do
-        check "$shell: installs $relative unchanged" cmp -s -- "$target/$relative" "$repo/template/$relative"
+        check "$shell: installs $relative unchanged" cmp -s -- "$target/$relative" "$repo/template_desktop/$relative"
     done
     check "$shell: installs no runtime state" missing "$target/.runtime"
 done
