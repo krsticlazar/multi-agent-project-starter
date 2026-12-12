@@ -28,8 +28,9 @@ $started = @()
 foreach ($s in $sessions) {
     if (-not $s.id) { Write-Output "$($s.role): no session ID in the registry. Run Bootstrap."; $failed++; continue }
     if (Test-Open $s.id) { Write-Output "$($s.role) is already open."; continue }
-    $flags = "--model $($s.model) --effort $($s.effort) --permission-mode $($s.permissionMode) --settings .claude/messaging.json"
-    if ($s.advisor) { $flags += " --advisor $($s.advisor)" }
+    # A role without an advisor gets none, even when the user's own advisorModel sets one. Only the last --settings counts.
+    $flags = "--model $($s.model) --effort $($s.effort) --permission-mode $($s.permissionMode)"
+    if ($s.advisor) { $flags += " --settings .claude/messaging.json --advisor $($s.advisor)" } else { $flags += " --settings .claude/no-advisor.json" }
     $prompt = $null
     if ($Create) {
         if (Test-Transcript $s.id) { Write-Output "$($s.role) already exists."; continue }

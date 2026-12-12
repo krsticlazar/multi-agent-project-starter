@@ -115,7 +115,7 @@ Four Claude Code sessions run the project, each in its own terminal window: the 
    claude --dangerously-skip-permissions --settings .claude/messaging.json --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
    ```
 
-   `--dangerously-skip-permissions` lets Bootstrap run its setup commands without a prompt for each one. Leave it out if you prefer to approve them yourself. `.claude/messaging.json` sets `crossSessionInbound` to `accept` for Bootstrap and the four sessions, so they take messages from your other local Claude Code sessions without asking you.
+   `--dangerously-skip-permissions` lets Bootstrap run its setup commands without a prompt for each one. Leave it out if you prefer to approve them yourself. `.claude/messaging.json` sets `crossSessionInbound` to `accept` for Bootstrap and the Sonnet sessions, so they take messages from your other local Claude Code sessions without asking you. `.claude/no-advisor.json` does the same for the Opus sessions and runs them without an advisor.
 
 Bootstrap asks the same questions as in Desktop mode, records your choices in `PROJECT.md` and checks one Codex worker. It then opens four windows titled Director, Planner, Orchestrator and Reviewer, checks that each session answers a message, and writes `START_AGENTS.cmd`. Close Bootstrap and talk only to the Director. To reopen the same four sessions later, run `START_AGENTS.cmd`. It sends no prompt and never creates a session. The [workflow](template_cli/docs/WORKFLOW.md) and the [roles](template_cli/docs/roles/) have the details.
 

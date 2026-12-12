@@ -15,7 +15,7 @@ Run the commands below as written in Bash. In PowerShell, wrap each one as `cmd 
 | Worker | Codex `gpt-6.2-sol`, effort `medium` | Features, debugging, refactoring, research and anything that needs judgment |
 | Light worker | Codex `gpt-6-luna`, effort `medium` | Mechanical edits, boilerplate, search, simple tests and docs with a deterministic check |
 
-`PROJECT.md` records the owner's choices, which override these defaults. When either worker fits and the brief has a deterministic check, choose Luna. `codex debug models` lists the models and efforts the account accepts. Use Astra only when the owner asks. Sonnet sessions start with an Opus advisor (`--advisor opus`), and Opus sessions follow your own `advisorModel` setting. Use a Claude subagent (Sonnet) only for a second opinion when needed.
+`PROJECT.md` records the owner's choices, which override these defaults. When either worker fits and the brief has a deterministic check, choose Luna. `codex debug models` lists the models and efforts the account accepts. Use Astra only when the owner asks. Sonnet sessions start with an Opus advisor (`--advisor opus`), and Opus sessions run without one. Use a Claude subagent (Sonnet) only for a second opinion when needed.
 
 ## Plan
 
