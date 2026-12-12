@@ -33,6 +33,7 @@ Ask which Git control mode applies: owner, agent on approval, or agent locally. 
 4. Show the owner the add-on list in `docs/PLUGINS.md`, with one line per entry and its purpose. Ask which entries to keep, which to remove, and whether to paste more. First check the file and anything pasted in chat for credentials, tokens or private endpoint details. If found, do not quote or copy them, and ask the owner for a clean version. Confirm any external access or installation the choices require.
 5. In one or two sentences, what does this project do? Which additional project requirements, constraints or rules should the lead know?
 6. Ask about worktree use and how many workers may run at once only if needed.
+7. Anything else to note before we start? Offer two options: "Nothing, start" or "Type it" for extra requirements or notes.
 
 ## Apply the answers
 
@@ -40,7 +41,7 @@ Ask which Git control mode applies: owner, agent on approval, or agent locally. 
 | --- | --- |
 | `AGENTS.md`, `CLAUDE.md` | Record the layout in the Project layout section of `AGENTS.md`. Preserve the common rules and the Claude imports. Add concise approved project rules. |
 | `PROJECT.md` | Create it with the project brief, language, GitHub URL and visibility, Git control, AI attribution, layout, models and efforts, review choice, worker limit and open requirements. Keep private details out. |
-| `docs/PLUGINS.md` | Mark removed entries `Removed`. Add a short entry under Add-ons for each tool the owner pasted, and keep the pasted text under a new `## Owner notes` heading at the end. Set each status with the provider's read-only listing where possible, otherwise leave `Pending`. Run only installation or setup actions authorized by the user and allowed by the provider. |
+| `docs/PLUGINS.md` | Mark removed entries `Removed`. Add a short entry under Add-ons for each tool the owner pasted, and keep the pasted text and the answer to question 7 under a new `## Owner notes` heading at the end. Set each status with the provider's read-only listing where possible, otherwise leave `Pending`. Run only installation or setup actions authorized by the user and allowed by the provider. |
 | `.claude/settings.json` | If the installer kept an existing file, add the starter's `permissions.deny` entries and empty `attribution` to it without removing existing rules. Remove the empty `attribution` only if the owner allowed AI attribution. Avoid project-wide overrides of sandbox, permissions or credential handling. |
 | `.gitignore` | For a new application repository, move the outer `.gitignore` there and keep its `/.runtime/` and `/.worktrees/` lines only if those folders live inside the repository. For an existing repository, keep its own `.gitignore`, add any missing lines from the starter's file, and delete the outer one. In the repository layout, verify with `git check-ignore -v .runtime/x` that `.runtime/` is ignored before writing to it. |
 
