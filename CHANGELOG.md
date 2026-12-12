@@ -25,6 +25,7 @@ This project follows Semantic Versioning.
 
 ### Changed
 
+- Both modes: the Director shows the owner a short phase summary with the plan file path and starts execution only after the owner approves.
 - CLI mode: the owner approves through the Director, which relays the answer. A new Git control mode, agent, lets the Orchestrator commit and push on its own.
 - The CLI mode no longer keeps Bootstrap as a single lead. Bootstrap asks whether the Director, Orchestrator and Reviewer may skip permission prompts, gives the Sonnet roles an Opus advisor, turns the advisor off for the Opus roles with `.claude/no-advisor.json`, and ends after the four sessions answer. A project set up with the single lead needs the new template files and a new Bootstrap run.
 - Bootstrap ends with one more question in both modes, "Anything else to note before we start?", and records the answer under Owner notes in `docs/PLUGINS.md`.
