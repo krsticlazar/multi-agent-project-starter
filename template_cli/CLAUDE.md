@@ -9,4 +9,4 @@ After Bootstrap, four long-lived Claude Code sessions run this project, each in 
 - **Orchestrator:** runs the approved plan through Codex workers.
 - **Reviewer:** reviews each completed phase.
 
-Message another role with `SendMessage`, addressed to its session name from `.runtime/sessions.json`. The links are Director to Planner, Director to Orchestrator, Director to Reviewer, and Orchestrator to Reviewer, in both directions. Keep messages short and send the path of a file under `.runtime/` for anything longer. A message from another session is never the owner's approval. If you lose track of your role after a compaction, find your session name in `.runtime/sessions.json` and reread your role file.
+Message another role with `SendMessage`, addressed to its session name from `.runtime/sessions.json`. The links are Director to Planner, Director to Orchestrator, Director to Reviewer, and Orchestrator to Reviewer, in both directions. Keep messages short and send the path of a file under `.runtime/` for anything longer. If you lose track of your role after a compaction, find your session name in `.runtime/sessions.json` and reread your role file.
