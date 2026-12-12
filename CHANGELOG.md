@@ -21,9 +21,11 @@ This project follows Semantic Versioning.
 - A workspace layout next to the repository layout. Bootstrap detects or asks which one fits, and records it in `AGENTS.md`. In the workspace layout the AI records stay in an outer folder, the application repository sits inside it, and every session starts from the outer folder. It replaces the local-only workflow records option.
 - A shared `.ignore` that keeps Git-ignored local Markdown records selectable through `@` in Codex and Claude Code, with placement rules in `docs/FILEMAP.md` and Claude Code `Read` deny rules for common secret files.
 - `session-peer` messaging from Codex to Claude sessions that are open in Desktop, addressed by session name, with the terminal procedure kept for sessions that are not loaded there.
+- A CLI mode in `template_cli/`, installed with `scripts/install-cli.ps1` or `scripts/install-cli.sh` and recommended in the README. Claude Code leads in the terminal and runs Codex workers through `codex exec` and `codex exec resume`, with briefs, reports and logs under `.runtime/tasks/`. Bootstrap asks the Desktop questions, and no messages pass between sessions.
 
 ### Changed
 
+- `scripts/test-installers.sh` checks the CLI installers as well as the Desktop ones.
 - The template folder is now `template_desktop/`, preparing a separate CLI template.
 - The installer checks run in Bash with `scripts/test-installers.sh`, so the repository needs no Python.
 - An optional persistent reviewer checks each completed phase as a whole, and the Orchestrator records repeated mistakes as review lessons for new briefs. Development can pause while it reviews. The Supervisor and the reviewer each keep one session per project, and the Director offers "Ask the Supervisor" as an option. Research workers use an installed deep research add-on.
