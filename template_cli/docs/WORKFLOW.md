@@ -30,7 +30,7 @@ For work larger than one task, propose numbered phases (`Phase 0`, `Phase 1`) wi
 3. Start the worker from the session root as a background command (`run_in_background: true`). The brief goes in through stdin:
 
    ```text
-   codex exec --skip-git-repo-check -s workspace-write -m gpt-6.2-sol -c model_reasoning_effort=medium -C WORKDIR --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/brief.md > .runtime/tasks/TASK-001/events.jsonl 2> .runtime/tasks/TASK-001/stderr.log
+   codex exec --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox -m gpt-6.2-sol -c model_reasoning_effort=medium -C WORKDIR --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/brief.md > .runtime/tasks/TASK-001/events.jsonl 2> .runtime/tasks/TASK-001/stderr.log
    ```
 
    Then continue with other work or end the turn. The completion notification starts the next turn. Until it arrives, do not read the task's files or start the task again: the files are still being written, and a second run would collide with the first. Never run a worker in the foreground: the shell tool stops foreground commands after 2 minutes.
@@ -41,14 +41,14 @@ For work larger than one task, propose numbered phases (`Phase 0`, `Phase 1`) wi
 5. To answer a question, correct the work or finish an interrupted run, write the message to `.runtime/tasks/TASK-001/answer.md` and resume the same thread in the background. `THREAD_ID` is in the first line of `events.jsonl`:
 
    ```text
-   codex exec --skip-git-repo-check -s workspace-write resume -m gpt-6.2-sol -c model_reasoning_effort=medium THREAD_ID --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/answer.md >> .runtime/tasks/TASK-001/events.jsonl 2>> .runtime/tasks/TASK-001/stderr.log
+   codex exec --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox resume -m gpt-6.2-sol -c model_reasoning_effort=medium THREAD_ID --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/answer.md >> .runtime/tasks/TASK-001/events.jsonl 2>> .runtime/tasks/TASK-001/stderr.log
    ```
 
-   Repeat the sandbox, model and effort on every resume. Without them the thread falls back to the user's Codex defaults, which can mean no sandbox. Resume keeps the thread's working directory and context. Start a new thread only when the old context would mislead.
+   Repeat the model and effort on every resume, or the thread falls back to the user's Codex defaults. Resume keeps the thread's working directory and context. Start a new thread only when the old context would mislead.
 
 ## Worker limits
 
-- In the `workspace-write` sandbox a worker writes only inside its working directory and temp folders. It has no network access and cannot commit. The lead runs dependency installs and other network steps itself.
+- Workers run without sandbox or approval prompts, so they have network access and can install dependencies. Each brief still names the files the worker may change.
 - Run at most 3 workers at once unless `PROJECT.md` sets another limit. Parallel code changes need one worktree each: `git worktree add .worktrees/TASK-001 -b task-001`, or `git -C REPO worktree add ../.worktrees/TASK-001 -b task-001` in the workspace layout. Research and read-only work can share a checkout.
 - Stop a stuck worker with `TaskStop` on its background task. Its finished steps stay in the thread. Resume it with an instruction to finish.
 
@@ -57,7 +57,7 @@ For work larger than one task, propose numbered phases (`Phase 0`, `Phase 1`) wi
 Review each task's diff before integrating, with a model a tier above the writer. The lead reviews Sol's work and every critical task itself. It may read a small Luna diff itself. Review a larger Luna diff with Sol, in the background like a worker, then read `review.md`:
 
 ```text
-codex exec --skip-git-repo-check -s read-only -C WORKDIR review --uncommitted -m gpt-6.2-sol -c model_reasoning_effort=medium -o .runtime/tasks/TASK-001/review.md > .runtime/tasks/TASK-001/review.log 2>&1
+codex exec --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox -C WORKDIR review --uncommitted -m gpt-6.2-sol -c model_reasoning_effort=medium -o .runtime/tasks/TASK-001/review.md > .runtime/tasks/TASK-001/review.log 2>&1
 ```
 
 If `PROJECT.md` says phase review only, noncritical tasks skip their own review, and the lead reviews the phase's whole diff when the phase ends. Send findings back to the worker through resume, recheck, and add a review lesson to `PLAN.md` when a mistake repeats.
