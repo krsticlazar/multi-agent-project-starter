@@ -24,7 +24,7 @@ For work larger than one task, propose numbered phases (`Phase 0`, `Phase 1`) wi
    - the goal and an acceptance check the lead can rerun
    - the files or areas the worker may change, and what it must not touch
    - the context to read (paths, decisions, constraints), without transcripts
-   - the worker rules: follow `AGENTS.md` at the session root, do not commit, and if scope or a needed decision is unclear, change nothing and ask
+   - the worker rules: follow `AGENTS.md` at the session root, and if scope or a needed decision is unclear, change nothing and ask
    - the reply format: `STATUS:` (`COMPLETED`, `PARTIAL`, `BLOCKED`, `QUESTION` or `FAILED`), `SUMMARY:`, `CHANGED:` files, `CHECKS:` each command and its result, and `QUESTION:` when needed
 2. Choose the working directory: the application repository, or a worktree for parallel code changes.
 3. Start the worker from the session root as a background command (`run_in_background: true`). The brief goes in through stdin:
