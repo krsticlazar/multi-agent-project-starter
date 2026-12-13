@@ -119,6 +119,8 @@ Four Claude Code sessions run the project, each in its own terminal window: the 
 
 Bootstrap asks the same questions as in Desktop mode, records your choices in `PROJECT.md` and checks one Codex worker. It then opens four windows titled Director, Planner, Orchestrator and Reviewer, checks that each session answers a message, and writes `START_AGENTS.cmd`. Close Bootstrap and talk only to the Director. To reopen the same four sessions later, run `START_AGENTS.cmd`. It sends no prompt and never creates a session. The [workflow](template_cli/docs/WORKFLOW.md) and the [roles](template_cli/docs/roles/) have the details.
 
+Tip: a long context makes every turn cost more. After a phase ends, run `/compact` in the Director, with optional focus instructions, for example: `/compact Keep the current phase, open tasks with IDs and status, pending owner decisions and my latest instructions.` No separate "get ready" prompt is needed: the records on disk (`PLAN.md`, `.runtime/workers.md`, `.runtime/sessions.json`) and the reread-your-role rule in `CLAUDE.md` restore the state. Auto-compact covers the sessions you do not type into.
+
 #### Desktop mode
 
 1. Run the command for your shell. It installs `template_desktop/`.

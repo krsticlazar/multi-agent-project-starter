@@ -40,6 +40,7 @@ For work larger than one task, the Planner proposes numbered phases (`Phase 0`, 
 
    Then continue with other work or end the turn. The completion notification starts the next turn. Until it arrives, do not read the task's files or start the task again: the files are still being written, and a second run would collide with the first.
 4. When it finishes:
+   - `events.jsonl` is the worker's full JSON event log and can be large, so read only its first line (the thread ID) and its last line, for example with `head -1` and `tail -1`. Open `stderr.log` only when a run failed.
    - A nonzero exit code in the notification, or a `turn.failed` event in `events.jsonl`, means the run failed. Its message says why, and the end of `stderr.log` has more. Otherwise, if the last line of `events.jsonl` is not a `turn.completed` event, the run was interrupted.
    - Otherwise read `report.md`. Exit code 0 does not mean success: read the status.
    - Treat `COMPLETED` as a claim. Check `git -C WORKDIR status --short` and the diff stat against the report. Rerun the acceptance check only when the report or the diff looks wrong.

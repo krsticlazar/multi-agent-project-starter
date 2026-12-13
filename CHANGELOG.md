@@ -38,3 +38,4 @@ This project follows Semantic Versioning.
 - Plans use numbered phases (`Phase 0`, `Phase 1`) with numbered steps (`3.3`). The Planner drafts in `.runtime/plans/` and returns the draft's path and a summary. `PLAN.md` is written after the owner approves.
 - Refined the starting model profiles, bounded mechanical delegation, and approval rules for premium models and substitutions.
 - Defined independent review tiers, critical task closure checks, optional scoped consultations and usage evidence in task records.
+- CLI mode: the Orchestrator reads only the first and last line of events.jsonl; README adds a /compact tip.
