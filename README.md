@@ -146,6 +146,14 @@ Tip: a long context makes every turn cost more. After a phase ends, run `/compac
 
 Bootstrap records your language, project scope, provider, models, and optional tools. It prepares a Director handoff and either opens a Director through an available supported mechanism or gives you a prompt to open a new session yourself. Use the real session ID or link when the client exposes one.
 
+### Monitoring with MAX (optional)
+
+[MAX (Multi-Agent Explorer)](https://github.com/krsticlazar/multi-agent-explorer) is a separate open-source desktop app that shows every Claude Code and Codex session of your project in one window. For each session it shows the role, model, reasoning effort, session or thread ID with one-click copy, status (Running, Idle, Completed, Interrupted, Rate Limited and more), current task, duration and token usage. A Family Tree shows who started whom, next to a project overview.
+
+Download the single portable executable for Windows, Linux or macOS from the [MAX releases](https://github.com/krsticlazar/multi-agent-explorer/releases). There is nothing to install: no Rust, Node or Python. Put the executable (`max.exe` on Windows) in the project folder and run it, or run `max <project-folder>`. It finds the project's sessions on its own.
+
+MAX reads the starter's `.runtime/` records (`sessions.json`, `workers.md`, `tasks/`) together with the local Claude (`~/.claude`) and Codex (`~/.codex`) session data. It also works without the starter, but shows less. It is read-only and local: it never starts, stops, resumes or messages agents, never writes to the project, makes no network calls and ignores secrets. The starter works the same without it.
+
 ### Existing projects
 
 The installer copies files from `template_cli/` or `template_desktop/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap, as described in [Troubleshooting](guides/TROUBLESHOOTING.md#the-installer-kept-an-existing-path). Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
