@@ -1,6 +1,6 @@
 # Project add-ons
 
-This is the project's add-on list. It ships with a default set. Bootstrap sets each status after a read-only check: `Pending`, `Installed`, `Unavailable` or `Removed`. Agents use only `Installed` entries. The owner may edit this file directly at any time. Keep credentials, tokens and private endpoint details out of it.
+This is the project's add-on list. It ships with a default set. Bootstrap sets each status after a read-only check: `Pending`, `Installed` or `Unavailable`. Agents use only `Installed` entries. The owner may edit this file directly at any time. Keep credentials, tokens and private endpoint details out of it.
 
 ## Add-ons
 

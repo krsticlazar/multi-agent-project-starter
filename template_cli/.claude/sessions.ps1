@@ -19,7 +19,7 @@ function Test-Transcript($id) { [bool](Get-ChildItem -Path (Join-Path $config "p
 function Test-Open($id) { [bool](Get-CimInstance Win32_Process -Filter "Name='claude.exe' AND CommandLine LIKE '%$id%'") }
 
 if ($Create) {
-    foreach ($s in $sessions) { if (-not $s.id) { $s | Add-Member -NotePropertyName id -NotePropertyValue ([guid]::NewGuid().ToString()) } }
+    foreach ($s in $sessions) { if (-not $s.id) { $s | Add-Member -NotePropertyName id -NotePropertyValue ([guid]::NewGuid().ToString()) -Force } }
     [IO.File]::WriteAllText($registry, (@{ sessions = $sessions } | ConvertTo-Json -Depth 3))
 }
 
@@ -27,7 +27,11 @@ $failed = 0
 $started = @()
 foreach ($s in $sessions) {
     if (-not $s.id) { Write-Output "$($s.role): no session ID in the registry. Run Bootstrap."; $failed++; continue }
-    if (Test-Open $s.id) { Write-Output "$($s.role) is already open."; continue }
+    if (Test-Open $s.id) {
+        if ($Create -and -not (Test-Transcript $s.id)) { Write-Output "$($s.role) is open but has not started. Close its window and run again."; $failed++ }
+        else { Write-Output "$($s.role) is already open." }
+        continue
+    }
     # A role without an advisor gets none, even when the user's own advisorModel sets one. Only the last --settings counts.
     $flags = "--model $($s.model) --effort $($s.effort) --permission-mode $($s.permissionMode)"
     if ($s.advisor) { $flags += " --settings .claude/messaging.json --advisor $($s.advisor)" } else { $flags += " --settings .claude/no-advisor.json" }

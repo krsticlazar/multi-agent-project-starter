@@ -4,7 +4,7 @@
 
 After Bootstrap, four long-lived Claude Code sessions run this project, each in its own terminal window. `.runtime/sessions.json` lists each role's session name and ID, and `docs/roles/` has each role's instructions.
 
-- **Director:** the only session the owner talks to.
+- **Director:** talks to the owner.
 - **Planner:** plans in plan mode at the start and for major changes.
 - **Orchestrator:** runs the approved plan through Codex workers.
 - **Reviewer:** reviews each completed phase.

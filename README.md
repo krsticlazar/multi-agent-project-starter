@@ -61,7 +61,7 @@
 
 When several coding agents share a project, requirements, decisions, and handoffs can get buried in their chats. This starter keeps that knowledge in the project, and agents load only the rules and files needed for their own assignment.
 
-Use OpenAI Codex, Claude Code, or both with your existing subscription access. A mixed setup can use Codex for daily development and Claude for architecture and complex consultations. One provider is sufficient.
+Use OpenAI Codex, Claude Code, or both with your existing subscription access. A mixed setup can use Codex for daily development and Claude for architecture and complex consultations. Desktop mode works with one provider. CLI mode needs both.
 
 Key points:
 
@@ -102,7 +102,7 @@ Four Claude Code sessions run the project, each in its own terminal window: the 
    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install-cli.ps1)))
    ```
 
-   **Linux or macOS with Bash.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-linux-and-macos)
+   **Bash, such as Git Bash on Windows.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-linux-and-macos)
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install-cli.sh | bash
@@ -115,9 +115,9 @@ Four Claude Code sessions run the project, each in its own terminal window: the 
    claude --dangerously-skip-permissions --settings .claude/messaging.json --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
    ```
 
-   `--dangerously-skip-permissions` lets Bootstrap run its setup commands without a prompt for each one. Leave it out if you prefer to approve them yourself. `.claude/messaging.json` sets `crossSessionInbound` to `accept` for Bootstrap and the Sonnet sessions, so they take messages from your other local Claude Code sessions without asking you. `.claude/no-advisor.json` does the same for the Opus sessions and runs them without an advisor.
+   `--dangerously-skip-permissions` lets Bootstrap run its setup commands without a prompt for each one. Leave it out if you prefer to approve them yourself. `.claude/messaging.json` sets `crossSessionInbound` to `accept`, so Bootstrap takes messages from your other local Claude Code sessions without asking you.
 
-Bootstrap asks the same questions as in Desktop mode, records your choices in `PROJECT.md` and checks one Codex worker. It then opens four windows titled Director, Planner, Orchestrator and Reviewer, checks that each session answers a message, and writes `START_AGENTS.cmd`. Close Bootstrap and talk only to the Director. To reopen the same four sessions later, run `START_AGENTS.cmd`. It sends no prompt and never creates a session. The [workflow](template_cli/docs/WORKFLOW.md) and the [roles](template_cli/docs/roles/) have the details.
+Bootstrap asks the same questions as in Desktop mode, records your choices in `PROJECT.md` and checks one Codex worker. It then opens four windows titled Director, Planner, Orchestrator and Reviewer, checks that each session answers a message, and writes `START_AGENTS.cmd`. Close Bootstrap and talk only to the Director. To reopen the same four sessions later, run `START_AGENTS.cmd`. The [workflow](template_cli/docs/WORKFLOW.md) and the [roles](template_cli/docs/roles/) have the details.
 
 Tip: a long context makes every turn cost more. After a phase ends, run `/compact` in the Director, with optional focus instructions, for example: `/compact Keep the current phase, open tasks with IDs and status, pending owner decisions and my latest instructions.` No separate "get ready" prompt is needed: the records on disk (`PLAN.md`, `.runtime/workers.md`, `.runtime/sessions.json`) and the reread-your-role rule in `CLAUDE.md` restore the state. Auto-compact covers the sessions you do not type into.
 
@@ -152,7 +152,7 @@ The installer copies files from `template_cli/` or `template_desktop/`, includin
 
 ### Two layouts
 
-Bootstrap asks where the AI records belong and records the answer in `AGENTS.md`.
+Bootstrap asks where the AI records belong and records the answer in `AGENTS.md`. The trees below show Desktop mode. CLI mode has `AGENTS.md`, `CLAUDE.md`, `PROJECT.md`, `PLAN.md`, `docs/`, `.runtime/` and `.claude/`.
 
 **Repository layout.** The starter and the application share one folder and one Git repository. Choose it when collaborators or cloud sessions should get the AI instructions and records by cloning.
 
@@ -177,6 +177,8 @@ my-app-workspace/
 ```
 
 ## Usage
+
+The workflow and the project files below are Desktop mode. For CLI mode, see the [workflow](template_cli/docs/WORKFLOW.md) and the [roles](template_cli/docs/roles/).
 
 ### Workflow
 
@@ -219,7 +221,7 @@ Distributed under the [MIT License](LICENSE).
 
 ## Acknowledgments
 
-* The code review guide in `docs/REVIEW.md` is adapted from [Google's engineering practices](https://google.github.io/eng-practices/review/) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
+* The code review guide in `template_desktop/docs/REVIEW.md` is adapted from [Google's engineering practices](https://google.github.io/eng-practices/review/) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
 
 [license-shield]: https://img.shields.io/github/license/krsticlazar/multi-agent-project-starter.svg?style=for-the-badge
 [license-url]: https://github.com/krsticlazar/multi-agent-project-starter/blob/main/LICENSE
