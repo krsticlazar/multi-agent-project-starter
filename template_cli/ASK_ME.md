@@ -54,14 +54,14 @@ Use the smallest configuration that satisfies the user's choices. Record setup s
 
    ```json
    {"sessions": [
-     {"role": "Director", "name": "PROJECT-director", "model": "sonnet", "effort": "medium", "permissionMode": "bypassPermissions", "advisor": "opus"},
-     {"role": "Planner", "name": "PROJECT-planner", "model": "opus", "effort": "high", "permissionMode": "plan"},
-     {"role": "Orchestrator", "name": "PROJECT-orchestrator", "model": "sonnet", "effort": "medium", "permissionMode": "bypassPermissions", "advisor": "opus"},
-     {"role": "Reviewer", "name": "PROJECT-reviewer", "model": "opus", "effort": "high", "permissionMode": "bypassPermissions"}
+     {"role": "Director", "name": "PROJECT-director", "model": "MODEL", "effort": "EFFORT", "permissionMode": "bypassPermissions", "advisor": "opus"},
+     {"role": "Planner", "name": "PROJECT-planner", "model": "MODEL", "effort": "EFFORT", "permissionMode": "plan"},
+     {"role": "Orchestrator", "name": "PROJECT-orchestrator", "model": "MODEL", "effort": "EFFORT", "permissionMode": "bypassPermissions", "advisor": "opus"},
+     {"role": "Reviewer", "name": "PROJECT-reviewer", "model": "MODEL", "effort": "EFFORT", "permissionMode": "bypassPermissions"}
    ]}
    ```
 
-   Write `default` in place of `bypassPermissions` if the owner did not approve skipping permissions. Give `advisor` only to Sonnet roles. A role without it runs with no advisor. Then run `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/sessions.ps1 -Create` from the session root. It adds a session ID to each role in the registry and opens one Windows Terminal window per role, titled with the role, or a PowerShell window when `wt.exe` is missing. Each session starts with a short prompt that points to its role file. The script exits 0 once all four have started.
+   Fill `MODEL` and `EFFORT` from question 3, which starts from the defaults in the [workflow](docs/WORKFLOW.md#models). Write `default` in place of `bypassPermissions` if the owner did not approve skipping permissions. Give `advisor` only to Sonnet roles, by default the Director and the Orchestrator. A role without it runs with no advisor. Then run `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/sessions.ps1 -Create` from the session root. It adds a session ID to each role in the registry and opens one Windows Terminal window per role, titled with the role, or a PowerShell window when `wt.exe` is missing. Each session starts with a short prompt that points to its role file. The script exits 0 once all four have started.
 3. Verify the sessions. `ListAgents` must show all four names. Send each one `Bootstrap check: reply "ready" to me with SendMessage.` and wait for the four replies. If a session fails, close its window, remove its `id` from `.runtime/sessions.json`, fix the cause and run the `-Create` command again. It starts only the roles that have no session yet. Until all four reply, do not report success and do not write the launcher.
 4. Write `START_AGENTS.cmd` in the session root:
 

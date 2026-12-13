@@ -1,10 +1,12 @@
-# Installs template_desktop/ into a project directory.
-# Local: ./scripts/install.ps1 -Destination <path>
-# Web, from the project directory: & ([scriptblock]::Create((irm <raw url of this file>))) [-Destination <path>] [-Ref <full commit hash>]
+# Installs template_cli/ (default) or template_desktop/ into a project directory.
+# Local: ./scripts/install.ps1 -Destination <path> [-Template cli|desktop]
+# Web, from the project directory: & ([scriptblock]::Create((irm <raw url of this file>))) [-Template cli|desktop] [-Destination <path>] [-Ref <full commit hash>]
 param(
     [Parameter(Position = 0)]
     [ValidateNotNullOrEmpty()]
     [string]$Destination = '.',
+    [ValidateSet('cli', 'desktop')]
+    [string]$Template = 'cli',
     [ValidatePattern('^(main|[a-fA-F0-9]{40})$')]
     [string]$Ref = 'main'
 )
@@ -47,7 +49,7 @@ function Install-TemplateTree($SourceDirectory, $TargetDirectory, $Prefix) {
     }
 }
 
-$templateFolder = 'template_desktop'
+$templateFolder = "template_$Template"
 $scratch = $null
 try {
     # A script file next to $templateFolder installs locally; a downloaded scriptblock has no $PSScriptRoot.

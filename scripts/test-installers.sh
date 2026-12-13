@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks install.sh and install-cli.sh with this Bash, and install.ps1 and install-cli.ps1 with each PowerShell on PATH, offline.
+# Checks install.sh with this Bash and install.ps1 with each PowerShell on PATH, offline, for the cli and desktop templates.
 # Usage: bash scripts/test-installers.sh
 set -u
 shopt -s dotglob nullglob
@@ -43,16 +43,17 @@ for candidate in powershell pwsh; do
     fi
 done
 
+# Installs the template in $chosen, or in $mode when $chosen is unset. An empty $chosen passes no template.
 installer() { # installer <shell> <scripts-directory> [destination]
-    local shell=$1 directory=$2 arguments=() argument
+    local shell=$1 directory=$2 arguments=() argument pick=${chosen-$mode}
     shift 2
     if [[ $shell == bash ]]; then
-        "$BASH" "$directory/$name.sh" "$@"
+        "$BASH" "$directory/install.sh" ${pick:+"$pick"} "$@"
     else
         for argument in "$@"; do
             arguments+=("$(native "$argument")")
         done
-        "$shell" -NoProfile -NonInteractive -File "$(native "$directory/$name.ps1")" ${arguments[@]+"${arguments[@]}"}
+        "$shell" -NoProfile -NonInteractive -File "$(native "$directory/install.ps1")" ${arguments[@]+"${arguments[@]}"} ${pick:+-Template "$pick"}
     fi
 }
 
@@ -70,11 +71,12 @@ fixture_tree() { # fixture_tree <repository> <relative=contents>...
     git -C "$repository" write-tree
 }
 
-# Each installer copies its own template folder.
-for variant in install:template_desktop install-cli:template_cli; do
-    name=${variant%%:*}
+# Each template choice copies its own template folder.
+name=install
+for variant in cli:template_cli desktop:template_desktop; do
+    mode=${variant%%:*}
     folder=${variant#*:}
-    scratch=$scratch_root/$name
+    scratch=$scratch_root/$mode
     mkdir -- "$scratch"
 
     printf '## %s.sh and %s.ps1 with %s\n' "$name" "$name" "$folder"
@@ -171,27 +173,29 @@ for variant in install:template_desktop install-cli:template_cli; do
         if [[ $shell == bash ]]; then
             # Stands in for curl so the documented piped call runs offline.
             script="curl() { [ \"\$4\" = \"\$STARTER_URI\" ] || { echo \"Unexpected URI \$4\" >&2; return 1; }; cp -- \"\$STARTER_ARCHIVE\" \"\$3\"; }
-    $(cat -- "$repo/scripts/$name.sh")"
-            one_line() { # one_line <directory> <archive name> [arguments]
-                local directory=$1 name=$2
+    $(cat -- "$repo/scripts/install.sh")"
+            one_line() { # one_line <directory> <archive name> [arguments after the template]
+                local directory=$1 archive=$2
                 shift 2
-                (cd -- "$directory" && TMPDIR=$temp STARTER_URI=$uri/$name STARTER_ARCHIVE=$web/archive.tar.gz \
-                    "$BASH" -s -- "$@" <<< "$script")
+                (cd -- "$directory" && TMPDIR=$temp STARTER_URI=$uri/$archive STARTER_ARCHIVE=$web/archive.tar.gz \
+                    "$BASH" -s -- ${chosen-$mode} "$@" <<< "$script")
             }
             main=main.tar.gz
             pinned=$pinned_ref.tar.gz
         else
             # Stands in for Invoke-WebRequest so the documented scriptblock call runs offline.
             one_line() { # one_line <directory> <archive name> [ref]
-                STARTER_WORK=$(native "$1") STARTER_URI=$uri/$2 STARTER_REF=${3:-main} TEMP=$(native "$temp") TMP=$(native "$temp") \
-                    STARTER_ARCHIVE=$(native "$web/archive.zip") STARTER_SCRIPT=$(native "$repo/scripts/$name.ps1") \
+                STARTER_WORK=$(native "$1") STARTER_URI=$uri/$2 STARTER_REF=${3:-main} STARTER_TEMPLATE=${chosen-$mode} TEMP=$(native "$temp") TMP=$(native "$temp") \
+                    STARTER_ARCHIVE=$(native "$web/archive.zip") STARTER_SCRIPT=$(native "$repo/scripts/install.ps1") \
                     "$shell" -NoProfile -NonInteractive -Command '
                         function Invoke-WebRequest([string]$Uri, [string]$OutFile, [switch]$UseBasicParsing) {
                             if ($Uri -ne $env:STARTER_URI) { throw "Unexpected URI $Uri" }
                             Copy-Item -LiteralPath $env:STARTER_ARCHIVE -Destination $OutFile
                         }
                         Set-Location -LiteralPath $env:STARTER_WORK
-                        & ([scriptblock]::Create((Get-Content -Raw -LiteralPath $env:STARTER_SCRIPT))) -Ref $env:STARTER_REF'
+                        $named = @{ Ref = $env:STARTER_REF }
+                        if ($env:STARTER_TEMPLATE) { $named.Template = $env:STARTER_TEMPLATE }
+                        & ([scriptblock]::Create((Get-Content -Raw -LiteralPath $env:STARTER_SCRIPT))) @named'
             }
             main=main.zip
             pinned=$pinned_ref.zip
@@ -204,6 +208,11 @@ for variant in install:template_desktop install-cli:template_cli; do
         check "$shell one-line: rerun reports kept files" contains "$output" 'Kept existing ASK_ME.md'
         check "$shell one-line: rerun keeps user edits" bytes "$target/ASK_ME.md" 'User edit\n'
         check "$shell one-line: removes its temporary folder" empty "$temp"
+        if [[ $mode == cli ]]; then
+            mkdir -- "$web/$shell default"
+            chosen= one_line "$web/$shell default" "$main" > /dev/null
+            check "$shell one-line: installs the cli template when none is named" test -f "$web/$shell default/ASK_ME.md"
+        fi
         mkdir -- "$web/$shell pinned"
         if [[ $shell == bash ]]; then
             check "$shell one-line: rejects an archive root that differs from the pinned ref" fails one_line "$web" "$pinned" "$shell pinned" "$pinned_ref"
@@ -221,6 +230,8 @@ for variant in install:template_desktop install-cli:template_cli; do
     index=0
     for shell in "${shells[@]}"; do
         index=$((index + 1))
+        check "$shell: rejects an unknown template" fails eval 'chosen=server installer "$shell" "$repo/scripts" "$public/unknown $index"'
+        check "$shell: an unknown template writes nothing" missing "$public/unknown $index"
         check "$shell: a local run without a destination fails" fails eval '(cd -- "$public" && installer "$shell" "$repo/scripts")'
         check "$shell: a local run without a destination writes nothing" missing "$public/ASK_ME.md"
         target="$public/project $index"

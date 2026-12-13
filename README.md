@@ -99,13 +99,13 @@ Four Claude Code sessions run the project, each in its own terminal window: the 
    **Windows with PowerShell.** It needs no Git, ZIP tool or execution policy change. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-windows)
 
    ```powershell
-   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install-cli.ps1)))
+   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.ps1)))
    ```
 
    **Bash, such as Git Bash on Windows.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-linux-and-macos)
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install-cli.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.sh | bash
    ```
 
 2. Review any `Kept existing` lines in the output.
@@ -128,13 +128,13 @@ Tip: a long context makes every turn cost more. After a phase ends, run `/compac
    **Windows with PowerShell.** It needs no Git, ZIP tool or execution policy change. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-windows)
 
    ```powershell
-   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.ps1)))
+   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.ps1))) -Template desktop
    ```
 
    **Linux or macOS with Bash.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-linux-and-macos)
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.sh | bash -s -- desktop
    ```
 
 2. Review any `Kept existing` lines in the output.

@@ -15,8 +15,8 @@ $wt = Get-Command wt.exe -ErrorAction SilentlyContinue
     ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
 
 function Test-Transcript($id) { [bool](Get-ChildItem -Path (Join-Path $config "projects\*\$id.jsonl") -ErrorAction SilentlyContinue) }
-# shortcut: finds only the native claude.exe; an npm install runs node.exe, which this check misses.
-function Test-Open($id) { [bool](Get-CimInstance Win32_Process -Filter "Name='claude.exe' AND CommandLine LIKE '%$id%'") }
+# Any process with the ID in its command line counts, so node.exe from an npm install is found too. This script's own process is left out.
+function Test-Open($id) { [bool](Get-CimInstance Win32_Process -Filter "ProcessId <> $PID AND CommandLine LIKE '%$id%'") }
 
 if ($Create) {
     foreach ($s in $sessions) { if (-not $s.id) { $s | Add-Member -NotePropertyName id -NotePropertyValue ([guid]::NewGuid().ToString()) -Force } }

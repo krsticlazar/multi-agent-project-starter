@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Installs template_desktop/ into a project directory.
-# Local: bash scripts/install.sh <project-directory>
-# Web, from the project directory: curl -fsSL <raw url of this file> | bash [-s -- <project-directory> [main|full commit hash]]
+# Installs template_cli/ (default) or template_desktop/ into a project directory.
+# Local: bash scripts/install.sh [cli|desktop] <project-directory>
+# Web, from the project directory: curl -fsSL <raw url of this file> | bash [-s -- [cli|desktop] [<project-directory> [main|full commit hash]]]
 set -eu
 shopt -s dotglob nullglob
 
@@ -36,15 +36,22 @@ install_tree() {
 }
 
 # The whole script is one function call, so a truncated download runs nothing.
-template_folder=template_desktop
-
 install_starter() {
     local script=${BASH_SOURCE[1]-} repository=multi-agent-project-starter ref pattern='^(main|[0-9a-f]{40})$'
-    local source_path source_root target_root target_parent roots
+    local source_path source_root target_root target_parent roots template=cli template_folder
+    if [[ $# -gt 0 ]]; then
+        template=$1
+        shift
+    fi
+    if [[ $template != cli && $template != desktop ]]; then
+        printf 'Unknown template "%s". Use cli or desktop.\n' "$template" >&2
+        exit 2
+    fi
+    template_folder=template_$template
     # A script file next to $template_folder installs locally; a piped script has no source path.
     if [[ -n $script && ( -e $(dirname -- "$script")/../$template_folder || -L $(dirname -- "$script")/../$template_folder ) ]]; then
         if [[ $# != 1 || -z $1 ]]; then
-            printf 'Usage: bash scripts/install.sh <project-directory>\n' >&2
+            printf 'Usage: bash scripts/install.sh [cli|desktop] <project-directory>\n' >&2
             exit 2
         fi
         source_path=$(dirname -- "$script")/../$template_folder
@@ -53,7 +60,7 @@ install_starter() {
         target_root=${1-.}
         ref=${2:-main}
         if [[ $# -gt 2 || -z $target_root || ! $ref =~ $pattern ]]; then
-            printf 'Usage: install.sh [project-directory] [main|full lowercase commit hash]\n' >&2
+            printf 'Usage: install.sh [cli|desktop] [project-directory] [main|full lowercase commit hash]\n' >&2
             exit 2
         fi
         scratch=$(mktemp -d "${TMPDIR:-/tmp}/$repository.XXXXXX")

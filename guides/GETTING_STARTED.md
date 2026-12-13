@@ -12,22 +12,22 @@ Use compatible local runtimes across the project. Keep native Windows and WSL2 s
 
 Open Windows PowerShell 5.1 or PowerShell 7 in your project directory, for example with `cd C:\Projects\my-app`, and run the [Windows command in the README](../README.md#installation) for your mode. It installs the template into the current directory. To install elsewhere, add `-Destination` with an existing directory or a new one whose parent exists.
 
-Run this way, [`scripts/install.ps1`](../scripts/install.ps1) (Desktop mode) or `scripts/install-cli.ps1` (CLI mode) downloads the GitHub source archive for the selected ref to a temporary folder, checks that its single root folder matches that ref, installs the archive's `template_desktop/` or `template_cli/`, and deletes the temporary folder. It copies and preserves files as in the manual steps. It needs no Git or ZIP tool. The line runs as a script block, so the execution policy for script files does not apply. Review the script first, or use the manual steps to inspect the whole archive before running it.
+Run this way, [`scripts/install.ps1`](../scripts/install.ps1) downloads the GitHub source archive for the selected ref to a temporary folder, checks that its single root folder matches that ref, installs the archive's `template_cli/` (the default) or, with `-Template desktop`, `template_desktop/`, and deletes the temporary folder. It copies and preserves files as in the manual steps. It needs no Git or ZIP tool. The line runs as a script block, so the execution policy for script files does not apply. Review the script first, or use the manual steps to inspect the whole archive before running it.
 
-To pin a reviewed version, set a full commit hash once. It selects both the script and the archive. Set `$script` to `install.ps1` for Desktop mode or `install-cli.ps1` for CLI mode.
+To pin a reviewed version, set a full commit hash once. It selects both the script and the archive. Add `-Template desktop` for Desktop mode.
 
 ```powershell
-$ref = '<full commit hash>'; $script = 'install-cli.ps1'; & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/$script"))) -Ref $ref
+$ref = '<full commit hash>'; & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/install.ps1"))) -Ref $ref
 ```
 
 ### One command on Linux and macOS
 
-Open a terminal in your project directory, for example with `cd ~/projects/my-app`, and run the [Bash command in the README](../README.md#installation) for your mode. It installs the template into the current directory. To install elsewhere, append `-s -- <project-directory>`.
+Open a terminal in your project directory, for example with `cd ~/projects/my-app`, and run the [Bash command in the README](../README.md#installation) for your mode. It installs the template into the current directory. To install elsewhere, name the template and the directory after `-s --`, for example `-s -- cli <project-directory>`.
 
-Run this way, [`scripts/install.sh`](../scripts/install.sh) (Desktop mode) or `scripts/install-cli.sh` (CLI mode) works like the PowerShell script with the `.tar.gz` archive. It needs Bash, curl and tar, which macOS and most Linux distributions include. The script runs only after it has downloaded completely. To pin a reviewed version, pass a full lowercase commit hash after the project directory.
+Run this way, [`scripts/install.sh`](../scripts/install.sh) works like the PowerShell script with the `.tar.gz` archive. It needs Bash, curl and tar, which macOS and most Linux distributions include. The script runs only after it has downloaded completely. To pin a reviewed version, pass the template (`cli` or `desktop`), the project directory and a full lowercase commit hash after `-s --`.
 
 ```bash
-ref=<full commit hash>; script=install-cli.sh; curl -fsSL "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/$script" | bash -s -- . "$ref"
+ref=<full commit hash>; curl -fsSL "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/install.sh" | bash -s -- cli . "$ref"
 ```
 
 Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
@@ -35,8 +35,8 @@ Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
 ### Manual installation
 
 1. On GitHub, select a published `vX.Y.Z` tag or a specific implementation commit, then choose **Code → Download ZIP**. Branch snapshots can change, so prefer a tag or commit when sharing an installation. Review the extracted installer before running it. [GitHub download instructions](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
-2. Open a shell in the extracted directory that contains `scripts/` and `template_desktop/`.
-3. Run `./scripts/install.ps1 -Destination 'C:\Projects\my-app'` in PowerShell or `bash scripts/install.sh "$HOME/projects/my-app"` in Bash. Use your actual project path. The final directory can be created if its parent exists.
+2. Open a shell in the extracted directory that contains `scripts/`, `template_cli/` and `template_desktop/`.
+3. Run `./scripts/install.ps1 -Destination 'C:\Projects\my-app'` in PowerShell or `bash scripts/install.sh cli "$HOME/projects/my-app"` in Bash. Add `-Template desktop` or use `desktop` in place of `cli` for Desktop mode. Use your actual project path. The final directory can be created if its parent exists.
 4. For an existing project, review lines beginning `Kept existing` as described in [Troubleshooting](TROUBLESHOOTING.md#the-installer-kept-an-existing-path) before starting an agent.
 
 The installer copies the template's files and hidden directories. It skips local runtime state and does not initialize Git. Windows PowerShell, PowerShell 7, and Git Bash were exercised on Windows. Linux, macOS, and WSL2 Bash are target environments. For the scope of testing, see [Verification](VERIFICATION.md).
