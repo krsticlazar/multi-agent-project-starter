@@ -2,7 +2,7 @@
 
 ## Choose your environment
 
-Install and sign in to at least one official client. For Codex CLI, use `codex --version` and `codex login status`. To sign in with a ChatGPT subscription, run `codex login`. For Claude Code, use `claude --version` and `claude auth status`. To sign in with a Claude subscription, use `claude auth login` or `/login` inside Claude Code. Account availability and organization policy determine which models and features are offered. [Codex authentication](https://learn.chatgpt.com/docs/auth) · [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) · [Claude Code terms](https://code.claude.com/docs/en/legal-and-compliance)
+CLI mode requires Windows and both Claude Code and Codex CLI signed in. Desktop mode requires at least one signed-in client. For Codex CLI, use `codex --version` and `codex login status`. To sign in with a ChatGPT subscription, run `codex login`. For Claude Code, use `claude --version` and `claude auth status`. To sign in with a Claude subscription, use `claude auth login` or `/login` inside Claude Code. Account availability and organization policy determine which models and features are offered. [Codex authentication](https://learn.chatgpt.com/docs/auth) · [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) · [Claude Code terms](https://code.claude.com/docs/en/legal-and-compliance)
 
 Use compatible local runtimes across the project. Keep native Windows and WSL2 sessions separate unless you have explicitly verified the environment and transport. Git is optional for setup and required for worktrees.
 
@@ -22,12 +22,12 @@ $ref = '<full commit hash>'; & ([scriptblock]::Create((irm "https://raw.githubus
 
 ### One command on Linux and macOS
 
-Open a terminal in your project directory, for example with `cd ~/projects/my-app`, and run the [Bash command in the README](../README.md#installation) for your mode. It installs the template into the current directory. To install elsewhere, name the template and the directory after `-s --`, for example `-s -- cli <project-directory>`.
+Open a terminal in your project directory, for example with `cd ~/projects/my-app`, and run the [Bash command in the README](../README.md#installation) for your mode. It installs the template into the current directory. Use Desktop mode on Linux or macOS. To install elsewhere, pass `-s -- desktop <project-directory>` to Bash.
 
-Run this way, [`scripts/install.sh`](../scripts/install.sh) works like the PowerShell script with the `.tar.gz` archive. It needs Bash, curl and tar, which macOS and most Linux distributions include. The script runs only after it has downloaded completely. To pin a reviewed version, pass the template (`cli` or `desktop`), the project directory and a full lowercase commit hash after `-s --`.
+Run this way, [`scripts/install.sh`](../scripts/install.sh) works like the PowerShell script with the `.tar.gz` archive. It needs Bash, curl and tar, which macOS and most Linux distributions include. The script runs only after it has downloaded completely. To pin a reviewed version, pass a full lowercase commit hash after the project directory. On Windows with Git Bash, substitute `cli` for `desktop` to install CLI mode.
 
 ```bash
-ref=<full commit hash>; curl -fsSL "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/install.sh" | bash -s -- cli . "$ref"
+ref='<full commit hash>'; curl -fsSL "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/install.sh" | bash -s -- desktop . "$ref"
 ```
 
 Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
@@ -43,7 +43,9 @@ The installer copies the template's files and hidden directories. It skips local
 
 ## Start Bootstrap
 
-Open the destination in a new session. Select a model and effort from the [model guide](../template_desktop/docs/MODELS.md), then send the following prompt.
+For CLI mode, follow the [Claude Code launch instructions](../README.md#cli-mode-recommended) from the destination. Once the four sessions answer, talk to the Director and follow the [CLI workflow](../template_cli/docs/WORKFLOW.md).
+
+For Desktop mode, open the destination in a new session. Select a model and effort from the [model guide](../template_desktop/docs/MODELS.md), then send the following prompt.
 
 ```text
 Read ASK_ME.md and follow its instructions to initialize and configure this project.
@@ -57,7 +59,7 @@ You can use Codex for every role, Claude Code for every role, or assign a provid
 
 ## Run one small project task
 
-Tell Director what you want and how you will know it works. Ask it to record deferred ideas in the idea queue. Director routes authorized work to the Orchestrator and brings in Planner for initial architecture or larger changes. Approve a draft plan through Director before implementation starts. The Orchestrator records work in `tasks/INDEX.md` and reports review and verification separately through Director. Review changes locally and decide when to commit or push.
+In Desktop mode, tell Director what you want and how you will know it works. Ask it to record deferred ideas in the idea queue. Director routes authorized work to the Orchestrator and brings in Planner for initial architecture or larger changes. Approve a draft plan through Director before implementation starts. The Orchestrator records work in `tasks/INDEX.md` and reports review and verification separately through Director. Review changes locally and decide when to commit or push.
 
 Authorized handoffs between roles use each provider's native CLI. [Native CLI procedures](../template_desktop/docs/COMMUNICATION.md#provider-routing)
 

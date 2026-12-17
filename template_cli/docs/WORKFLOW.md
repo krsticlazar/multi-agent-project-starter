@@ -54,7 +54,8 @@ For work larger than one task, the Planner proposes numbered phases (`Phase 0`, 
 
 ## Worker limits
 
-- Workers run with `--yolo`: no sandbox and no approval prompts, so they have network access and can install dependencies.- Run at most 3 workers at once unless `PROJECT.md` sets another limit. Parallel code changes need one worktree each: `git worktree add .worktrees/TASK-001 -b task-001`, or `git -C REPO worktree add ../.worktrees/TASK-001 -b task-001` in the workspace layout. Research and read-only work can share a checkout.
+- Workers run with `--yolo`: no sandbox and no approval prompts, so they have network access and can install dependencies.
+- Run at most 3 workers at once unless `PROJECT.md` sets another limit. Parallel code changes need one worktree each: `git worktree add .worktrees/TASK-001 -b task-001`, or `git -C REPO worktree add ../.worktrees/TASK-001 -b task-001` in the workspace layout. Research and read-only work can share a checkout.
 - Stop a stuck worker with `TaskStop` on its background task. Its finished steps stay in the thread. Resume it with an instruction to finish.
 
 ## Review and integrate

@@ -2,7 +2,7 @@
 
 ## The installer kept an existing path
 
-Review the existing path and compare it with the file under the extracted `template_desktop/`. Merge required Bootstrap references or provider settings deliberately. If a file blocks a template directory or a template path points to a link, the installer skips that path. Resolve the collision before relying on that part of the template.
+Review the existing path and compare it with the file in the extracted template you selected (`template_cli/` or `template_desktop/`). Merge required Bootstrap references or provider settings deliberately. If a file blocks a template directory or a template path points to a link, the installer skips that path. Resolve the collision before relying on that part of the template.
 
 Use the real filesystem path if PowerShell reports a linked destination. Both installers require the destination's parent directory to exist.
 
@@ -10,7 +10,9 @@ If PowerShell blocks a downloaded script, review the source and follow your orga
 
 ## Bootstrap could not open Director
 
-Start a new session in the same project root and paste the handoff prompt Bootstrap printed. If the provider exposes a session ID, record it in the private session note. If it exposes neither an ID nor a link, record the handoff and use the role prompt on return. [Communication workflow](../template_desktop/docs/COMMUNICATION.md)
+For CLI mode, follow the session recovery instructions in [Bootstrap step 3](../template_cli/ASK_ME.md#finish).
+
+For Desktop mode, start a new session in the same project root and paste the handoff prompt Bootstrap printed. If the provider exposes a session ID, record it in the private session note. If it exposes neither an ID nor a link, record the handoff and use the role prompt on return. [Communication workflow](../template_desktop/docs/COMMUNICATION.md)
 
 If the native Windows sandbox blocks the Bootstrap session's filesystem commands, check the current client and its permission profile. Continue in a supported project session with authorized workspace access. Keep the pending handoff until that session can read and update the project files. [Codex Windows sandbox](https://learn.chatgpt.com/docs/windows/windows-sandbox)
 

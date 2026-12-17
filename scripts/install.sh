@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs template_cli/ (default) or template_desktop/ into a project directory.
-# Local: bash scripts/install.sh [cli|desktop] <project-directory>
+# Local: bash scripts/install.sh {cli|desktop} <project-directory>
 # Web, from the project directory: curl -fsSL <raw url of this file> | bash [-s -- [cli|desktop] [<project-directory> [main|full commit hash]]]
 set -eu
 shopt -s dotglob nullglob
@@ -51,7 +51,7 @@ install_starter() {
     # A script file next to $template_folder installs locally; a piped script has no source path.
     if [[ -n $script && ( -e $(dirname -- "$script")/../$template_folder || -L $(dirname -- "$script")/../$template_folder ) ]]; then
         if [[ $# != 1 || -z $1 ]]; then
-            printf 'Usage: bash scripts/install.sh [cli|desktop] <project-directory>\n' >&2
+            printf 'Usage: bash scripts/install.sh {cli|desktop} <project-directory>\n' >&2
             exit 2
         fi
         source_path=$(dirname -- "$script")/../$template_folder

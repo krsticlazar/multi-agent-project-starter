@@ -5,7 +5,7 @@ set -u
 shopt -s dotglob nullglob
 
 repo=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-scratch_root=$(mktemp -d "${TMPDIR:-/tmp}/starter test.XXXXXX")
+scratch_root=$(mktemp -d "${TMPDIR:-/tmp}/starter test.XXXXXX") || exit 1
 trap 'rm -rf -- "$scratch_root"' EXIT
 failures=0
 checks=0
@@ -67,7 +67,8 @@ fixture_tree() { # fixture_tree <repository> <relative=contents>...
         mkdir -p -- "$(dirname -- "$repository/${pair%%=*}")"
         printf '%s\n' "${pair#*=}" > "$repository/${pair%%=*}"
     done
-    git -C "$repository" add .
+    # Exercise the shipped ignore rules independently of the user's global excludes.
+    git -C "$repository" -c core.excludesFile= add .
     git -C "$repository" write-tree
 }
 
@@ -83,11 +84,11 @@ for variant in cli:template_cli desktop:template_desktop; do
     printf '# Source archive and safe installation\n'
     source="$scratch/source bundle"
     template=$source/$folder
-    mkdir -p -- "$source"
+    mkdir -p -- "$template"
     cp -R -- "$repo/scripts" "$source/scripts"
     cp -- "$repo/.gitignore" "$source/.gitignore"
+    cp -- "$repo/$folder/.gitignore" "$template/.gitignore"
     tree=$(fixture_tree "$source" \
-        "$folder/.gitignore=/.runtime/" \
         "$folder/ASK_ME.md=Bootstrap instructions" \
         "$folder/AGENTS.md=Shared instructions" \
         "$folder/.claude/agents/director.md=Claude agent" \
@@ -109,8 +110,13 @@ for variant in cli:template_cli desktop:template_desktop; do
         fresh="$scratch/fresh project $index"
         installer "$shell" "$scratch/bundle/scripts" "$fresh" > /dev/null
         check "$shell: fresh install has no Git directory" missing "$fresh/.git"
-        check "$shell: fresh install copies the template .gitignore" bytes "$fresh/.gitignore" '/.runtime/\n'
+        check "$shell: fresh install copies the template .gitignore" cmp -s -- "$fresh/.gitignore" "$repo/$folder/.gitignore"
         check "$shell: fresh install copies hidden provider directories" test -f "$fresh/.codex/agents/director.toml" -a -f "$fresh/.claude/agents/director.md" -a -f "$fresh/.agents/skills/checkpoint/SKILL.md"
+
+        # Use the unarchived fixture and a real .claude directory to exercise the file exclusion.
+        output=$(installer "$shell" "$source/scripts" "$fresh")
+        check "$shell: visits the existing Claude directory" contains "$output" 'Kept existing .claude/agents/director.md'
+        check "$shell: skips local Claude settings" missing "$fresh/.claude/settings.local.json"
 
         existing="$scratch/existing project $index"
         link_target="$scratch/other directory $index"
@@ -133,7 +139,6 @@ for variant in cli:template_cli desktop:template_desktop; do
         check "$shell: writes nothing through a linked directory" empty "$link_target"
         check "$shell: skips runtime state" missing "$existing/.runtime"
         check "$shell: skips local secrets" missing "$existing/.env.local"
-        check "$shell: skips local Claude settings" missing "$existing/.claude/settings.local.json"
         check "$shell: installs missing files" test -f "$existing/ASK_ME.md"
         output=$(installer "$shell" "$source/scripts" "$existing")
         check "$shell: rerun keeps installed files" contains "$output" 'Kept existing ASK_ME.md'
