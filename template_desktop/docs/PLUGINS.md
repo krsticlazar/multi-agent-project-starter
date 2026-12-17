@@ -25,12 +25,6 @@ Claude Code, Codex. Clarify a plan, turn decisions into a spec or tickets, or di
 - `/to-tickets` · Codex `$to-tickets`: split a plan or spec into tickets.
 - `/diagnosing-bugs` · Codex `$diagnosing-bugs`: a hard bug or performance regression.
 
-### Serena · Pending
-
-Claude Code MCP server. Explore unfamiliar repos, find symbol definitions and references, make targeted edits. It picks the repo you launch from. [Source](https://github.com/oraios/serena) (GPL-3.0)
-
-- `/mcp enable serena`: turn it on.
-
 ### RTK · Pending
 
 Claude Code, Codex, any shell. Condenses noisy terminal output so the agent sees only changes and failures. With its hook active, plain commands are rewritten. Otherwise prefix them with `rtk`. [Source](https://github.com/rtk-ai/rtk) (Apache-2.0)

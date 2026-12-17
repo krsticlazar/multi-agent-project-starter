@@ -41,3 +41,4 @@ This project follows Semantic Versioning.
 - CLI mode: the Orchestrator reads only the first and last line of events.jsonl; README adds a /compact tip.
 - CLI mode: workers get the absolute path of `AGENTS.md`, the review worker runs read-only, the Director records owner decisions under `## Decisions` in `PROJECT.md`, and `sessions.ps1` accepts an empty session ID and reports an open session that never started.
 - Installers: `scripts/install.ps1` and `scripts/install.sh` now install either template, `-Template cli|desktop` in PowerShell and the first argument in Bash, and `scripts/install-cli.*` are gone. The default is `cli`, so the one-liner that used to install the Desktop template needs `-Template desktop` or `bash -s -- desktop`. The Bootstrap registry example uses `MODEL` and `EFFORT` placeholders, and `sessions.ps1` detects an open session from any process, such as an npm install.
+- Removed Serena from the optional tools list.
