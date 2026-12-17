@@ -115,6 +115,7 @@ for variant in cli:template_cli desktop:template_desktop; do
 
         # Use the unarchived fixture and a real .claude directory to exercise the file exclusion.
         output=$(installer "$shell" "$source/scripts" "$fresh")
+        check "$shell: local fixture installation succeeds" test "$?" -eq 0
         check "$shell: visits the existing Claude directory" contains "$output" 'Kept existing .claude/agents/director.md'
         check "$shell: skips local Claude settings" missing "$fresh/.claude/settings.local.json"
 
@@ -166,12 +167,16 @@ for variant in cli:template_cli desktop:template_desktop; do
     web_tree=$(fixture_tree "$web/fixture" \
         "$folder/ASK_ME.md=Bootstrap instructions" \
         "$folder/.claude/agents/director.md=Claude agent")
-    git -C "$web/fixture" archive --format=zip --prefix=multi-agent-project-starter-main/ -o "$web/archive.zip" "$web_tree"
-    git -C "$web/fixture" archive --format=tar.gz --prefix=multi-agent-project-starter-main/ -o "$web/archive.tar.gz" "$web_tree"
     uri=https://github.com/krsticlazar/multi-agent-project-starter/archive
     pinned_ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    for ref in main "$pinned_ref"; do
+        for format in zip tar.gz; do
+            git -C "$web/fixture" archive --format="$format" --prefix="multi-agent-project-starter-$ref/" -o "$web/$ref.$format" "$web_tree" || exit 1
+        done
+    done
 
     for shell in "${shells[@]}"; do
+        fixture_ref=main
         target="$web/$shell project"
         temp="$web/$shell temp"
         mkdir -p -- "$target" "$temp"
@@ -182,16 +187,16 @@ for variant in cli:template_cli desktop:template_desktop; do
             one_line() { # one_line <directory> <archive name> [arguments after the template]
                 local directory=$1 archive=$2
                 shift 2
-                (cd -- "$directory" && TMPDIR=$temp STARTER_URI=$uri/$archive STARTER_ARCHIVE=$web/archive.tar.gz \
+                (cd -- "$directory" && TMPDIR=$temp STARTER_URI=$uri/$archive STARTER_ARCHIVE=$web/$fixture_ref.tar.gz \
                     "$BASH" -s -- ${chosen-$mode} "$@" <<< "$script")
             }
             main=main.tar.gz
-            pinned=$pinned_ref.tar.gz
+            pin_args=("$pinned_ref.tar.gz" . "$pinned_ref")
         else
             # Stands in for Invoke-WebRequest so the documented scriptblock call runs offline.
             one_line() { # one_line <directory> <archive name> [ref]
                 STARTER_WORK=$(native "$1") STARTER_URI=$uri/$2 STARTER_REF=${3:-main} STARTER_TEMPLATE=${chosen-$mode} TEMP=$(native "$temp") TMP=$(native "$temp") \
-                    STARTER_ARCHIVE=$(native "$web/archive.zip") STARTER_SCRIPT=$(native "$repo/scripts/install.ps1") \
+                    STARTER_ARCHIVE=$(native "$web/$fixture_ref.zip") STARTER_SCRIPT=$(native "$repo/scripts/install.ps1") \
                     "$shell" -NoProfile -NonInteractive -Command '
                         function Invoke-WebRequest([string]$Uri, [string]$OutFile, [switch]$UseBasicParsing) {
                             if ($Uri -ne $env:STARTER_URI) { throw "Unexpected URI $Uri" }
@@ -203,7 +208,7 @@ for variant in cli:template_cli desktop:template_desktop; do
                         & ([scriptblock]::Create((Get-Content -Raw -LiteralPath $env:STARTER_SCRIPT))) @named'
             }
             main=main.zip
-            pinned=$pinned_ref.zip
+            pin_args=("$pinned_ref.zip" "$pinned_ref")
         fi
         output=$(one_line "$target" "$main")
         check "$shell one-line: installs into the current directory" contains "$output" 'Installed ASK_ME.md'
@@ -218,15 +223,20 @@ for variant in cli:template_cli desktop:template_desktop; do
             chosen= one_line "$web/$shell default" "$main" > /dev/null
             check "$shell one-line: installs the cli template when none is named" test -f "$web/$shell default/ASK_ME.md"
         fi
-        mkdir -- "$web/$shell pinned"
+        pinned="$web/$shell pinned"
+        mkdir -- "$pinned"
+        check "$shell one-line: rejects an archive root that differs from the pinned ref" fails one_line "$pinned" "${pin_args[@]}"
         if [[ $shell == bash ]]; then
-            check "$shell one-line: rejects an archive root that differs from the pinned ref" fails one_line "$web" "$pinned" "$shell pinned" "$pinned_ref"
-            check "$shell one-line: rejects a ref that is not main or a lowercase hash" fails one_line "$web" "$pinned" "$shell pinned" Main
-        else
-            check "$shell one-line: rejects an archive root that differs from the pinned ref" fails one_line "$web/$shell pinned" "$pinned" "$pinned_ref"
+            check "$shell one-line: rejects a ref that is not main or a lowercase hash" fails one_line "$pinned" Main.tar.gz . Main
         fi
-        check "$shell one-line: installs nothing after a rejected ref" empty "$web/$shell pinned"
+        check "$shell one-line: installs nothing after a rejected ref" empty "$pinned"
         check "$shell one-line: removes its temporary folder after a failure" empty "$temp"
+
+        # Repeat the same pinned request with the matching archive root.
+        fixture_ref=$pinned_ref
+        check "$shell one-line: accepts the pinned archive" one_line "$pinned" "${pin_args[@]}"
+        check "$shell one-line: installs the pinned template" bytes "$pinned/ASK_ME.md" 'Bootstrap instructions\n'
+        check "$shell one-line: cleans up after a pinned install" empty "$temp"
     done
 
     printf '# Public template\n'

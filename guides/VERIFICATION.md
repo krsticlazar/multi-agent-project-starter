@@ -8,6 +8,12 @@ Checked on native Windows 11 with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.
 - **Pending:** a live run of the `scripts/install.*` one-liners from GitHub `main` and from a pinned commit.
 - **Not yet tested:** Linux, macOS and WSL2.
 
+### Cross-platform check plan
+
+1. Use the same clean revision in Git Bash on Windows and native Bash on Linux and macOS. Include Windows PowerShell 5.1 on Windows and PowerShell 7 where available.
+2. Run the [offline installer suite](../CONTRIBUTING.md#changes) on each host. Require zero failures for both templates, including matching and mismatched pinned archives. Record the commit, OS, shell versions, shells actually tested and check totals.
+3. Check local links and heading anchors across all Markdown files with case-sensitive paths. Record missing targets separately. Installing the CLI payload outside Windows does not test the Windows session launcher.
+
 ## Native transport
 
 | Route | Result |
@@ -43,7 +49,7 @@ Checked on 2026-12-12 on native Windows 11 with Codex CLI 0.175.0, Claude Code 2
 - **Basic run.** `codex exec -m gpt-6-luna -c model_reasoning_effort=low -s workspace-write -C DIR --json -o report.md PROMPT > events.jsonl 2> stderr.log` fixed a file in 21 s with exit 0. `events.jsonl` starts with `thread.started` and its `thread_id`, and `turn.completed` carries token usage. `report.md` holds only the final message. A brief piped through stdin (`- < brief.md`) worked the same way.
 - **Sandbox.** With `-s workspace-write` a worker wrote inside `-C` and temp folders, was denied a write under the user profile, had no network, and could not commit (`index.lock: Permission denied`). With `sandbox_workspace_write.network_access=true` a web request still failed, with a different error, so network access stays unconfirmed.
 - **Resume.** `codex exec resume ID PROMPT` kept the context and working directory, but model, effort and sandbox fell back to the user's Codex config. On this machine that meant `danger-full-access`, and the probe wrote outside the workspace. `codex exec -s workspace-write resume -m MODEL -c model_reasoning_effort=EFFORT ID PROMPT` restored all three. Resume from a folder outside Git exits 1 without `--skip-git-repo-check`.
-- **No sandbox (chosen default).** `--yolo` is accepted by `codex exec` and `codex exec resume` although the help does not list it, and sets the same policy as `--dangerously-bypass-approvals-and-sandbox` (approval `never`, sandbox `danger-full-access`). A Luna worker reached `https://example.com` (HTTP 200) and wrote its file, and resume kept the context. One run hit a transient Codex transport error and timed out; the rerun passed.
+- **No sandbox.** `--yolo` is accepted by `codex exec` and `codex exec resume` although the help does not list it, and sets the same policy as `--dangerously-bypass-approvals-and-sandbox` (approval `never`, sandbox `danger-full-access`). A Luna worker reached `https://example.com` (HTTP 200) and wrote its file, and resume kept the context. One run hit a transient Codex transport error and timed out; the rerun passed.
 - **Models.** `gpt-6.2-sol` and `gpt-6-luna` ran. An invented model name produced `turn.failed` and exit 1. An unsupported effort (Luna `ultra`) still exited 0. On 2026-12-17, `codex debug models` (Codex CLI 0.178.0, native Windows) listed `gpt-6.3-astra` for this account with `low`, `medium`, `high`, `xhigh`, `max`, `ultra` and `persistent`.
 - **Parallel.** A Sol and a Luna worker ran at once as two background Bash tasks, each in its own Git worktree. Both finished in about 38 s and changed only their own file, and both checks passed on rerun.
 - **Notifications.** Completion of each background worker reached the running Claude session without polling. A `claude -p` session that started `sleep 25; echo marker` in the background and ended its turn took a second turn and returned the marker.

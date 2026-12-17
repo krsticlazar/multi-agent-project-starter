@@ -8,7 +8,9 @@ Both [CLI](../template_cli/docs/PLUGINS.md) and [Desktop](../template_desktop/do
 
 ## Optional Context Mode
 
-To opt in, run `claude plugin install context-mode --marketplace mksglu/context-mode --scope local` from the project root, restart Claude Code and paste this entry under **Add-ons** in the project's `docs/PLUGINS.md`.
+From the project root, run `claude plugin install context-mode --marketplace mksglu/context-mode --scope local` and restart Claude Code. The plugin is local to this project. Claude Code adds the marketplace to user settings if it is missing.
+
+Paste the entry below under **Add-ons** in the project's `docs/PLUGINS.md`. If Bootstrap already ran, change `Pending` to `Installed` once `claude plugin list` confirms the plugin is enabled for this project.
 
 ```markdown
 ### Context Mode · Pending

@@ -21,6 +21,10 @@ Run the commands below as written in Bash. In PowerShell, wrap each one as `cmd 
 
 For work larger than one task, the Planner proposes numbered phases (`Phase 0`, `Phase 1`) with numbered steps (`1.1`, `1.2`), each with an observable check. Mark critical steps: security, authentication, secrets, sensitive data, migrations, deletions, public contracts, payments and deployment. `PLAN.md` holds the approved plan, each step's task ID and status, decisions, and one-line review lessons.
 
+## Worker permissions
+
+For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` using `Codex worker permissions` in `PROJECT.md`. Use `-s workspace-write` for `workspace-write` or a missing choice. Use `--yolo` only for an explicit owner choice of `--yolo`. If the sandbox blocks a task, report the blocker to the Director. Never retry with broader permissions on your own. Keep reviews read-only.
+
 ## Run a worker
 
 1. Take the next task ID, such as `TASK-001`, and write `.runtime/tasks/TASK-001/brief.md`:
@@ -33,7 +37,7 @@ For work larger than one task, the Planner proposes numbered phases (`Phase 0`, 
 3. Start the worker from the session root as a background command (`run_in_background: true`), because the shell tool stops foreground commands after 2 minutes. The brief goes in through stdin:
 
    ```text
-   codex exec --skip-git-repo-check --yolo -m MODEL -c model_reasoning_effort=EFFORT -C WORKDIR --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/brief.md > .runtime/tasks/TASK-001/events.jsonl 2> .runtime/tasks/TASK-001/stderr.log
+   codex exec --skip-git-repo-check WORKER_FLAGS -m MODEL -c model_reasoning_effort=EFFORT -C WORKDIR --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/brief.md > .runtime/tasks/TASK-001/events.jsonl 2> .runtime/tasks/TASK-001/stderr.log
    ```
 
    Add one line for the worker to `.runtime/workers.md`: task ID, area, model, effort and working directory. Add its thread ID from the first line of `events.jsonl` after the completion notification. Send later work on the same area to the same worker through resume.
@@ -47,14 +51,13 @@ For work larger than one task, the Planner proposes numbered phases (`Phase 0`, 
 5. To answer a question, correct the work or finish an interrupted run, write the message to `.runtime/tasks/TASK-001/answer.md` and resume the same thread in the background:
 
    ```text
-   codex exec --skip-git-repo-check --yolo -C WORKDIR resume -m MODEL -c model_reasoning_effort=EFFORT THREAD_ID --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/answer.md >> .runtime/tasks/TASK-001/events.jsonl 2>> .runtime/tasks/TASK-001/stderr.log
+   codex exec --skip-git-repo-check WORKER_FLAGS -C WORKDIR resume -m MODEL -c model_reasoning_effort=EFFORT THREAD_ID --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/answer.md >> .runtime/tasks/TASK-001/events.jsonl 2>> .runtime/tasks/TASK-001/stderr.log
    ```
 
-   Fill `THREAD_ID`, `MODEL`, `EFFORT` and `WORKDIR` from the worker's line in `.runtime/workers.md`. Keep them and `--yolo` on every resume, or the thread falls back to the user's Codex defaults. Start a new thread only when the old context would mislead.
+   Fill `THREAD_ID`, `MODEL`, `EFFORT` and `WORKDIR` from the worker's line in `.runtime/workers.md`. Pass these values and `WORKER_FLAGS` again to avoid falling back to the user's Codex defaults. Start a new thread only when the old context would mislead.
 
 ## Worker limits
 
-- Workers run with `--yolo`: no sandbox and no approval prompts, so they have network access and can install dependencies.
 - Run at most 3 workers at once unless `PROJECT.md` sets another limit. Parallel code changes need one worktree each: `git worktree add .worktrees/TASK-001 -b task-001`, or `git -C REPO worktree add ../.worktrees/TASK-001 -b task-001` in the workspace layout. Research and read-only work can share a checkout.
 - Stop a stuck worker with `TaskStop` on its background task. Its finished steps stay in the thread. Resume it with an instruction to finish.
 
