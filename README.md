@@ -84,7 +84,7 @@ Key points:
 * Git, for worktrees
 * Desktop mode with Codex and Claude Code together: install [session-peer](https://pypi.org/project/session-peer/) with `uv tool install session-peer`. Keep user settings unchanged. Relay messages manually unless the owner explicitly authorizes delivery for a specific receiving session.
 
-The installers are tested on Windows. See [Getting started](guides/GETTING_STARTED.md) for platform details and [verification results](guides/VERIFICATION.md) for what is checked and what is still pending.
+**Both starter modes currently support native Windows only.** Use Windows PowerShell 5.1 or Git Bash. Linux, macOS and WSL are untested. Testing is planned, starting with Fedora. See [Getting started](guides/GETTING_STARTED.md) for platform details and [verification results](guides/VERIFICATION.md) for what is checked and what is still pending.
 
 ### Installation
 
@@ -92,7 +92,7 @@ Open a terminal in your project directory, which can be empty or an existing pro
 
 #### CLI mode (recommended)
 
-Four Claude Code sessions run the project, each in its own terminal window: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. Relay handoffs between windows by default. You can opt into native messaging during setup. Requires Windows, Claude Code and the Codex CLI, both signed in. Windows Terminal is preferred, and PowerShell windows are the fallback. Linux and macOS are not supported in this mode yet.
+Four Claude Code sessions run the project, each in its own terminal window: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. Relay handoffs between windows by default. You can opt into native messaging during setup. Requires Windows, Claude Code and the Codex CLI, both signed in. Windows Terminal is preferred, and PowerShell windows are the fallback.
 
 1. Run the command for your shell. It installs `template_cli/`.
 
@@ -102,7 +102,7 @@ Four Claude Code sessions run the project, each in its own terminal window: the 
    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.ps1)))
    ```
 
-   **Bash, such as Git Bash on Windows.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-linux-and-macos)
+   **Git Bash on Windows.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-in-git-bash)
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.sh | bash
@@ -131,7 +131,7 @@ Tip: a long context makes every turn cost more. After a phase ends, run `/compac
    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.ps1))) -Template desktop
    ```
 
-   **Linux or macOS with Bash.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-linux-and-macos)
+   **Git Bash on Windows.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-in-git-bash)
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.sh | bash -s -- desktop

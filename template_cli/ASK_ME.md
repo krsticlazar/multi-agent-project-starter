@@ -27,7 +27,7 @@ Ask which Git control mode applies: owner, agent, agent on approval, or agent lo
 **Ask separately whether AI attribution is allowed.** This covers `Co-Authored-By` trailers, AI signatures and generated-by lines in commits, pull requests and files. Recommend none, which is the starter default. Do not skip this question.
 
 1. What language should the Director use with you?
-2. Which coding tools will you use? This mode needs Claude Code for the four main sessions, Codex for the workers, and Windows for the session windows. Which subscriptions are available for this project? Record only the plan or account type and provider, without identifying account details. If a tool is missing or this is not Windows, say so and recommend the Desktop mode.
+2. Which coding tools will you use? This mode needs Claude Code for the four main sessions, Codex for the workers, and Windows for the session windows. Which subscriptions are available for this project? Record only the plan or account type and provider, without identifying account details. Stop outside native Windows. On Windows, if a required tool is missing, explain which one and offer Desktop mode when available.
 3. For each role, which model and effort should it use? Offer the defaults in the [workflow](docs/WORKFLOW.md#models) and check worker models against `codex debug models`. Obtain separate approval for paid credits, including Fable credit usage when applicable.
    Ask separately about two choices for creation and every restart. Default both to no.
    - May the four roles accept unattended peer messages? Any reachable peer could send instructions. Otherwise the owner relays handoffs between windows.

@@ -1,14 +1,18 @@
 # Verification and platform status
 
-Checked on native Windows 11 with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.0, Claude Code 2.1.332–2.1.333 and Claude Desktop 6.28899.6.0, from 2026-11-30 to 2026-12-02.
+Both modes currently support native Windows only. The current checks use Windows PowerShell 5.1 and Git Bash.
+
+Historical checks ran on native Windows 11 with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.0, Claude Code 2.1.332–2.1.333 and Claude Desktop 6.28899.6.0, from 2026-11-30 to 2026-12-02.
 
 ## Installation
 
-- **Checked:** the installed payload and ZIP installation with Windows PowerShell 5.1, PowerShell 7.6.9 and Git Bash 5.3.15. The installer checks also run the one-line installations against offline archives: `bash scripts/test-installers.sh`.
+- **Previously checked:** the installed payload and ZIP installation with Windows PowerShell 5.1, PowerShell 7.6.9 and Git Bash 5.3.15. The installer checks also run the one-line installations against offline archives: `bash scripts/test-installers.sh`.
 - **Pending:** a live run of the `scripts/install.*` one-liners from GitHub `main` and from a pinned commit.
 - **Not yet tested:** Linux, macOS and WSL2.
 
-### Cross-platform check plan
+### Planned Linux phase
+
+Testing will start with Fedora. Native Linux, macOS and WSL remain untested. Repeat PowerShell 7 coverage in this phase.
 
 1. Use the same clean revision in Git Bash on Windows and native Bash on Linux and macOS. Include Windows PowerShell 5.1 on Windows and PowerShell 7 where available.
 2. Run the [offline installer suite](../CONTRIBUTING.md#changes) on each host. Require zero failures for both templates, including matching and mismatched pinned archives. Record the commit, OS, shell versions, shells actually tested and check totals.

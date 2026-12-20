@@ -2,15 +2,15 @@
 
 ## Choose your environment
 
-CLI mode requires Windows and both Claude Code and Codex CLI signed in. Desktop mode requires at least one signed-in client. For Codex CLI, use `codex --version` and `codex login status`. To sign in with a ChatGPT subscription, run `codex login`. For Claude Code, use `claude --version` and `claude auth status`. To sign in with a Claude subscription, use `claude auth login` or `/login` inside Claude Code. Account availability and organization policy determine which models and features are offered. [Codex authentication](https://learn.chatgpt.com/docs/auth) · [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) · [Claude Code terms](https://code.claude.com/docs/en/legal-and-compliance)
+Both modes currently support native Windows only. CLI mode requires both Claude Code and Codex CLI signed in. Desktop mode requires at least one signed-in client. For Codex CLI, use `codex --version` and `codex login status`. To sign in with a ChatGPT subscription, run `codex login`. For Claude Code, use `claude --version` and `claude auth status`. To sign in with a Claude subscription, use `claude auth login` or `/login` inside Claude Code. Account availability and organization policy determine which models and features are offered. [Codex authentication](https://learn.chatgpt.com/docs/auth) · [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) · [Claude Code terms](https://code.claude.com/docs/en/legal-and-compliance)
 
-Use compatible local runtimes across the project. Keep native Windows and WSL2 sessions separate unless you have explicitly verified the environment and transport. Git is optional for setup and required for worktrees.
+Keep the project and its sessions in the same Windows environment. Git is optional for setup and required for worktrees.
 
 ## Download and install
 
 ### One command on Windows
 
-Open Windows PowerShell 5.1 or PowerShell 7 in your project directory, for example with `cd C:\Projects\my-app`, and run the [Windows command in the README](../README.md#installation) for your mode. It installs the template into the current directory. To install elsewhere, add `-Destination` with an existing directory or a new one whose parent exists.
+Open Windows PowerShell 5.1 in your project directory, for example with `cd C:\Projects\my-app`, and run the [Windows command in the README](../README.md#installation) for your mode. It installs the template into the current directory. To install elsewhere, add `-Destination` with an existing directory or a new one whose parent exists.
 
 Run this way, [`scripts/install.ps1`](../scripts/install.ps1) downloads the GitHub source archive for the selected ref to a temporary folder, checks that its single root folder matches that ref, installs the archive's `template_cli/` (the default) or, with `-Template desktop`, `template_desktop/`, and deletes the temporary folder. It copies and preserves files as in the manual steps. It needs no Git or ZIP tool. The line runs as a script block, so the execution policy for script files does not apply. Review the script first, or use the manual steps to inspect the whole archive before running it.
 
@@ -20,11 +20,11 @@ To pin a reviewed version, set a full commit hash once. It selects both the scri
 $ref = '<full commit hash>'; & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/install.ps1"))) -Ref $ref
 ```
 
-### One command on Linux and macOS
+### One command in Git Bash
 
-Open a terminal in your project directory, for example with `cd ~/projects/my-app`, and run the [Bash command in the README](../README.md#installation) for your mode. It installs the template into the current directory. Use Desktop mode on Linux or macOS. To install elsewhere, pass `-s -- desktop <project-directory>` to Bash.
+Open Git Bash in your project directory, for example with `cd /c/Projects/my-app`, and run the [Bash command in the README](../README.md#installation) for your mode. It installs the template into the current directory. To install elsewhere, pass `-s -- desktop <project-directory>` to Bash.
 
-Run this way, [`scripts/install.sh`](../scripts/install.sh) works like the PowerShell script with the `.tar.gz` archive. It needs Bash, curl and tar, which macOS and most Linux distributions include. The script runs only after it has downloaded completely. To pin a reviewed version, pass a full lowercase commit hash after the project directory. On Windows with Git Bash, substitute `cli` for `desktop` to install CLI mode.
+Run this way, [`scripts/install.sh`](../scripts/install.sh) works like the PowerShell script with the `.tar.gz` archive. It needs Bash, curl and tar. The script runs only after it has downloaded completely. To pin a reviewed version, pass a full lowercase commit hash after the project directory. Substitute `cli` for `desktop` to install CLI mode.
 
 ```bash
 ref='<full commit hash>'; curl -fsSL "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/install.sh" | bash -s -- desktop . "$ref"
@@ -39,7 +39,7 @@ Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
 3. Run `./scripts/install.ps1 -Destination 'C:\Projects\my-app'` in PowerShell or `bash scripts/install.sh cli "$HOME/projects/my-app"` in Bash. Add `-Template desktop` or use `desktop` in place of `cli` for Desktop mode. Use your actual project path. The final directory can be created if its parent exists.
 4. For an existing project, review lines beginning `Kept existing` as described in [Troubleshooting](TROUBLESHOOTING.md#the-installer-kept-an-existing-path) before starting an agent.
 
-The installer copies the template's files and hidden directories. It skips local runtime state and does not initialize Git. Windows PowerShell, PowerShell 7, and Git Bash were exercised on Windows. Linux, macOS, and WSL2 Bash are target environments. For the scope of testing, see [Verification](VERIFICATION.md).
+The installer copies the template's files and hidden directories. It skips local runtime state and does not initialize Git. Linux, macOS and WSL are untested and planned for later testing. For the scope of testing, see [Verification](VERIFICATION.md).
 
 ## Start Bootstrap
 

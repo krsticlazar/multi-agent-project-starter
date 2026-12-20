@@ -6,6 +6,8 @@ This project follows Semantic Versioning.
 
 ## [Unreleased]
 
+- Both modes currently support native Windows with Windows PowerShell 5.1 or Git Bash. Linux and macOS testing is planned, starting with Fedora.
+
 ### Added
 
 - Reusable project template with a Bootstrap interview, shared project knowledge, task management, and scoped agent instructions for Codex and Claude Code.
