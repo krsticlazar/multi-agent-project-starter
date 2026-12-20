@@ -10,7 +10,11 @@
 
 Run every Git command against the application repository with `git -C PATH`, for example `git -C ./REPO-NAME status --short --branch`. Keep runtime, real environment files, credentials, private prompts, session IDs, handoffs and private logs out of the application repository. The outer folder has no Git history, so keep your own backup of it.
 
-On the first start in the outer folder, Codex asks to trust it and may call it a Git project. Trust the outer folder only, never the application repository. Until it is trusted, Codex ignores the project `.codex/config.toml` and project MCP servers. If Git reports dubious ownership of the application repository, pass `-c safe.directory=PATH` on that command and leave the global Git config unchanged.
+On the first start in the outer folder, Codex asks to trust it and may call it a Git project. Trust the outer folder only, never the application repository. Until it is trusted, Codex ignores the project `.codex/config.toml` and project MCP servers. Codex workspace trust is separate from Git repository ownership and trust.
+
+### Git ownership warnings
+
+If Git reports dubious ownership or another repository ownership warning, stop Git operations on that repository. Ask the owner to confirm the resolved repository path, who owns and controls it, and whether and with whom it is shared. Prefer correcting ownership or using a checkout owned by the intended user. Resume only after resolving the warning or obtaining explicit owner approval for an exception with a documented justification that the exact repository is trusted. For an approved exception, scope the [Git ownership exception](https://git-scm.com/docs/git-config#Documentation/git-config.txt-safedirectory) `-c "safe.directory=PATH"` to each authorized Git command using the exact confirmed repository path. Never add a wildcard, trust a parent directory broadly, or change global Git configuration to bypass an ownership warning.
 
 ## Publish an approved checkpoint
 
