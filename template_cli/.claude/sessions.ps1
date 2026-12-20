@@ -7,8 +7,48 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $registry = Join-Path $root '.runtime\sessions.json'
 $config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }
-$record = Get-Content -Raw -LiteralPath $registry | ConvertFrom-Json
+# Validate the complete input before allocating IDs or starting any role.
+$raw = Get-Content -Raw -LiteralPath $registry
+$record = $raw | ConvertFrom-Json
 $sessions = $record.sessions
+$roles = 'Director', 'Planner', 'Orchestrator', 'Reviewer'
+if ($raw -notmatch '^\s*\{' -or $sessions -isnot [array] -or $sessions.Count -ne 4) {
+    throw 'Expected a registry object with four sessions.'
+}
+$seen = @{}
+$slug = $null
+foreach ($s in $sessions) {
+    if ($s -isnot [pscustomobject]) { throw 'Expected a session object.' }
+    foreach ($key in 'role','name','model','effort','permissionMode') {
+        if ($s.$key -isnot [string]) { throw "Missing or invalid $key." }
+    }
+    if ($s.role -cnotin $roles -or $seen.ContainsKey($s.role)) { throw 'Unexpected or repeated role.' }
+    $seen[$s.role] = $true
+    $suffix = $s.role.ToLowerInvariant()
+    if ($s.name -cnotmatch "\A([a-z0-9]+(?:-[a-z0-9]+)*)-$suffix\z") { throw "Invalid $suffix name." }
+    if ($slug -and $slug -cne $Matches[1]) { throw 'Project names differ.' }
+    $slug = $Matches[1]
+    if ($s.model -cnotin 'sonnet','opus','haiku','fable' -or $s.effort -cnotin 'low','medium','high','xhigh','max') {
+        throw "Invalid $suffix model or effort."
+    }
+    $allowed = switch ($s.role) {
+        Planner { 'plan' }
+        Reviewer { 'plan','default','bypassPermissions' } # Legacy values are forced to plan.
+        default { 'default','bypassPermissions' }
+    }
+    if ($s.permissionMode -cnotin $allowed) { throw "Invalid $suffix permission mode." }
+    foreach ($key in 'isolatedBypass','unattendedMessaging') {
+        if ($s.PSObject.Properties[$key] -and $s.$key -isnot [bool]) { throw "Invalid $key." }
+    }
+    if ($s.PSObject.Properties['advisor'] -and ![object]::Equals($s.advisor, 'opus')) { throw 'Invalid advisor.' }
+    if ($Create -and !$s.PSObject.Properties['id']) { continue }
+    $guid = [guid]::Empty
+    if ($s.id -isnot [string] -or ![guid]::TryParseExact($s.id, 'D', [ref]$guid) -or
+        $guid -eq [guid]::Empty -or $s.id -ne $guid.ToString() -or $seen.ContainsKey($s.id)) {
+        throw "Missing, invalid or repeated $suffix ID."
+    }
+    $seen[$s.id] = $true
+}
 $wt = Get-Command wt.exe -ErrorAction SilentlyContinue
 # Started from Bootstrap, the sessions would inherit its session variables through wt.exe and record the wrong permission mode.
 'CLAUDECODE', 'CLAUDE_PID', 'CLAUDE_EFFORT', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_EXECPATH', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_SESSION_ATTENDED',
@@ -27,7 +67,6 @@ if ($Create) {
 $failed = 0
 $started = @()
 foreach ($s in $sessions) {
-    if (-not $s.id) { Write-Output "$($s.role): no session ID in the registry. Run Bootstrap."; $failed++; continue }
     if (Test-Open $s.id) {
         if ($Create -and -not (Test-Transcript $s.id)) { Write-Output "$($s.role) is open but has not started. Close its window and run again."; $failed++ }
         else { Write-Output "$($s.role) is already open." }
@@ -44,26 +83,26 @@ foreach ($s in $sessions) {
     # Only the last --settings counts, so each file covers both inbound messages and advisor policy.
     $settings = if ($s.advisor) { 'messaging.json' } else { 'no-advisor.json' }
     if ([object]::Equals($s.unattendedMessaging, $true)) { $settings = "unattended-$settings" }
-    $flags = "--model $($s.model) --effort $($s.effort) --permission-mode $mode --settings .claude/$settings"
-    if ($s.advisor) { $flags += " --advisor $($s.advisor)" }
-    $prompt = $null
+    $arguments = @('--model', $s.model, '--effort', $s.effort, '--permission-mode', $mode, '--settings', ".claude/$settings")
+    if ($s.advisor) { $arguments += @('--advisor', $s.advisor) }
     if ($Create) {
         if (Test-Transcript $s.id) { Write-Output "$($s.role) already exists."; continue }
-        $command = "claude --session-id $($s.id) -n $($s.name) $flags"
-        $prompt = "You are the $($s.role). Read docs/roles/$($s.role.ToLower()).md, then reply with one word: ready."
+        $arguments = @('--session-id', $s.id, '-n', $s.name) + $arguments
+        $arguments += "You are the $($s.role). Read docs/roles/$($s.role.ToLowerInvariant()).md, then reply with one word: ready."
         $started += $s
     } elseif (Test-Transcript $s.id) {
-        $command = "claude --resume $($s.id) $flags"
+        $arguments = @('--resume', $s.id) + $arguments
     } else {
         Write-Output "$($s.role): session $($s.id) was not found. Nothing was opened for it."; $failed++; continue
     }
-    # wt treats ';' as a command separator, so names, flags and prompts stay free of it.
+    # Start-Process joins its arguments. Transport one data token through either terminal.
+    $json = ConvertTo-Json -Compress -InputObject $arguments
+    $data = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json))
+    $options = "-NoProfile -NoExit -ExecutionPolicy Bypass -File .claude/role.ps1 $data"
     if ($wt) {
-        if ($prompt) { $command += " `"$prompt`"" }
-        Start-Process wt.exe -WorkingDirectory $root -ArgumentList "-w new --title $($s.role) --suppressApplicationTitle -d . $command"
+        Start-Process wt.exe -WorkingDirectory $root -ArgumentList "-w new --title $($s.role) --suppressApplicationTitle -d . powershell.exe $options"
     } else {
-        if ($prompt) { $command += " '$prompt'" }
-        Start-Process powershell -WorkingDirectory $root -ArgumentList "-NoExit -Command $command"
+        Start-Process powershell.exe -WorkingDirectory $root -ArgumentList $options
     }
     Write-Output "Opened $($s.role)."
 }
