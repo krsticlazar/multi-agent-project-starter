@@ -27,7 +27,7 @@ Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-sessions.p
 | Codex → Claude Code | `claude -p` created or continued a closed session by UUID. `claude --desktop --resume UUID` then added it to the Desktop project list from PowerShell, Git Bash and the Codex shell. |
 | Claude Code → Claude Code | Native `SendMessage` reached a local peer, which answered without a user prompt. |
 
-Each conversation has one writer. Codex refuses `codex resume` on a thread open in Desktop, but `codex queue` still delivers to it. Claude has no lock, and a second `claude -p --resume` on an open session wrote a separate branch of the same transcript, so close a Claude session before resuming it elsewhere. The [communication guide](../template_desktop/docs/COMMUNICATION.md) has the commands.
+In these Windows tests, Codex refused an interactive resume while Desktop held the thread. A second Claude writer produced divergent history. A successful queue submission alone cannot establish delivery or completion. Follow the [routing and closure checks](../template_desktop/docs/COMMUNICATION.md#provider-routing) before transferring a conversation.
 
 **Untested:** Claude Desktop cold start, automatic Codex sidebar placement, and whether Claude Desktop keeps a turn written from outside while the session is open there.
 
