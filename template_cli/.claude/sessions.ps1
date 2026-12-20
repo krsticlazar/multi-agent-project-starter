@@ -7,7 +7,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $registry = Join-Path $root '.runtime\sessions.json'
 $config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }
-$sessions = (Get-Content -Raw -LiteralPath $registry | ConvertFrom-Json).sessions
+$record = Get-Content -Raw -LiteralPath $registry | ConvertFrom-Json
+$sessions = $record.sessions
 $wt = Get-Command wt.exe -ErrorAction SilentlyContinue
 # Started from Bootstrap, the sessions would inherit its session variables through wt.exe and record the wrong permission mode.
 'CLAUDECODE', 'CLAUDE_PID', 'CLAUDE_EFFORT', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_EXECPATH', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_SESSION_ATTENDED',
@@ -20,7 +21,7 @@ function Test-Open($id) { [bool](Get-CimInstance Win32_Process -Filter "ProcessI
 
 if ($Create) {
     foreach ($s in $sessions) { if (-not $s.id) { $s | Add-Member -NotePropertyName id -NotePropertyValue ([guid]::NewGuid().ToString()) -Force } }
-    [IO.File]::WriteAllText($registry, (@{ sessions = $sessions } | ConvertTo-Json -Depth 3))
+    [IO.File]::WriteAllText($registry, ($record | ConvertTo-Json -Depth 100))
 }
 
 $failed = 0
@@ -32,9 +33,19 @@ foreach ($s in $sessions) {
         else { Write-Output "$($s.role) is already open." }
         continue
     }
-    # A role without an advisor gets none, even when the user's own advisorModel sets one. Only the last --settings counts.
-    $flags = "--model $($s.model) --effort $($s.effort) --permission-mode $($s.permissionMode)"
-    if ($s.advisor) { $flags += " --settings .claude/messaging.json --advisor $($s.advisor)" } else { $flags += " --settings .claude/no-advisor.json" }
+    # Only JSON true opts in. PowerShell would also treat a nonempty string like "false" as true.
+    $mode = 'plan'
+    if ($s.role -cin 'Director', 'Orchestrator') {
+        $mode = 'default'
+        if ([object]::Equals($s.permissionMode, 'bypassPermissions') -and [object]::Equals($s.isolatedBypass, $true)) {
+            $mode = 'bypassPermissions'
+        }
+    }
+    # Only the last --settings counts, so each file covers both inbound messages and advisor policy.
+    $settings = if ($s.advisor) { 'messaging.json' } else { 'no-advisor.json' }
+    if ([object]::Equals($s.unattendedMessaging, $true)) { $settings = "unattended-$settings" }
+    $flags = "--model $($s.model) --effort $($s.effort) --permission-mode $mode --settings .claude/$settings"
+    if ($s.advisor) { $flags += " --advisor $($s.advisor)" }
     $prompt = $null
     if ($Create) {
         if (Test-Transcript $s.id) { Write-Output "$($s.role) already exists."; continue }

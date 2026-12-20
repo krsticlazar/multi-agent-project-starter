@@ -82,7 +82,7 @@ Key points:
 * CLI mode: Windows, Claude Code and the Codex CLI, both signed in, and preferably Windows Terminal
 * Desktop mode: one signed-in AI coding client, OpenAI Codex or Claude Code
 * Git, for worktrees
-* Desktop mode with Codex and Claude Code together: install [session-peer](https://pypi.org/project/session-peer/) with `uv tool install session-peer` and set `"crossSessionInbound": "accept"` in `~/.claude/settings.json`
+* Desktop mode with Codex and Claude Code together: install [session-peer](https://pypi.org/project/session-peer/) with `uv tool install session-peer`. Keep user settings unchanged. Relay messages manually unless the owner explicitly authorizes delivery for a specific receiving session.
 
 The installers are tested on Windows. See [Getting started](guides/GETTING_STARTED.md) for platform details and [verification results](guides/VERIFICATION.md) for what is checked and what is still pending.
 
@@ -92,7 +92,7 @@ Open a terminal in your project directory, which can be empty or an existing pro
 
 #### CLI mode (recommended)
 
-Four Claude Code sessions run the project, each in its own terminal window: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. They message each other natively, so you never copy text between windows. Requires Windows, Claude Code and the Codex CLI, both signed in. Windows Terminal is preferred, and PowerShell windows are the fallback. Linux and macOS are not supported in this mode yet.
+Four Claude Code sessions run the project, each in its own terminal window: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. Relay handoffs between windows by default. You can opt into native messaging during setup. Requires Windows, Claude Code and the Codex CLI, both signed in. Windows Terminal is preferred, and PowerShell windows are the fallback. Linux and macOS are not supported in this mode yet.
 
 1. Run the command for your shell. It installs `template_cli/`.
 
@@ -112,12 +112,12 @@ Four Claude Code sessions run the project, each in its own terminal window: the 
 3. Start Claude Code from the destination.
 
    ```bash
-   claude --dangerously-skip-permissions --settings .claude/messaging.json --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
+   claude --permission-mode default --settings .claude/messaging.json --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
    ```
 
-   `--dangerously-skip-permissions` lets Bootstrap run its setup commands without a prompt for each one. Leave it out if you prefer to approve them yourself. `.claude/messaging.json` sets `crossSessionInbound` to `accept`, so Bootstrap takes messages from your other local Claude Code sessions without asking you.
+   Before launch, verify that `.claude/messaging.json` sets `crossSessionInbound` to `refuse`, especially after a collision. Bootstrap keeps ordinary [permission prompts](https://code.claude.com/docs/en/permission-modes) and declines [peer messages](https://code.claude.com/docs/en/cross-session-messaging). Review existing permission rules first.
 
-Bootstrap asks about Git, models, permissions and project requirements, records your choices in `PROJECT.md` and checks one Codex worker. It then opens four windows titled Director, Planner, Orchestrator and Reviewer, checks that each session answers a message, and writes `START_AGENTS.cmd`. Close Bootstrap and talk only to the Director. To reopen the same four sessions later, run `START_AGENTS.cmd`. The [workflow](template_cli/docs/WORKFLOW.md) and the [roles](template_cli/docs/roles/) have the details.
+Bootstrap asks about Git, models, permissions and project requirements, records your choices in `PROJECT.md` and checks one Codex worker. It then opens four windows titled Director, Planner, Orchestrator and Reviewer, asks you to confirm four visible ready replies, and writes `START_AGENTS.cmd`. Close Bootstrap and direct project decisions to the Director. To reopen the same four sessions later, run `START_AGENTS.cmd`. The [workflow](template_cli/docs/WORKFLOW.md) and the [roles](template_cli/docs/roles/) have the details.
 
 Tip: a long context makes every turn cost more. After a phase ends, run `/compact` in the Director, with optional focus instructions, for example: `/compact Keep the current phase, open tasks with IDs and status, pending owner decisions and my latest instructions.` No separate "get ready" prompt is needed: the records on disk (`PLAN.md`, `.runtime/workers.md`, `.runtime/sessions.json`) and the reread-your-role rule in `CLAUDE.md` restore the state. Auto-compact covers the sessions you do not type into.
 
