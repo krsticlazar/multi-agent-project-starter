@@ -7,12 +7,7 @@ Keep public repository content in English. Put installable project files under `
 - Keep project requirements, plans, and memory independent of provider session history.
 - Put provider-specific arguments only where the current supported formats need them. Link to the provider's documentation and state the version and environment used for any local verification.
 - Keep `scripts/payload.txt` in sync with the tracked files under both template folders (`git ls-files template_cli template_desktop`). Review every inventory change. Both installers copy only the explicitly listed, case-sensitive paths from the selected template.
-- Run the installer checks. They need Bash and Git, work offline in a temporary directory, and check direct, archive-based and one-line installation with Bash and each PowerShell on PATH. On Windows, run them from Git Bash.
-
-  ```sh
-  bash scripts/test-installers.sh
-  ```
-
+- Run the [offline Windows checks](guides/VERIFICATION.md#offline-windows-checks) from Git Bash with Git and Windows PowerShell 5.1 installed. The installer checks cover direct, archive-based and one-line installation. Windows CI runs the same checks. Live provider and download checks require an explicitly chosen disposable project and are optional for this suite.
 - Run `git diff --check`. Review new files for secrets, session IDs, runtime data, and unrelated changes. Keep `.runtime/` local. See [verification notes](guides/VERIFICATION.md) for the other checks.
 
 ## Versioned archives

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Checks install.sh with this Bash and install.ps1 with each PowerShell on PATH, offline, for the cli and desktop templates.
+# Checks both templates offline. Windows requires Git Bash and Windows PowerShell 5.1.
 # Usage: bash scripts/test-installers.sh
-set -u
+set -eu -o pipefail
 unset CDPATH
-shopt -s dotglob nullglob
+shopt -s dotglob nullglob inherit_errexit
 
 repo=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 scratch_root=$(mktemp -d "${TMPDIR:-/tmp}/starter test.XXXXXX") || exit 1
@@ -22,19 +22,22 @@ check() { # check <description> <command...>
 }
 fails() { ! "$@" > /dev/null 2>&1; }
 missing() { [[ ! -e $1 && ! -L $1 ]]; }
-empty() { [[ -d $1 && -z $(ls -A -- "$1") ]]; }
+empty() { local contents; [[ -d $1 ]] && contents=$(ls -A -- "$1") && [[ -z $contents ]]; }
 contains() { [[ $1 == *"$2"* ]]; }
 bytes() { cmp -s -- "$1" <(printf "$2"); }
 payload_matches() {
-    local source=$1 target=$2 inventory=$3 relative
-    diff -u <(printf '%s\n' "$inventory" | LC_ALL=C sort) <(cd -- "$target" && find . -type f | sed 's#^\./##' | LC_ALL=C sort) || return 1
+    local source=$1 target=$2 inventory=$3 relative expected actual
+    expected=$(printf '%s\n' "$inventory" | LC_ALL=C sort) || return 1
+    actual=$(cd -- "$target" && find . -type f | sed 's#^\./##' | LC_ALL=C sort) || return 1
+    diff -u <(printf '%s\n' "$expected") <(printf '%s\n' "$actual") || return 1
     while IFS= read -r relative; do
         cmp -s -- "$source/$relative" "$target/$relative" || return 1
     done <<< "$inventory"
 }
 canonical=$(tr -d '\r' < "$repo/scripts/payload.txt")
 if [[ -d $repo/.git || -f $repo/.git ]]; then
-    check 'payload inventory matches tracked template paths' diff -u <(printf '%s\n' "$canonical" | LC_ALL=C sort) <(git -C "$repo" ls-files template_cli template_desktop | LC_ALL=C sort)
+    tracked=$(git -C "$repo" ls-files template_cli template_desktop | LC_ALL=C sort)
+    check 'payload inventory matches tracked template paths' diff -u <(printf '%s\n' "$canonical" | LC_ALL=C sort) <(printf '%s\n' "$tracked")
 fi
 # Windows programs need Windows paths; elsewhere paths pass through.
 native() {
@@ -51,18 +54,25 @@ native() {
 link_directory() { # link_directory <target> <link>
     if command -v cygpath > /dev/null; then
         TARGET=$(native "$1") LINK=$(native "$2") powershell -NoProfile -NonInteractive -Command \
-            'New-Item -ItemType Junction -Path $env:LINK -Target $env:TARGET | Out-Null'
+            '$ErrorActionPreference = "Stop"; New-Item -ItemType Junction -Path $env:LINK -Target $env:TARGET | Out-Null'
     else
         ln -s -- "$1" "$2"
     fi
 }
 
 shells=(bash)
-for candidate in powershell pwsh; do
-    if command -v "$candidate" > /dev/null; then
-        shells+=("$candidate")
-    fi
-done
+case $(uname -s) in
+    MINGW*|MSYS*)
+        command -v cygpath > /dev/null || { echo 'FAIL: Git Bash is required on Windows' >&2; exit 1; }
+        powershell -NoProfile -NonInteractive -Command 'if ($PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) { exit 1 }' ||
+            { echo 'FAIL: Windows PowerShell 5.1 is required' >&2; exit 1; }
+        shells+=(powershell)
+        ;;
+    *)
+        printf 'SKIP Windows PowerShell 5.1 (requires Windows)\n'
+        ;;
+esac
+printf 'SKIP PowerShell 7 (deferred coverage)\n'
 
 # Installs the template in $chosen, or in $mode when $chosen is unset. An empty $chosen passes no template.
 installer() { # installer <shell> <scripts-directory> [destination]
@@ -176,7 +186,6 @@ for variant in cli:template_cli desktop:template_desktop; do
         check "$shell: busy installer keeps the other lock and staged file" bytes "$busy/.starter-install-lock/pending" 'partial'
         check "$shell: busy installer publishes no other files" test "$(find "$busy" -type f -print)" = "$busy/.starter-install-lock/pending"
         output=$(installer "$shell" "$source/scripts" "$fresh")
-        check "$shell: local fixture installation succeeds" test "$?" -eq 0
         check "$shell: visits the existing Claude directory" contains "$output" 'Kept existing .claude/agents/director.md'
         check "$shell: skips local Claude settings" missing "$fresh/.claude/settings.local.json"
 

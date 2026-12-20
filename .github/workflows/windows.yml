@@ -1,0 +1,23 @@
+name: Windows offline checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Installer checks
+        shell: bash
+        run: bash scripts/test-installers.sh
+      - name: Session launcher checks
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-sessions.ps1
+      - name: Worker workflow examples
+        shell: bash
+        run: bash scripts/test-workers.sh

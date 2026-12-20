@@ -4,6 +4,18 @@ Both modes currently support native Windows only. The current checks use Windows
 
 Historical checks ran on native Windows 11 with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.0, Claude Code 2.1.332–2.1.333 and Claude Desktop 6.28899.6.0, from 2026-11-30 to 2026-12-02.
 
+## Offline Windows checks
+
+Run these from Git Bash on native Windows:
+
+```bash
+bash scripts/test-installers.sh
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-sessions.ps1
+bash scripts/test-workers.sh
+```
+
+The installer suite requires Git Bash and Windows PowerShell 5.1 on Windows and explicitly reports PowerShell 7 as skipped. The Windows CI runs these three offline checks with synthetic inputs and providers. Worker checks execute the documented start, resume and review blocks with spaces in both paths, verify UTF-8 streams and durable exits, and simulate a failed resume after success. Live provider, terminal and download checks are opt-in and require an approved disposable project.
+
 ## Installation
 
 - **Previously checked:** the installed payload and ZIP installation with Windows PowerShell 5.1, PowerShell 7.6.9 and Git Bash 5.3.15. The installer checks also run the one-line installations against offline archives: `bash scripts/test-installers.sh`.
@@ -14,7 +26,7 @@ Historical checks ran on native Windows 11 with Codex CLI 0.172.0, Codex Desktop
 
 Testing will start with Fedora. Native Linux, macOS and WSL remain untested. Repeat PowerShell 7 coverage in this phase.
 
-1. Use the same clean revision in Git Bash on Windows and native Bash on Linux and macOS. Include Windows PowerShell 5.1 on Windows and PowerShell 7 where available.
+1. Use the same clean revision in Git Bash on Windows and native Bash on Linux and macOS. Include Windows PowerShell 5.1 on Windows. Extend the suite to cover PowerShell 7 where available in this phase.
 2. Run the [offline installer suite](../CONTRIBUTING.md#changes) on each host. Require zero failures for both templates, including matching and mismatched pinned archives. Record the commit, OS, shell versions, shells actually tested and check totals.
 3. Check local links and heading anchors across all Markdown files with case-sensitive paths. Record missing targets separately. Installing the CLI payload outside Windows does not test the Windows session launcher.
 
@@ -78,7 +90,7 @@ Docs versus tests: the Codex docs say resume reuses the sandbox, which it did no
 
 On 2026-12-20, a synthetic worker verified start, resume and review arguments in Git Bash and Windows PowerShell 5.1 with spaces in both the session root and work directory. Reports landed under the session root and a simulated resume exit of 17 reached both shells. Live recovery remains unverified.
 
-The observations above predate numbered attempt directories and durable exit records in the current [workflow](../template_cli/docs/WORKFLOW.md). In a disposable project, verify all of the following before relying on these changes:
+The offline worker checks exercise numbered attempt directories and durable exit records in the current [workflow](../template_cli/docs/WORKFLOW.md). The following live checks remain opt-in and should use an approved disposable project:
 
 - Start a worker and record its thread ID and background task handle before completion. Confirm the wrapper saves the actual exit code, including nonzero exits, in the attempt directory.
 - In both Git Bash and Windows PowerShell 5.1, run the start, resume and review examples with spaces in the absolute session root and application or worktree path. Confirm `-C` selects the intended directory, the brief or answer arrives intact, and all redirections and `-o` outputs land in the session root's task directory. Check stdin, JSONL and stderr byte preservation (including non-ASCII text), the merged review log and the exit code from each worker attempt.
