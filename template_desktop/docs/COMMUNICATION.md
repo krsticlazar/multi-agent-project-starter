@@ -2,6 +2,17 @@
 
 Use native subagents for work that fits inside one parent session. Give longer-lived roles fresh sessions with only their assigned brief and project references. A role, a provider session, a business task and a worktree each have their own identity.
 
+## Provider prerequisites
+
+Use native Windows and verify only the selected providers and routes before creating session records or launching roles. Each selected client must be installed, signed in and able to use its agreed model. Manual handoffs can use the signed-in Desktop clients directly.
+
+- For automated Codex handoffs, verify the Codex CLI exposes the required launch and queue commands and can reach the intended local daemon when resuming closed threads.
+- For native Claude peer discovery and messaging on Windows, require Claude Code 2.1.234 or later and verify availability of `ListAgents` and `SendMessage`.
+- For automated cross-provider delivery to Claude, verify the mixed setup's `session-peer` tool and discovery support. Single-provider projects do not need it.
+- For moving a Claude CLI conversation into Claude Desktop, require Claude Code 2.1.285 or later (2.1.334 or later on Windows ARM64) and an installed signed-in Claude Desktop client. Verify the CLI exposes `--desktop` and `--resume`. [Desktop handoff requirements](https://code.claude.com/docs/en/desktop#coming-from-the-cli)
+
+Keep a failed route pending or agree to a supported manual handoff with the owner. Preserve existing permissions and inbound settings.
+
 ## Open or resume a session
 
 **Keep one writer per conversation.** Check the [private notes](#private-session-notes-and-project-pause) before creating a role. For an existing role, follow [provider routing](#provider-routing) first. Before any resume or move to Desktop, verify the previous writer has closed. Observe the actual writer process exit or get explicit confirmation from the owner that the specific session is closed, including any background writer. An idle prompt, a finished turn or a missing inbox cannot establish closure. If uncertain, keep the handoff pending and preserve the existing route.
@@ -21,9 +32,9 @@ Run Claude from the session root in the [project layout](../AGENTS.md#project-la
 | Start a named session | `claude -p --name PROJECT-ROLE --model MODEL --effort EFFORT --output-format json -- 'Read .runtime/prompts/REQ-001-planner.md and perform the authorized assignment.'` |
 | Continue a verified closed session | `claude -p --resume UUID --model MODEL --effort EFFORT --output-format json -- 'Read .runtime/prompts/REQ-001-planner.md and perform the authorized assignment.'` |
 
-Check the immediate result in this turn. Require exit code zero and valid JSON with `is_error` set to `false`. Record the new `session_id` or, on resume, require it to match the recorded UUID. Verify the answer in `result` against the request. If any check fails, record the failure and keep the handoff pending. If Desktop was requested, continue to step 3 only after verifying the result and process exit. For a new role the owner also wants to find in the interactive CLI picker, use all three steps below instead of `-p`. Claude omits sessions created with `-p` from that picker. [Programmatic mode](https://code.claude.com/docs/en/headless) · [Session picker](https://code.claude.com/docs/en/sessions#where-the-session-picker-looks)
+Check the immediate result in this turn. Require exit code zero and valid JSON with `is_error` set to `false`. Record the new `session_id` or, on resume, require it to match the recorded UUID. Verify the answer in `result` against the request. If any check fails, record the failure and keep the handoff pending. If Desktop was requested, continue to step 3 only after verifying the result and process exit. For a new role the owner also wants to find in the interactive CLI picker, use steps 1 and 2 below instead of `-p`, then step 3 only if Desktop was requested. Claude omits sessions created with `-p` from that picker. [Programmatic mode](https://code.claude.com/docs/en/headless) · [Session picker](https://code.claude.com/docs/en/sessions#where-the-session-picker-looks)
 
-**For both the CLI picker and the Desktop project list**, have Codex perform these steps from the same absolute project directory. On Windows use the same ordinary drive path for launch and handoff, such as `D:\Projects\Example`.
+**For both the CLI picker and the Desktop project list**, have Codex perform these steps from the same absolute project directory. Step 3 requires the Desktop handoff prerequisites above. For CLI picker visibility alone, stop after step 2. On Windows use the same ordinary drive path for launch and handoff, such as `D:\Projects\Example`.
 
 1. Allocate a terminal for Claude. In Codex's shell tool set `tty: true`. Start a new role with `claude --name PROJECT-ROLE --model MODEL --effort EFFORT -- 'Read .runtime/prompts/REQ-001-planner.md and perform the authorized assignment.'`, or continue a verified closed session with `claude --resume UUID --model MODEL --effort EFFORT -- 'Read .runtime/prompts/REQ-001-planner.md and perform the authorized assignment.'`. Keep the terminal handle for this process.
 2. Wait for the reply and the return of Claude's input prompt. Check the result of the assignment. Send `/exit` followed by Enter to that terminal. Wait for the process to exit and take the UUID from its resume line. Record the new role's UUID in its private handoff or compare it with the UUID already recorded.
@@ -52,7 +63,7 @@ Use manual relay unless the owner authorized delivery to the specific receiving 
 
 Keep the main roles in the primary checkout's ignored `.runtime/STATE.md`: Director, Planner, Orchestrator, reviewer and Supervisor. One designated writer records each role's provider, session name, absolute session root, UUID and current assignment. The Orchestrator owns `.runtime/subagents.md`, with one line per subagent including its name, area, provider, session root and ID. This includes Claude sessions that act as its workers. Name each one after its area, such as `PROJECT-ui-design` or `PROJECT-domain-logic`. Check both notes for name conflicts before creation. Linked worktrees use these same notes. Keep project decisions and results in `MEMORY.md` and the task record. Keep transcripts and credentials out of those files.
 
-Before writing private notes in a Git project, verify that `.runtime/` is ignored ([FileMap rules](FILEMAP.md#rules-for-agents)). Add `.runtime/` to local Git exclusions if necessary.
+Before writing private notes in a Git project, follow the private-path checks in the [FileMap rules](FILEMAP.md#rules-for-agents). Add `.runtime/` to local Git exclusions if necessary. For a workspace without Git, confirm the private paths are outside any Git working tree before writing them.
 
 Use the provider's exit status, final turn event and actual answer to verify an outcome. Record a failure with the request it affected. Usage limits follow the [coordinated pause](WORKFLOW.md#coordinated-pause).
 

@@ -4,7 +4,9 @@
 
 Both modes currently support native Windows only. CLI mode requires both Claude Code and Codex CLI signed in. Desktop mode requires at least one signed-in client. For Codex CLI, use `codex --version` and `codex login status`. To sign in with a ChatGPT subscription, run `codex login`. For Claude Code, use `claude --version` and `claude auth status`. To sign in with a Claude subscription, use `claude auth login` or `/login` inside Claude Code. Account availability and organization policy determine which models and features are offered. [Codex authentication](https://learn.chatgpt.com/docs/auth) · [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) · [Claude Code terms](https://code.claude.com/docs/en/legal-and-compliance)
 
-Keep the project and its sessions in the same Windows environment. Git is optional for setup and required for worktrees.
+Keep the project and its sessions in the same Windows environment. Git is optional for a local workspace without a repository. Repository layout, repository inspection, cloning and publishing require Git. Worktrees require an application repository with a valid base commit. Without Git, initialize an ordinary application subfolder and use direct tasks and sequential handoffs.
+
+CLI mode also requires Claude Code 2.1.234 or later for Windows peer discovery and messaging. In Desktop mode, check only the selected providers and handoff routes. Moving a Claude CLI session to Desktop requires Claude Code 2.1.285 or later (2.1.334 or later on Windows ARM64) and Claude Desktop. See [session communication](../template_desktop/docs/COMMUNICATION.md) for transport requirements. Complete required tool and sign-in checks before Bootstrap changes project files.
 
 ## Download and install
 
@@ -66,7 +68,7 @@ For Desktop mode, open the destination in a new session. Select a model and effo
 Read ASK_ME.md and follow its instructions to initialize and configure this project.
 ```
 
-Install the starter into the folder you will start sessions from. For the workspace layout this is the outer folder, and Bootstrap clones or creates the application repository inside it. See [two layouts](../README.md#two-layouts).
+Install the starter into the folder you will start sessions from. For the workspace layout this is the outer folder, and Bootstrap clones or creates the application repository inside it, or uses an ordinary application subfolder for local work without Git. See [two layouts](../README.md#two-layouts).
 
 Answer the short configuration interview. Bootstrap records the project description and constraints, signs off its own setup, and gives Director a narrow handoff. Review any provider configuration changes before trusting project-local settings. Follow the reported Director link or ID if the current client exposes it. Otherwise start a new session from the same project root and paste the handoff prompt Bootstrap provides.
 

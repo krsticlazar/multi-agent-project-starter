@@ -81,8 +81,10 @@ Key points:
 
 * CLI mode: Windows, Claude Code and the Codex CLI, both signed in, and preferably Windows Terminal
 * Desktop mode: one signed-in AI coding client, OpenAI Codex or Claude Code
-* Git, for worktrees
-* Desktop mode with Codex and Claude Code together: install [session-peer](https://pypi.org/project/session-peer/) with `uv tool install session-peer`. Keep user settings unchanged. Relay messages manually unless the owner explicitly authorizes delivery for a specific receiving session.
+* Git is optional for a local workspace without a repository. Repository layout and Git operations require Git. Worktrees also require a valid base commit.
+* CLI mode requires Claude Code 2.1.234 or later on Windows for native peer discovery and messaging.
+* Desktop mode: each selected provider must support the agreed handoff route. For automatic mixed-provider handoffs to Claude, install [session-peer](https://pypi.org/project/session-peer/) with `uv tool install session-peer`. Keep user settings unchanged. Relay messages manually unless the owner explicitly authorizes delivery for a specific receiving session.
+* Moving a Claude CLI session to Desktop requires Claude Code 2.1.285 or later (2.1.334 or later on Windows ARM64) and Claude Desktop. See the [handoff procedure](template_desktop/docs/COMMUNICATION.md#launch-claude-code-from-codex).
 
 **Both starter modes currently support native Windows only.** Use Windows PowerShell 5.1 or Git Bash. Linux, macOS and WSL are untested. Testing is planned, starting with Fedora. See [Getting started](guides/GETTING_STARTED.md) for platform details and [verification results](guides/VERIFICATION.md) for what is checked and what is still pending.
 
@@ -149,6 +151,8 @@ my-app/
 ```
 
 **Workspace layout.** The starter lives in an outer folder that is not a Git repository, and the application repository sits inside it. AI records never enter the application's Git history. Every session starts from the outer folder. Choose it for solo work with private AI records.
+
+For local work without Git, use the workspace layout with an ordinary application subfolder. Direct tasks and sequential collaboration work in this layout. Skip Git publishing, branches and worktrees until Git and an application repository are available.
 
 ```text
 my-app-workspace/
