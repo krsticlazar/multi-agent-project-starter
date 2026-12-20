@@ -51,7 +51,7 @@ A disposable Windows project ran from installation to final report with live Cod
 
 ## CLI mode
 
-Checked on 2026-12-12 on native Windows 11 with Codex CLI 0.175.0, Claude Code 2.1.346 and Git Bash, in throwaway folders under `%TEMP%`. The [workflow](../template_cli/docs/WORKFLOW.md) uses the commands that passed.
+Checked on 2026-12-12 on native Windows 11 with Codex CLI 0.175.0, Claude Code 2.1.346 and Git Bash, in throwaway folders under `%TEMP%`. The [workflow](../template_cli/docs/WORKFLOW.md) builds on these commands. The current quoting and attempt recording changes need the checks below.
 
 - **Installers.** `bash scripts/test-installers.sh` ran with 0 failures for both installers in Bash and Windows PowerShell 5.1. Both README CLI one-liners ran live from GitHub `main` (before the installers were merged into `install.ps1` and `install.sh`) and installed the template files. The Bash result matched `template_cli/` byte for byte.
 - **Basic run.** `codex exec -m gpt-6-luna -c model_reasoning_effort=low -s workspace-write -C DIR --json -o report.md PROMPT > events.jsonl 2> stderr.log` fixed a file in 21 s with exit 0. `events.jsonl` starts with `thread.started` and its `thread_id`, and `turn.completed` carries token usage. `report.md` holds only the final message. A brief piped through stdin (`- < brief.md`) worked the same way.
@@ -74,11 +74,14 @@ Docs versus tests: the Codex docs say resume reuses the sandbox, which it did no
 
 **Untested:** a real usage limit message, Linux and macOS, and closing the Orchestrator's terminal while workers run.
 
-### Worker attempt recovery (pending)
+### Worker attempt recovery
+
+On 2026-12-20, a synthetic worker verified start, resume and review arguments in Git Bash and Windows PowerShell 5.1 with spaces in both the session root and work directory. Reports landed under the session root and a simulated resume exit of 17 reached both shells. Live recovery remains unverified.
 
 The observations above predate numbered attempt directories and durable exit records in the current [workflow](../template_cli/docs/WORKFLOW.md). In a disposable project, verify all of the following before relying on these changes:
 
 - Start a worker and record its thread ID and background task handle before completion. Confirm the wrapper saves the actual exit code, including nonzero exits, in the attempt directory.
+- In both Git Bash and Windows PowerShell 5.1, run the start, resume and review examples with spaces in the absolute session root and application or worktree path. Confirm `-C` selects the intended directory, the brief or answer arrives intact, and all redirections and `-o` outputs land in the session root's task directory. Check stdin, JSONL and stderr byte preservation (including non-ASCII text), the merged review log and the exit code from each worker attempt.
 - Resume a worker after a successful, failed or interrupted attempt. Confirm every attempt has its own report, events and stderr files and preserves previous evidence. Try a failed resume after a successful run and confirm the earlier report cannot close the task.
 - Stop a worker before its final event, or lose its completion notification by closing the Orchestrator session. On recovery, reconcile the recorded status, exit evidence and process state. Prevent a second writer until the previous attempt is confirmed ended. Missing exit evidence or a missing current final event must leave the task open.
 - Have a worker claim `COMPLETED` with an incorrect diff, including an unexpected new untracked file, or with a failing acceptance check. Confirm the Orchestrator inspects the actual changes and reruns acceptance before closing the task, recording the outcome in the current attempt's status.

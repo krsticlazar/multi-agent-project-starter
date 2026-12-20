@@ -2,7 +2,7 @@
 
 The Orchestrator runs the approved plan. Codex workers are `codex exec` processes that it starts, checks and resumes. The other roles are in [docs/roles/](roles/).
 
-Run the commands below as written in Bash. In PowerShell, wrap each one as `cmd /c "COMMAND"`: Windows PowerShell 5.1 has no `<` redirection and can re-encode redirected files.
+Run the shell-specific examples below from the session root. Replace the uppercase value placeholders with the recorded values, using absolute paths for `WORKDIR` and `REPO`. Replace only the quoted path values, leaving `$env:WORKDIR` and `%WORKDIR%` intact. Keep paths quoted even without spaces. In Git Bash use literal single quotes for paths containing `$` or backticks. In PowerShell double any apostrophe inside a single-quoted path. In Windows PowerShell 5.1, assign the working directory to `$env:WORKDIR` and leave the variable references inside the single-quoted `cmd.exe` command intact. This leaves redirection to cmd, preserving the input and output byte streams.
 
 ## Models
 
@@ -36,12 +36,29 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
 2. Choose the working directory: the application repository, or a worktree for parallel code changes. Record its starting Git status and diff, including any existing untracked files, so you can distinguish the task's changes from existing work.
 3. Use a single dispatching Orchestrator. Check for active attempts on this task or thread and reconcile them before allocating work. Create an unused attempt directory `.runtime/tasks/TASK-001/attempt-001/` (increase the number on every retry or resume). Write `status.md` there with the task ID, attempt number, working directory, thread ID if known, start time and status `RUNNING`. Never reuse an attempt directory. Start the worker from the session root as a background command (`run_in_background: true`), because the shell tool stops foreground commands after 2 minutes. The brief goes in through stdin:
 
-   ```text
-   codex exec --skip-git-repo-check WORKER_FLAGS -m MODEL -c model_reasoning_effort=EFFORT -C WORKDIR --json -o .runtime/tasks/TASK-001/attempt-001/report.md - < .runtime/tasks/TASK-001/brief.md > .runtime/tasks/TASK-001/attempt-001/events.jsonl 2> .runtime/tasks/TASK-001/attempt-001/stderr.log
-   worker_exit=$?; printf '%s\n' "$worker_exit" > .runtime/tasks/TASK-001/attempt-001/exit.txt; exit "$worker_exit"
+   Git Bash:
+
+   ```bash
+   set +e
+   task_dir="$(pwd -P)/.runtime/tasks/TASK-001"
+   attempt_dir="$task_dir/attempt-001"
+   codex exec --skip-git-repo-check WORKER_FLAGS -m MODEL -c model_reasoning_effort=EFFORT -C "WORKDIR" --json -o "$attempt_dir/report.md" - < "$task_dir/brief.md" > "$attempt_dir/events.jsonl" 2> "$attempt_dir/stderr.log"
+   worker_exit=$?; printf '%s\n' "$worker_exit" > "$attempt_dir/exit.txt"; exit "$worker_exit"
    ```
 
-   Run both lines in the same background shell with Bash `errexit` disabled so failures reach the exit recorder. In PowerShell, run the first line through `cmd /c` as above, then use `$workerExit = $LASTEXITCODE; Set-Content -Encoding ascii .runtime/tasks/TASK-001/attempt-001/exit.txt $workerExit; exit $workerExit` in that background command. The wrapper preserves the process exit code even if the completion notification is lost.
+   Windows PowerShell 5.1:
+
+   ```powershell
+   $env:WORKDIR = 'WORKDIR'
+   $env:TASK_DIR = Join-Path (Get-Location).Path '.runtime/tasks/TASK-001'
+   $env:ATTEMPT_DIR = Join-Path $env:TASK_DIR 'attempt-001'
+   cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check WORKER_FLAGS -m MODEL -c model_reasoning_effort=EFFORT -C "%WORKDIR%" --json -o "%ATTEMPT_DIR%\report.md" - < "%TASK_DIR%\brief.md" > "%ATTEMPT_DIR%\events.jsonl" 2> "%ATTEMPT_DIR%\stderr.log"'
+   $workerExit = $LASTEXITCODE
+   Set-Content -LiteralPath (Join-Path $env:ATTEMPT_DIR 'exit.txt') -Encoding ascii -Value $workerExit
+   exit $workerExit
+   ```
+
+   Run the entire block in the same background shell. The absolute task and attempt paths anchor the output at the session root even when `-C` points elsewhere. The wrapper preserves the process exit code even if the completion notification is lost.
 
    Record the background task handle in `status.md` immediately. Add one line for the worker to `.runtime/workers.md`: task ID, area, model, effort and working directory. As soon as the first complete `thread.started` event appears in `events.jsonl`, verify its thread ID against the expected ID on resume and record it in both places. A missing or mismatched ID blocks acceptance. Preserve the original binding on a mismatch. Send later work on the same area to the same worker through resume. Allow only one active attempt per task and per thread, including attempts started by another session.
 
@@ -50,20 +67,35 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    - Use `status.md`, the background task state and `exit.txt` to reconcile the attempt. Confirm the process has ended before reading its final files or retrying. If the notification is missing, use the recorded task handle and exit file to recover the result. If the process might still be running, wait or stop it and confirm it has ended. If you cannot determine whether the thread has an active writer, leave the task open.
    - Read only this attempt's `events.jsonl` first and last lines (`head -1`/`tail -1` in Bash, `Get-Content -TotalCount 1`/`Get-Content -Tail 1` in PowerShell). Recover the first event's thread ID if needed and apply the same identity check as at launch. A nonzero exit code or a last `turn.failed` event means failure. Open `stderr.log` for the failure details. Missing exit evidence, contradictory exit evidence, or a last event other than `turn.completed` leaves the attempt interrupted or unresolved. Never count it as a completed run.
    - Require `exit.txt` containing 0, a final `turn.completed` for the current attempt and its own `report.md`. Read the worker's reported status. Record the terminal status and exit evidence in `status.md`, including any failure or interruption.
-   - Treat `COMPLETED` as a claim. Check `git -C WORKDIR status --short`, the actual diff (staged and unstaged) and the contents of new task files (flag unexpected paths without opening private files) against the brief, starting state and report. Require matching changes within scope and independently rerun the acceptance check before closing the task. Record the observed changes and check result in `status.md`. Leave the task open if the evidence does not match or a check fails.
+   - Treat `COMPLETED` as a claim. Check `git -C "WORKDIR" status --short`, the actual diff (staged and unstaged) and the contents of new task files (flag unexpected paths without opening private files) against the brief, starting state and report. Require matching changes within scope and independently rerun the acceptance check before closing the task. Record the observed changes and check result in `status.md`. Leave the task open if the evidence does not match or a check fails.
    - Copy the reconciled attempt's `report.md`, `events.jsonl` and `stderr.log` to the task directory for existing readers; remove any earlier snapshot if its corresponding current file is missing. Only the numbered attempt directory and its recorded evidence establish completion.
 5. To answer a question, correct the work or finish an interrupted run, create the next unused attempt directory and write the message to `.runtime/tasks/TASK-001/answer.md`. Save a copy of the answer in the new attempt directory. Reconcile the previous attempt and confirm no active writer before resuming the same thread in the background, using the same status and exit recording as step 3:
 
-   ```text
-   codex exec --skip-git-repo-check WORKER_FLAGS -C WORKDIR resume -m MODEL -c model_reasoning_effort=EFFORT THREAD_ID --json -o .runtime/tasks/TASK-001/attempt-002/report.md - < .runtime/tasks/TASK-001/attempt-002/answer.md > .runtime/tasks/TASK-001/attempt-002/events.jsonl 2> .runtime/tasks/TASK-001/attempt-002/stderr.log
-   worker_exit=$?; printf '%s\n' "$worker_exit" > .runtime/tasks/TASK-001/attempt-002/exit.txt; exit "$worker_exit"
+   Git Bash:
+
+   ```bash
+   set +e
+   attempt_dir="$(pwd -P)/.runtime/tasks/TASK-001/attempt-002"
+   codex exec --skip-git-repo-check WORKER_FLAGS -C "WORKDIR" resume -m MODEL -c model_reasoning_effort=EFFORT THREAD_ID --json -o "$attempt_dir/report.md" - < "$attempt_dir/answer.md" > "$attempt_dir/events.jsonl" 2> "$attempt_dir/stderr.log"
+   worker_exit=$?; printf '%s\n' "$worker_exit" > "$attempt_dir/exit.txt"; exit "$worker_exit"
+   ```
+
+   Windows PowerShell 5.1:
+
+   ```powershell
+   $env:WORKDIR = 'WORKDIR'
+   $env:ATTEMPT_DIR = Join-Path (Get-Location).Path '.runtime/tasks/TASK-001/attempt-002'
+   cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check WORKER_FLAGS -C "%WORKDIR%" resume -m MODEL -c model_reasoning_effort=EFFORT THREAD_ID --json -o "%ATTEMPT_DIR%\report.md" - < "%ATTEMPT_DIR%\answer.md" > "%ATTEMPT_DIR%\events.jsonl" 2> "%ATTEMPT_DIR%\stderr.log"'
+   $workerExit = $LASTEXITCODE
+   Set-Content -LiteralPath (Join-Path $env:ATTEMPT_DIR 'exit.txt') -Encoding ascii -Value $workerExit
+   exit $workerExit
    ```
 
    Fill `THREAD_ID`, `MODEL`, `EFFORT` and `WORKDIR` from the worker's line in `.runtime/workers.md`. Pass these values and `WORKER_FLAGS` again to avoid falling back to the user's Codex defaults. Start a new thread only when the old context would mislead.
 
 ## Worker limits
 
-- Run at most 3 workers at once unless `PROJECT.md` sets another limit. Parallel code changes need one worktree each: `git worktree add .worktrees/TASK-001 -b task-001`, or `git -C REPO worktree add ../.worktrees/TASK-001 -b task-001` in the workspace layout. Research and read-only work can share a checkout.
+- Run at most 3 workers at once unless `PROJECT.md` sets another limit. Parallel code changes need one worktree each: `git worktree add ".worktrees/TASK-001" -b task-001`, or `git -C "REPO" worktree add "../.worktrees/TASK-001" -b task-001` in the workspace layout. Research and read-only work can share a checkout.
 - Stop a stuck worker with `TaskStop` on its background task. Confirm it has ended, record the interruption and reconcile its files before resuming it with an instruction to finish. Its finished steps stay in the thread.
 
 ## Review and integrate
@@ -72,8 +104,20 @@ Send the Reviewer one message with the phase, the commit range or worktree, and 
 
 Within a phase, a larger Luna diff can get a quick Sol review, run in the background like a worker. Then read `review.md`:
 
-```text
-codex exec --skip-git-repo-check -s read-only -C WORKDIR review --uncommitted -m MODEL -c model_reasoning_effort=EFFORT -o .runtime/tasks/TASK-001/review.md > .runtime/tasks/TASK-001/review.log 2>&1
+Git Bash:
+
+```bash
+task_dir="$(pwd -P)/.runtime/tasks/TASK-001"
+codex exec --skip-git-repo-check -s read-only -C "WORKDIR" review --uncommitted -m MODEL -c model_reasoning_effort=EFFORT -o "$task_dir/review.md" > "$task_dir/review.log" 2>&1
+```
+
+Windows PowerShell 5.1:
+
+```powershell
+$env:WORKDIR = 'WORKDIR'
+$env:TASK_DIR = Join-Path (Get-Location).Path '.runtime/tasks/TASK-001'
+cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check -s read-only -C "%WORKDIR%" review --uncommitted -m MODEL -c model_reasoning_effort=EFFORT -o "%TASK_DIR%\review.md" > "%TASK_DIR%\review.log" 2>&1'
+exit $LASTEXITCODE
 ```
 
 Integrate one task at a time: commit as the Git control mode in `AGENTS.md` allows, merge a worktree branch into the main branch, rerun the checks, then remove the worktree and its branch. Update the task status in `PLAN.md`.
