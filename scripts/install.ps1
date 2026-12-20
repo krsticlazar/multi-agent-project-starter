@@ -1,6 +1,6 @@
 # Installs template_cli/ (default) or template_desktop/ into a project directory.
 # Local: ./scripts/install.ps1 -Destination <path> [-Template cli|desktop]
-# Web, from the project directory: & ([scriptblock]::Create((irm <raw url of this file>))) [-Template cli|desktop] [-Destination <path>] [-Ref <full commit hash>]
+# Web: download this script successfully before invoking it as a script block with -Ref <full commit hash>. See guides/GETTING_STARTED.md.
 param(
     [Parameter(Position = 0)]
     [ValidateNotNullOrEmpty()]
@@ -70,7 +70,7 @@ try {
         $archive = Join-Path $scratch 'starter.zip'
         Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/krsticlazar/$repository/archive/$Ref.zip" -OutFile $archive
         Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $scratch 'source')
-        # GitHub names the single archive root after the requested ref.
+        # Check the expected archive directory layout.
         $roots = @(Get-ChildItem -LiteralPath (Join-Path $scratch 'source') -Force)
         $extracted = Join-Path $scratch "source/$repository-$Ref/$templateFolder"
         if ($roots.Count -ne 1 -or $roots[0].Name -ne "$repository-$Ref" -or !(Test-Path -LiteralPath $extracted -PathType Container)) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs template_cli/ (default) or template_desktop/ into a project directory.
 # Local: bash scripts/install.sh {cli|desktop} <project-directory>
-# Web, from the project directory: curl -fsSL <raw url of this file> | bash [-s -- [cli|desktop] [<project-directory> [main|full commit hash]]]
+# Web: download this script successfully before invoking bash -s -- [cli|desktop] [<project-directory> [full commit hash]] with the downloaded script on stdin. See guides/GETTING_STARTED.md.
 set -eu
 shopt -s dotglob nullglob
 
@@ -35,7 +35,6 @@ install_tree() {
     done
 }
 
-# The whole script is one function call, so a truncated download runs nothing.
 install_starter() {
     local script=${BASH_SOURCE[1]-} repository=multi-agent-project-starter ref pattern='^(main|[0-9a-f]{40})$'
     local source_path source_root target_root target_parent roots template=cli template_folder
@@ -72,7 +71,7 @@ install_starter() {
         curl -fsSL -o "$scratch/starter.tar.gz" "https://github.com/krsticlazar/$repository/archive/$ref.tar.gz"
         # Relative names keep GNU tar from reading a drive letter as a remote host on Windows.
         (cd -- "$scratch" && mkdir source && tar -xzf starter.tar.gz -C source)
-        # GitHub names the single archive root after the requested ref.
+        # Check the expected archive directory layout.
         roots=("$scratch"/source/*)
         source_path=$scratch/source/$repository-$ref/$template_folder
         if [[ ${#roots[@]} != 1 || ${roots[0]##*/} != "$repository-$ref" || ! -d $source_path ]]; then

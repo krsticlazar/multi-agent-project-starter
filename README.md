@@ -88,25 +88,13 @@ Key points:
 
 ### Installation
 
-Open a terminal in your project directory, which can be empty or an existing project. The installer copies the template into the current directory.
+Download and review a source archive pinned to a specific full commit hash. Follow the [manual installation steps](guides/GETTING_STARTED.md#manual-installation) to install into an empty or existing project. Optional commit-pinned web installers for [PowerShell](guides/GETTING_STARTED.md#one-command-on-windows) and [Git Bash](guides/GETTING_STARTED.md#one-command-in-git-bash) are also available.
 
 #### CLI mode (recommended)
 
 Four Claude Code sessions run the project, each in its own terminal window: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. Relay handoffs between windows by default. You can opt into native messaging during setup. Requires Windows, Claude Code and the Codex CLI, both signed in. Windows Terminal is preferred, and PowerShell windows are the fallback.
 
-1. Run the command for your shell. It installs `template_cli/`.
-
-   **Windows with PowerShell.** It needs no Git, ZIP tool or execution policy change. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-windows)
-
-   ```powershell
-   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.ps1)))
-   ```
-
-   **Git Bash on Windows.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-in-git-bash)
-
-   ```bash
-   curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.sh | bash
-   ```
+1. Follow the installation steps for CLI mode. The installer copies `template_cli/`.
 
 2. Review any `Kept existing` lines in the output.
 3. Start Claude Code from the destination.
@@ -123,19 +111,7 @@ Tip: a long context makes every turn cost more. After a phase ends, run `/compac
 
 #### Desktop mode
 
-1. Run the command for your shell. It installs `template_desktop/`.
-
-   **Windows with PowerShell.** It needs no Git, ZIP tool or execution policy change. [Pinning and details](guides/GETTING_STARTED.md#one-command-on-windows)
-
-   ```powershell
-   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.ps1))) -Template desktop
-   ```
-
-   **Git Bash on Windows.** It needs curl and tar. [Pinning and details](guides/GETTING_STARTED.md#one-command-in-git-bash)
-
-   ```bash
-   curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.sh | bash -s -- desktop
-   ```
+1. Follow the installation steps for Desktop mode. The installer copies `template_desktop/`.
 
 2. Review any `Kept existing` lines in the output.
 3. Open a new Codex or Claude Code session from the destination. Select a model appropriate for setup, such as GPT-6.2 Sol with medium reasoning or Sonnet with medium effort, if available to your account. Send this prompt.

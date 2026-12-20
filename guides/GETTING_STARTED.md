@@ -8,38 +8,53 @@ Keep the project and its sessions in the same Windows environment. Git is option
 
 ## Download and install
 
-### One command on Windows
-
-Open Windows PowerShell 5.1 in your project directory, for example with `cd C:\Projects\my-app`, and run the [Windows command in the README](../README.md#installation) for your mode. It installs the template into the current directory. To install elsewhere, add `-Destination` with an existing directory or a new one whose parent exists.
-
-Run this way, [`scripts/install.ps1`](../scripts/install.ps1) downloads the GitHub source archive for the selected ref to a temporary folder, checks that its single root folder matches that ref, installs the archive's `template_cli/` (the default) or, with `-Template desktop`, `template_desktop/`, and deletes the temporary folder. It copies and preserves files as in the manual steps. It needs no Git or ZIP tool. The line runs as a script block, so the execution policy for script files does not apply. Review the script first, or use the manual steps to inspect the whole archive before running it.
-
-To pin a reviewed version, set a full commit hash once. It selects both the script and the archive. Add `-Template desktop` for Desktop mode.
-
-```powershell
-$ref = '<full commit hash>'; & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/install.ps1"))) -Ref $ref
-```
-
-### One command in Git Bash
-
-Open Git Bash in your project directory, for example with `cd /c/Projects/my-app`, and run the [Bash command in the README](../README.md#installation) for your mode. It installs the template into the current directory. To install elsewhere, pass `-s -- desktop <project-directory>` to Bash.
-
-Run this way, [`scripts/install.sh`](../scripts/install.sh) works like the PowerShell script with the `.tar.gz` archive. It needs Bash, curl and tar. The script runs only after it has downloaded completely. To pin a reviewed version, pass a full lowercase commit hash after the project directory. Substitute `cli` for `desktop` to install CLI mode.
-
-```bash
-ref='<full commit hash>'; curl -fsSL "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/install.sh" | bash -s -- desktop . "$ref"
-```
-
-Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
-
 ### Manual installation
 
-1. On GitHub, select a published `vX.Y.Z` tag or a specific implementation commit, then choose **Code → Download ZIP**. Branch snapshots can change, so prefer a tag or commit when sharing an installation. Review the extracted installer before running it. [GitHub download instructions](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
+1. On GitHub, open the commit you want to install and copy its full 40-character lowercase commit hash. Download and extract the archive at `https://github.com/krsticlazar/multi-agent-project-starter/archive/<full-commit-hash>.zip`, replacing the placeholder with that hash. Review the installer and template files before running the installer. [GitHub download instructions](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
 2. Open a shell in the extracted directory that contains `scripts/`, `template_cli/` and `template_desktop/`. Local scripts require an explicit destination and stay offline. If the selected template is missing, extract the complete reviewed archive again.
 3. Run `./scripts/install.ps1 -Destination 'C:\Projects\my-app'` in PowerShell or `bash scripts/install.sh cli "$HOME/projects/my-app"` in Bash. Add `-Template desktop` or use `desktop` in place of `cli` for Desktop mode. Use your actual project path. The final directory can be created if its parent exists.
 4. For an existing project, review lines beginning `Kept existing` as described in [Troubleshooting](TROUBLESHOOTING.md#the-installer-kept-an-existing-path) before starting an agent.
 
 The installer copies the template's files and hidden directories. It skips local runtime state and does not initialize Git. Linux, macOS and WSL are untested and planned for later testing. For the scope of testing, see [Verification](VERIFICATION.md).
+
+The optional web installation recipes below use the same reviewed commit hash for the installer and the template archive. The archive root check validates the expected directory layout only. Review the contents at the chosen commit before executing the installer.
+
+### One command on Windows
+
+Open Windows PowerShell 5.1 in your project directory, for example with `cd C:\Projects\my-app`. Replace the placeholder with the full lowercase commit hash and set the mode to `cli` or `desktop`. To install elsewhere, pass `-Destination` to the script block with an existing directory or a new one whose parent exists.
+
+```powershell
+& {
+    $ref = '<full lowercase commit hash>'
+    $mode = 'cli'
+    if ($ref -cnotmatch '\A[0-9a-f]{40}\z') { throw 'Use a full lowercase commit hash.' }
+    $installer = Invoke-WebRequest -UseBasicParsing -ErrorAction Stop -Uri "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/install.ps1"
+    & ([scriptblock]::Create($installer.Content)) -Template $mode -Ref $ref
+}
+```
+
+After the script download succeeds, [`scripts/install.ps1`](../scripts/install.ps1) downloads and extracts the pinned archive in a temporary directory, copies the selected template as in the manual steps, and removes the temporary directory. It needs no Git or ZIP tool. It runs as a script block, so the execution policy for script files does not apply.
+
+### One command in Git Bash
+
+Open Git Bash in your project directory, for example with `cd /c/Projects/my-app`. Replace the placeholder with the full lowercase commit hash and set the mode to `cli` or `desktop`. To install elsewhere, replace `.` with a quoted project directory.
+
+```bash
+(
+    set -e
+    ref='<full lowercase commit hash>'
+    mode=cli
+    [[ $ref =~ ^[0-9a-f]{40}$ ]] || { echo 'Use a full lowercase commit hash.' >&2; exit 2; }
+    installer=$(mktemp)
+    trap 'rm -f -- "$installer"' EXIT
+    curl -fsSL -o "$installer" "https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/$ref/scripts/install.sh" || exit $?
+    bash -s -- "$mode" . "$ref" < "$installer"
+)
+```
+
+The wrapper waits for a successful script download before invoking Bash. [`scripts/install.sh`](../scripts/install.sh) then works like the PowerShell script with the `.tar.gz` archive. It needs Bash, curl and tar.
+
+Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
 
 ## Start Bootstrap
 
