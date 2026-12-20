@@ -14,6 +14,10 @@ Checked on native Windows 11 with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.
 2. Run the [offline installer suite](../CONTRIBUTING.md#changes) on each host. Require zero failures for both templates, including matching and mismatched pinned archives. Record the commit, OS, shell versions, shells actually tested and check totals.
 3. Check local links and heading anchors across all Markdown files with case-sensitive paths. Record missing targets separately. Installing the CLI payload outside Windows does not test the Windows session launcher.
 
+## Windows launcher
+
+Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-sessions.ps1` from the repository root. It uses a temporary project and simulated Claude sessions. Test real Terminal and fallback windows separately in an approved disposable project. Confirm one writer across overlapping starts, four role replies, no added resume prompt and a nonzero result for a missing or failed session. Check [single-role recovery](../template_cli/ASK_ME.md#recover-one-role) before relying on the launcher. The earlier live observations below predate these changes.
+
 ## Native transport
 
 | Route | Result |

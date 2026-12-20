@@ -5,6 +5,16 @@
     "pr": ""
   },
   "plansDirectory": "./.runtime/plans",
+  "hooks": {
+    "SessionStart": [{
+      "matcher": "^(startup|resume)$",
+      "hooks": [{
+        "type": "command",
+        "command": "powershell.exe",
+        "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "& (Join-Path $env:CLAUDE_PROJECT_DIR '.claude/ready.ps1')"]
+      }]
+    }]
+  },
   "permissions": {
     "deny": [
       "Read(.env)",

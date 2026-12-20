@@ -1,12 +1,54 @@
 # Opens the four role sessions in .runtime/sessions.json, each in its own Windows Terminal window,
 # or in a PowerShell window when wt.exe is missing.
 # Default (START_AGENTS.cmd): resumes each recorded session with no prompt. It never creates a session.
-# -Create (Bootstrap only): gives each role without an ID a new one and starts the sessions that do not exist yet with their role prompt.
-param([switch]$Create)
+# -Create (Bootstrap only): allocate and prompt only roles without an ID.
+param(
+    [switch]$Create,
+    [ValidateSet('Director','Planner','Orchestrator','Reviewer')][string]$Role,
+    [string]$Transcript,
+    [ValidateRange(1,300)][int]$TimeoutSeconds = 90
+)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$registry = Join-Path $root '.runtime\sessions.json'
+$runtime = Join-Path $root '.runtime'
+$registry = Join-Path $runtime 'sessions.json'
 $config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }
+$projects = [IO.Path]::GetFullPath((Join-Path $config 'projects'))
+if ($Transcript -and (!$Role -or $Create)) { throw 'Use -Transcript only to resume a single verified legacy role.' }
+
+function Test-Transcript($path, $id) {
+    if ($path -isnot [string] -or ![IO.File]::Exists($path)) { return $false }
+    $file = [IO.FileInfo]::new($path)
+    $file.FullName -eq $path -and $file.Name -eq "$id.jsonl" -and
+        $file.Directory.Parent.FullName -eq $projects -and $file.Length -gt 0
+}
+
+function Get-Receipt($session) {
+    $path = Join-Path $runtime "$($session.id).ready.json"
+    if (![IO.File]::Exists($path)) { return }
+    # Allow the hook to atomically replace an earlier receipt during polling.
+    $stream = [IO.File]::Open($path, 'Open', 'Read', 'Read, Delete')
+    $reader = [IO.StreamReader]::new($stream)
+    try { $receipt = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+    if ($root -eq $receipt.root -and $session.name -ceq $receipt.name -and
+        (Test-Transcript $receipt.transcript $session.id)) { return $receipt }
+}
+
+function Test-Running($path, $token) {
+    # Only a wrapper holding the launch file for writing counts as live.
+    if (!$token -or ![IO.File]::Exists($path)) { return $false }
+    try {
+        [IO.File]::Open($path, 'Open', 'Read', 'Read').Dispose()
+        return $false
+    } catch [IO.IOException] {
+        if (($_.Exception.HResult -band 65535) -ne 32) { return $false }
+    }
+    $reader = [IO.StreamReader]::new([IO.File]::Open($path, 'Open', 'Read', 'ReadWrite'))
+    try { $reader.ReadToEnd() -ceq $token } finally { $reader.Dispose() }
+}
+
+$lock = [IO.File]::Open((Join-Path $runtime 'sessions.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+try {
 # Validate the complete input before allocating IDs or starting any role.
 $raw = Get-Content -Raw -LiteralPath $registry
 $record = $raw | ConvertFrom-Json
@@ -55,21 +97,25 @@ $wt = Get-Command wt.exe -ErrorAction SilentlyContinue
 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_CHILD_NOTES_DIR', 'CLAUDE_CODE_BRIDGE_SESSION_ID', 'CLAUDE_CODE_MESSAGING_SOCKET', 'CLAUDE_CODE_MESSAGING_TOKEN' |
     ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
 
-function Test-Transcript($id) { [bool](Get-ChildItem -Path (Join-Path $config "projects\*\$id.jsonl") -ErrorAction SilentlyContinue) }
-# Any process with the ID in its command line counts, so node.exe from an npm install is found too. This script's own process is left out.
-function Test-Open($id) { [bool](Get-CimInstance Win32_Process -Filter "ProcessId <> $PID AND CommandLine LIKE '%$id%'") }
-
-if ($Create) {
-    foreach ($s in $sessions) { if (-not $s.id) { $s | Add-Member -NotePropertyName id -NotePropertyValue ([guid]::NewGuid().ToString()) -Force } }
-    [IO.File]::WriteAllText($registry, ($record | ConvertTo-Json -Depth 100))
+if ($Role) { $sessions = $sessions | Where-Object role -eq $Role }
+$new = @($sessions | Where-Object { !$_.id })
+if ($new.Count) {
+    foreach ($s in $new) { $s | Add-Member -NotePropertyName id -NotePropertyValue ([guid]::NewGuid().ToString()) }
+    $temp = "$registry.$([guid]::NewGuid()).tmp"
+    try {
+        [IO.File]::WriteAllText($temp, ($record | ConvertTo-Json -Depth 100))
+        [IO.File]::Replace($temp, $registry, [NullString]::Value)
+    } finally { [IO.File]::Delete($temp) }
 }
 
 $failed = 0
-$started = @()
+$pending = @{}
 foreach ($s in $sessions) {
-    if (Test-Open $s.id) {
-        if ($Create -and -not (Test-Transcript $s.id)) { Write-Output "$($s.role) is open but has not started. Close its window and run again."; $failed++ }
-        else { Write-Output "$($s.role) is already open." }
+    $path = Join-Path $runtime "$($s.id).launch"
+    $receipt = Get-Receipt $s
+    if ([IO.File]::Exists($path)) {
+        if (Test-Running $path $receipt.token) { Write-Output "$($s.role) is already open." }
+        else { Write-Output "$($s.role) has an unresolved launch. Check the window and $path before recovery."; $failed++ }
         continue
     }
     # Only JSON true opts in. PowerShell would also treat a nonempty string like "false" as true.
@@ -85,33 +131,50 @@ foreach ($s in $sessions) {
     if ([object]::Equals($s.unattendedMessaging, $true)) { $settings = "unattended-$settings" }
     $arguments = @('--model', $s.model, '--effort', $s.effort, '--permission-mode', $mode, '--settings', ".claude/$settings")
     if ($s.advisor) { $arguments += @('--advisor', $s.advisor) }
-    if ($Create) {
-        if (Test-Transcript $s.id) { Write-Output "$($s.role) already exists."; continue }
+    $history = $receipt.transcript
+    if ($s -in $new) {
         $arguments = @('--session-id', $s.id, '-n', $s.name) + $arguments
         $arguments += "You are the $($s.role). Read docs/roles/$($s.role.ToLowerInvariant()).md, then reply with one word: ready."
-        $started += $s
-    } elseif (Test-Transcript $s.id) {
-        $arguments = @('--resume', $s.id) + $arguments
     } else {
-        Write-Output "$($s.role): session $($s.id) was not found. Nothing was opened for it."; $failed++; continue
+        if ($Transcript -and ![IO.File]::Exists((Join-Path $runtime "$($s.id).ready.json"))) { $history = $Transcript }
+        if (!(Test-Transcript $history $s.id) -or ($Transcript -and $history -ne $Transcript)) {
+            Write-Output "$($s.role) has no verified transcript for this project. Check the role before recovery."
+            $failed++; continue
+        }
+        $arguments = @('--resume', $s.id) + $arguments
     }
     # Start-Process joins its arguments. Transport one data token through either terminal.
-    $json = ConvertTo-Json -Compress -InputObject $arguments
+    $token = [guid]::NewGuid().ToString()
+    $json = @{arguments=$arguments; token=$token; root=$root; name=$s.name; transcript=$history} | ConvertTo-Json -Compress
     $data = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json))
     $options = "-NoProfile -NoExit -ExecutionPolicy Bypass -File .claude/role.ps1 $data"
+    # Reserve before dispatch. Even a terminal that opens after the deadline cannot race a retry.
+    $writer = [IO.StreamWriter]::new([IO.File]::Open($path, 'CreateNew', 'Write', 'None'))
+    try { $writer.Write($token) } finally { $writer.Dispose() }
     if ($wt) {
         Start-Process wt.exe -WorkingDirectory $root -ArgumentList "-w new --title $($s.role) --suppressApplicationTitle -d . powershell.exe $options"
     } else {
         Start-Process powershell.exe -WorkingDirectory $root -ArgumentList $options
     }
-    Write-Output "Opened $($s.role)."
+    $pending[$s.id] = $token
+    Write-Output "Requested $($s.role)."
 }
 
-# A new session writes its transcript once it has taken the role prompt.
-foreach ($s in $started) {
-    $deadline = (Get-Date).AddSeconds(90)
-    while (-not (Test-Transcript $s.id) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
-    if (Test-Transcript $s.id) { Write-Output "$($s.role) started as $($s.name), session $($s.id)." }
-    else { Write-Output "$($s.role) did not start."; $failed++ }
+$timer = [Diagnostics.Stopwatch]::StartNew()
+while ($pending.Count) {
+    foreach ($s in $sessions) {
+        $token = $pending[$s.id]
+        if (!$token) { continue }
+        $path = Join-Path $runtime "$($s.id).launch"
+        if ($token -ceq (Get-Receipt $s).token -and (Test-Running $path $token)) {
+            Write-Output "$($s.role) started as $($s.name), session $($s.id)."
+        } elseif ($timer.Elapsed.TotalSeconds -ge $TimeoutSeconds -or ![IO.File]::Exists($path)) {
+            Write-Output "$($s.role) did not confirm startup. Check the window before recovery."
+            $failed++
+        } else { continue }
+        $pending.Remove($s.id)
+    }
+    if ($pending.Count) { Start-Sleep -Milliseconds 250 }
 }
+} finally { $lock.Dispose() }
 exit $failed

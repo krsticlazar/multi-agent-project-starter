@@ -1,22 +1,47 @@
 # Offline launcher checks. Never invoke a terminal, provider or real transcript store.
 $ErrorActionPreference = 'Stop'
-$root = Join-Path ([IO.Path]::GetTempPath()) ("starter sessions " + [guid]::NewGuid())
+$root = Join-Path ([IO.Path]::GetTempPath()) ("starter sessions " + [char]0x17D + [guid]::NewGuid())
 $launcher = Join-Path $root '.claude\sessions.ps1'
 $registry = Join-Path $root '.runtime\sessions.json'
 $env:CLAUDE_CONFIG_DIR = Join-Path $root 'fake home'
 $project = Join-Path $env:CLAUDE_CONFIG_DIR 'projects\test'
 $launches = New-Object Collections.ArrayList
-function Get-CimInstance { }
+$leases = @{}
+$failId = $null
+function Close-Role($id) {
+    $leases[$id].Dispose()
+    $leases.Remove($id)
+    [IO.File]::Delete((Join-Path $root ".runtime\$id.launch"))
+}
 function Start-Process($FilePath, $WorkingDirectory, $ArgumentList) {
     $launchIndex = $launches.Add($ArgumentList)
     if (($ArgumentList -join ' ') -notmatch ' -File \.claude[/\\]role\.ps1 ([A-Za-z0-9+/]+=*)$') {
         throw 'Expected a fixed role script and encoded arguments'
     }
-    $arguments = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Matches[1])) | ConvertFrom-Json
+    $ticket = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Matches[1])) | ConvertFrom-Json
+    $arguments = $ticket.arguments
     $launches[$launchIndex] = $arguments
+    $id = $arguments[1]
+    $path = Join-Path $project "$id.jsonl"
+    $leases[$id] = [IO.File]::Open((Join-Path $root ".runtime\$id.launch"), 'Open', 'ReadWrite', 'Read')
     if ($arguments[0] -ceq '--session-id') {
-        [IO.File]::WriteAllText((Join-Path $project "$($arguments[1]).jsonl"), '{}')
+        [IO.File]::WriteAllText($path, '{}')
     }
+    if ($failId -eq $id) { return }
+    $env:STARTER_LAUNCH = $Matches[1]
+    $eventData = @{
+        hook_event_name = 'SessionStart'
+        source = if ($arguments[0] -eq '--session-id') { 'startup' } else { 'resume' }
+        cwd = $root
+        session_id = $id
+        transcript_path = $path
+    }
+    $OutputEncoding = [Text.UTF8Encoding]::new($false)
+    $env:CLAUDE_PROJECT_DIR = $root
+    $hookArgs = $hook.args
+    $eventData | ConvertTo-Json -Compress | & $hook.command @hookArgs
+    if ($LASTEXITCODE) { throw 'SessionStart hook failed' }
+    Remove-Item Env:STARTER_LAUNCH -ErrorAction SilentlyContinue
 }
 
 function Assert-Rejected($label, $baseline, [scriptblock]$change, [bool]$create) {
@@ -27,7 +52,7 @@ function Assert-Rejected($label, $baseline, [scriptblock]$change, [bool]$create)
     $launches.Clear()
     $rejected = $false
     try {
-        & $launcher -Create:$create
+        & $launcher -Create:$create -TimeoutSeconds 1
     } catch { $rejected = $true }
     if (!$rejected -or $launches.Count -ne 0 -or [IO.File]::ReadAllText($registry) -cne $before) {
         throw "Expected '$label' to fail before any write or launch (Create=$create)"
@@ -38,9 +63,11 @@ try {
     [void][IO.Directory]::CreateDirectory($project)
     [void][IO.Directory]::CreateDirectory((Split-Path $registry))
     [void][IO.Directory]::CreateDirectory((Split-Path $launcher))
-    foreach ($file in 'sessions.ps1','role.ps1','messaging.json','no-advisor.json','unattended-messaging.json','unattended-no-advisor.json') {
+    foreach ($file in 'sessions.ps1','role.ps1','ready.ps1','messaging.json','no-advisor.json','unattended-messaging.json','unattended-no-advisor.json') {
         Copy-Item -LiteralPath "$PSScriptRoot\..\template_cli\.claude\$file" -Destination (Split-Path $launcher)
     }
+    $config = Get-Content -Raw -LiteralPath "$PSScriptRoot\..\template_cli\.claude\settings.json" | ConvertFrom-Json
+    $hook = $config.hooks.SessionStart[0].hooks[0]
     $roles = @('Director', 'Planner', 'Orchestrator', 'Reviewer')
     $sessions = foreach ($role in $roles) {
         [pscustomobject]@{
@@ -56,16 +83,23 @@ try {
     $sessions[0] | Add-Member -NotePropertyName advisor -NotePropertyValue 'opus'
     $sessions[1].PSObject.Properties.Remove('isolatedBypass')
     $sessions[3].PSObject.Properties.Remove('unattendedMessaging')
-    $existingId = [guid]::NewGuid().ToString()
-    $sessions[3] | Add-Member -NotePropertyName id -NotePropertyValue $existingId
     $beforeCreate = @{sessions=$sessions} | ConvertTo-Json -Depth 100
     [IO.File]::WriteAllText($registry, $beforeCreate)
+    $exclusive = [IO.File]::Open((Join-Path $root '.runtime\sessions.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+    try {
+        $blocked = $false
+        try { & $launcher -Create -TimeoutSeconds 1; $blocked = $LASTEXITCODE -ne 0 } catch { $blocked = $true }
+        if (!$blocked -or $launches.Count -or [IO.File]::ReadAllText($registry) -cne $beforeCreate) {
+            throw 'A concurrent start reached allocation or launch'
+        }
+    } finally { $exclusive.Dispose() }
     foreach ($create in $true, $false) {
         $launches.Clear()
-        & $launcher -Create:$create
+        & $launcher -Create:$create -TimeoutSeconds 2
         if ($LASTEXITCODE -ne 0 -or $launches.Count -ne 4) { throw 'Expected four launches' }
         $saved = Get-Content -Raw -LiteralPath $registry | ConvertFrom-Json
-        if ($saved.sessions[3].id -cne $existingId -or @($saved.sessions.id | Select-Object -Unique).Count -ne 4) {
+        if ($create) { $original = $saved.sessions.id -join ',' }
+        if (($saved.sessions.id -join ',') -cne $original -or @($saved.sessions.id | Select-Object -Unique).Count -ne 4) {
             throw 'Expected four unique IDs with the existing ID preserved'
         }
         $operation = if ($create) { '--session-id' } else { '--resume' }
@@ -88,8 +122,39 @@ try {
             if ($settings.crossSessionInbound -ne $policy) { throw "Wrong inbound policy for $($roles[$i])" }
             if (($i -eq 0) -ne ($command -cmatch '--advisor opus(?: |$)')) { throw 'Wrong advisor argument' }
         }
+        $launches.Clear()
+        & $launcher -TimeoutSeconds 1
+        if ($LASTEXITCODE -ne 0 -or $launches.Count) { throw 'Duplicate launch while roles are open' }
+        foreach ($id in @($leases.Keys)) { Close-Role $id }
     }
+
+    # Existing transcripts and previous acknowledgements cannot prove a new launch.
+    $failId = $saved.sessions[1].id
+    & $launcher -Role Planner -TimeoutSeconds 1
+    if ($LASTEXITCODE -eq 0 -or $launches.Count -ne 1) { throw 'Failed resume reported success' }
+    & $launcher -Role Planner -TimeoutSeconds 1
+    if ($LASTEXITCODE -eq 0 -or $launches.Count -ne 1) { throw 'Unresolved launch was retried' }
+    Close-Role $failId
+    $failId = $null
+    $launches.Clear()
+    & $launcher -Role Planner -TimeoutSeconds 2
+    if ($LASTEXITCODE -or $launches.Count -ne 1 -or $launches[0][1] -ne $saved.sessions[1].id) {
+        throw 'Expected recovery of the Planner alone'
+    }
+    Close-Role $saved.sessions[1].id
+    # A legacy ID needs positive owner identification, even with a matching filename.
+    $legacy = $saved.sessions[2].id
+    [IO.File]::Delete((Join-Path $root ".runtime\$legacy.ready.json"))
+    $launches.Clear()
+    $blocked = $false
+    try { & $launcher -Role Orchestrator -TimeoutSeconds 1; $blocked = $LASTEXITCODE -ne 0 } catch { $blocked = $true }
+    if (!$blocked -or $launches.Count) { throw 'Unbound ID was resumed' }
+    & $launcher -Role Orchestrator -Transcript (Join-Path $project "$legacy.jsonl") -TimeoutSeconds 2
+    if ($LASTEXITCODE -or $launches.Count -ne 1) { throw 'Verified migration failed' }
+    Close-Role $legacy
     $beforeResume = [IO.File]::ReadAllText($registry)
+    $sessions[3] | Add-Member -NotePropertyName id -NotePropertyValue $saved.sessions[3].id
+    $beforeCreate = @{sessions=$sessions} | ConvertTo-Json -Depth 100
     $invalid = @{
         'missing sessions' = { param($r) $r.PSObject.Properties.Remove('sessions') }
         'sessions object' = { param($r) $r.sessions = $r.sessions[0] }
@@ -127,6 +192,7 @@ try {
     Assert-Rejected 'missing resume ID' $beforeResume { param($r) $r.sessions[3].PSObject.Properties.Remove('id') } $false
     'Session policy and registry checks passed.'
 } finally {
+    foreach ($lease in $leases.Values) { $lease.Dispose() }
     if ((Split-Path $root -Parent) -eq [IO.Path]::GetTempPath().TrimEnd('\','/') -and (Split-Path $root -Leaf) -like 'starter sessions *') {
         Remove-Item -LiteralPath $root -Recurse -Force
     }
