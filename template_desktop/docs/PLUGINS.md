@@ -27,13 +27,14 @@ Claude Code, Codex. Clarify a plan, turn decisions into a spec or tickets, or di
 
 ### RTK · Pending
 
-Claude Code, Codex, any shell. Condenses noisy terminal output so the agent sees only changes and failures. With its hook active, plain commands are rewritten. Otherwise prefix them with `rtk`. [Source](https://github.com/rtk-ai/rtk) (Apache-2.0)
+Claude Code, Codex, any shell. Condenses noisy terminal output. With its hook active, plain commands are rewritten. Otherwise prefix commands with `rtk`. RTK v1.4.0 licenses: OSS is Apache-2.0, full distribution is Apache-2.0 and BUSL-1.1, and the proxy is BUSL-1.1. [Source](https://github.com/rtk-ai/rtk)
 
 - `rtk git status`, `rtk git diff`: compact view of changes.
 - `rtk test npm test`: failure-focused test summary.
 - `rtk gain`: estimated output savings.
-- `rtk recall HASH --full`: recover saved output. RTK prints the hash.
-- `rtk bypass COMMAND`: rerun a command without filtering.
+- Follow RTK's printed recovery hint for truncated output. Use `rtk recall HASH` to recover saved output or `rtk recall HASH --full` for the full output.
+- `rtk bypass COMMAND`: rerun without filtering only when output is unusable and the command is safe to repeat. Never repeat a mutation just to recover output.
+- `rtk init -g --codex` and `rtk init -g --agent claude` change user-wide configuration and require owner approval.
 
 ### CodeBurn · Pending
 
