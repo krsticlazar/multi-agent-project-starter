@@ -1,6 +1,6 @@
 # Project add-ons
 
-This is the project's add-on list. It ships with a default set. Bootstrap sets each status after a read-only check: `Pending`, `Installed`, `Unavailable` or `Removed`. Agents use only `Installed` entries. The owner may edit this file directly at any time. Keep credentials, tokens and private endpoint details out of it.
+This is the project's add-on list. It ships with a default set. Bootstrap records readiness for each selected provider, client and installation scope. Use `Pending` while any check remains outstanding, `Installed` when readiness is verified, `Unavailable` when the selected client cannot use the add-on, and `Removed` for owner-rejected entries. Agents use only entries verified for their own session. The owner may edit this file directly at any time. Keep credentials, tokens and private endpoint details out of it.
 
 ## Add-ons
 
@@ -77,7 +77,7 @@ Claude Code, Anthropic skill. Investigates a complex question across several sou
 
 ### Code Mode · Pending
 
-Claude Code experiment, off by default. Batches tool calls and filters large results once enabled. No commands.
+Claude Code experiment, available for supported interactive terminals from 2.1.323. Requires explicit opt-in. Batches tool calls and filters large results once enabled. Omit from Desktop-only profiles.
 
 ## Built into the starter
 
@@ -90,6 +90,8 @@ Paste your own add-ons or notes here, in any format.
 
 ## Configuration
 
+- Record a short readiness line per provider, client and scope under each selected entry, including status, installed version when applicable, runtime, enabled/discoverable tools or skills, required hooks and outstanding checks. A provider listing alone establishes presence. Replace the heading's status with the individual readiness lines, including for existing entries marked `Installed`. Leave the relevant status `Pending` until verified in the intended project and session. Recheck after updates or changes to the provider, client or scope.
+- Claude Code uses `claude plugin list` to check enabled plugins and scope. Codex uses `codex plugin list --json` to check installed and enabled status. Verify MCP trust separately. For Desktop-only clients, check the selected client's UI and omit terminal-only options from the owner's choices.
 - Review a third-party add-on's source, publisher, access scope and license before enabling it. Verify compatibility with the selected client and choose project scope when supported. Ask before adding global configuration or authorizing a service.
 - Keep the [checkpoint skill](../.agents/skills/project-checkpoint/SKILL.md) as the shared source. Codex discovers it under `.agents/skills`. Claude Code discovers the thin adapter under `.claude/skills`, which opens the shared file only when invoked.
-- When writing a brief, the parent names the installed add-ons that fit the task. A delegate uses only add-ons available in its own session. If a named add-on is unavailable there, it continues with native tools and says so in its report.
+- When writing a brief, the parent names the verified add-ons that fit the task. A delegate uses only add-ons verified for its own session. If a named add-on is unavailable there, it continues with native tools and says so in its report.
