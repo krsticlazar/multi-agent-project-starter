@@ -11,6 +11,7 @@ Put any other local document under `.runtime/` as Markdown:
 | Path | Content |
 | --- | --- |
 | `.runtime/STATE.md` | Main role UUIDs, workspaces, assignments and project pause |
+| `.runtime/owner-notes.md` | Sanitized free-form owner notes for which sharing requires explicit approval |
 | `.runtime/subagents.md` | The Orchestrator's subagents and Claude workers, by area |
 | `.runtime/docs/` | Local task notes and internal documentation |
 | `.runtime/plans/` | Plan drafts awaiting owner approval |
@@ -26,7 +27,7 @@ Only `*.md` under `.runtime/` is discoverable. Non-Markdown files are excluded f
 2. Keep Git exclusions in `.gitignore` or `info/exclude`. Use `.ignore` only for anchored re-includes and the trims they need. Do not copy `.gitignore` rules into it.
 3. Keep re-includes narrow. Add a single file as `!/path/FILE.md`. For a local directory outside `.runtime/`, copy the four-line Markdown block that `.ignore` uses for `.runtime/`, then trim unwanted subfolders such as `/dir/raw/`. Never add `!*`, `!.*`, unanchored names or a bare `!/dir/`.
 4. Claude Code lists everything under a re-included directory, even paths `.gitignore` excludes. Codex still applies `.gitignore` inside it. The Markdown-only block keeps both clients consistent and keeps dependencies, build output, caches, datasets, ETL output and secrets hidden.
-5. After changing either file, run `git check-ignore -v -- PATH` for each new local path and confirm `git ls-files -- PATH` is empty. Where ripgrep is available, `rg --files --hidden` approximates what the pickers list.
+5. Before writing private state and after changing either ignore file, locate every enclosing Git working tree with `git rev-parse --show-toplevel` from the installation root and its ancestors. In each enclosing repository, use its root-relative paths. Run `git ls-files -- PATH` separately for each private tree (`.runtime/`, `.worktrees/` when used) and any private file outside them. Require exit 0 and empty output. Run `git check-ignore --quiet -- PATH` (exit 0 required) for each private directory and each actual file to be written, including paths inside the tree. A successful check of a probe file alone is insufficient. Resolve any tracked files, failed checks or missing exclusions with the owner before writing private state. Never untrack files automatically. In a workspace with no enclosing Git repository, confirm the private paths are outside all application repositories. Only skip Git checks for paths outside every Git working tree. An unexpected Git error is a blocked check. Where ripgrep is available, `rg --files --hidden` approximates what the pickers list.
 6. Read only the documents the current task needs, on demand. Do not import local documents into `AGENTS.md` or `CLAUDE.md`, and do not search or read `.runtime/` wholesale.
 7. Ignore rules and picker filtering are not access control. Every client can still open an explicit path. Keep secrets out of the project tree. Claude Code's shipped `Read` deny rules block its native reads of `.env`, `.env.*`, `*.pem` and `*.key` files, including `.env.example`. They do not filter the picker or isolate the filesystem.
 8. Ignored files are absent from fresh clones, new worktrees and cloud sessions. Pass explicit paths in the primary checkout.

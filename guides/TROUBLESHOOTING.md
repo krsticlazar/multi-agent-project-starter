@@ -36,7 +36,7 @@ If `codex queue` exits 0 without a target response, see [provider routing](../te
 
 ## Runtime state appears in `git status`
 
-Check `git ls-files -- .runtime` for tracked paths. For an ignored probe file, `git check-ignore -v -- .runtime/probe.txt` shows the matching rule. Keep `/.runtime/` in the root `.gitignore` or the runtime's internal ignore rule when setup uses one. If runtime files are already tracked, resolve that index state with the project owner before writing session data. Git ignore rules do not protect files already in the index.
+Before writing private state, find every enclosing Git working tree, including a parent checkout, with `git rev-parse --show-toplevel` from the installed root and its ancestors. Use repository-relative paths for the checks. Require `git ls-files -- PATH` to exit 0 and return no paths for the full private trees (`.runtime/`, `.worktrees/` when used) and private files outside them. Use `git check-ignore --quiet -- PATH` to confirm effective exclusions (exit 0) for the directories and each actual private file to be written. Use `git check-ignore -v -- PATH` to diagnose a missing or negated exclusion. Keep `/.runtime/` in the repository's `.gitignore` or the appropriate local Git exclusions. A probe can pass while another file is tracked or unignored. Resolve any tracked files, failed checks or missing exclusions with the owner before writing private data. Never untrack files automatically. A non-Git outer workspace may hold private files when they are outside all Git working trees. An unexpected Git error still blocks writing.
 
 ## Native settings, models, or agents are missing
 
