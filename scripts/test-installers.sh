@@ -2,6 +2,7 @@
 # Checks install.sh with this Bash and install.ps1 with each PowerShell on PATH, offline, for the cli and desktop templates.
 # Usage: bash scripts/test-installers.sh
 set -u
+unset CDPATH
 shopt -s dotglob nullglob
 
 repo=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
@@ -36,7 +37,16 @@ if [[ -d $repo/.git || -f $repo/.git ]]; then
     check 'payload inventory matches tracked template paths' diff -u <(printf '%s\n' "$canonical" | LC_ALL=C sort) <(git -C "$repo" ls-files template_cli template_desktop | LC_ALL=C sort)
 fi
 # Windows programs need Windows paths; elsewhere paths pass through.
-native() { if command -v cygpath > /dev/null; then cygpath -w -- "$1"; else printf '%s' "$1"; fi; }
+native() {
+    if ! command -v cygpath > /dev/null; then
+        printf '%s' "$1"
+    elif [[ -e $1 || -L $1 ]]; then
+        cygpath -w -- "$1"
+    else
+        # cygpath resolves junctions when the leaf is missing; preserve the fixture's path.
+        printf '%s\\%s' "$(cygpath -w -- "$(dirname -- "$1")")" "$(basename -- "$1")"
+    fi
+}
 
 link_directory() { # link_directory <target> <link>
     if command -v cygpath > /dev/null; then
@@ -198,6 +208,20 @@ for variant in cli:template_cli desktop:template_desktop; do
         check "$shell: creates nothing inside the template" missing "$template/bad destination"
     done
 
+    printf '# Relative destination with caller CDPATH\n'
+    mkdir -p -- "$scratch/work/relative" "$scratch/work/contested" "$scratch/competing/contested"
+    relative_install() (
+        cd -- "$scratch/work" || exit 1
+        CDPATH=$1 installer bash "$source/scripts" "$2"
+    )
+    check 'bash: accepts a relative destination with CDPATH=.' relative_install . relative
+    check 'bash: installs in the intended existing relative directory' payload_matches "$template" "$scratch/work/relative" "$fixture_payload"
+    check 'bash: accepts an existing relative destination with a competing CDPATH' relative_install "$scratch/competing" contested
+    check 'bash: installs in the intended existing directory despite competing CDPATH' payload_matches "$template" "$scratch/work/contested" "$fixture_payload"
+    check 'bash: accepts a relative destination with a competing CDPATH' relative_install "$scratch/competing" contested/new
+    check 'bash: installs in the intended new relative directory' payload_matches "$template" "$scratch/work/contested/new" "$fixture_payload"
+    check 'bash: writes nothing in the competing directory' empty "$scratch/competing/contested"
+
     # A missing sibling must fail offline. Trap either downloader before running the file.
     incomplete="$scratch/incomplete"
     mkdir -p -- "$incomplete/scripts" "$incomplete/work" || exit 1
@@ -236,12 +260,25 @@ for variant in cli:template_cli desktop:template_desktop; do
     mkdir -- "$linked/linked source"
     cp -R -- "$repo/scripts" "$linked/linked source/scripts"
     link_directory "$linked/source/$folder" "$linked/linked source/$folder"
+    mkdir -p -- "$linked/real target/existing"
+    link_directory "$linked/real target" "$linked/target alias"
+    link_directory "$source" "$linked/source alias"
     for shell in "${shells[@]}"; do
         check "$shell: rejects a destination under a template alias" fails installer "$shell" "$linked/source/scripts" "$linked/template alias/new child"
         check "$shell: creates nothing under the alias" missing "$linked/template alias/new child"
         check "$shell: rejects a linked template" fails installer "$shell" "$linked/linked source/scripts" "$linked/new target"
         check "$shell: creates no target from a linked template" missing "$linked/new target"
+        check "$shell: rejects a linked source ancestor" fails installer "$shell" "$linked/source alias/scripts" "$linked/new target"
+        check "$shell: creates no target from a linked source ancestor" missing "$linked/new target"
+        check "$shell: rejects an existing destination under a linked ancestor" fails installer "$shell" "$source/scripts" "$linked/target alias/existing"
+        check "$shell: writes nothing under the existing linked destination" empty "$linked/real target/existing"
+        check "$shell: rejects a new destination under a linked ancestor" fails installer "$shell" "$source/scripts" "$linked/target alias/new"
+        check "$shell: creates nothing under the linked ancestor" missing "$linked/real target/new"
     done
+    if command -v cygpath > /dev/null; then
+        check 'bash: rejects a native linked root with a trailing separator' fails installer bash "$source/scripts" "$(native "$linked/target alias")\\"
+        check 'bash: writes nothing under the native linked root' missing "$linked/real target/ASK_ME.md"
+    fi
 
     printf '# One-line installation from an offline archive\n'
     web=$scratch/web

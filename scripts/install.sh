@@ -3,6 +3,7 @@
 # Local: bash scripts/install.sh {cli|desktop} <project-directory>
 # Web: download this script successfully before invoking bash -s -- [cli|desktop] [<project-directory> [full commit hash]] with the downloaded script on stdin. See guides/GETTING_STARTED.md.
 set -eu
+unset CDPATH
 shopt -s dotglob nullglob
 shopt -u nocasematch
 
@@ -19,6 +20,24 @@ cleanup() {
 }
 
 trap cleanup EXIT
+
+assert_unlinked_directories() {
+    local path=$1 parent
+    if [[ $path != /* && $path != [a-zA-Z]:* ]]; then
+        path=$PWD/$path
+    fi
+    while :; do
+        if [[ -L $path ]]; then
+            printf 'Use the real directory path instead of a linked directory: %s\n' "$path" >&2
+            exit 2
+        fi
+        parent=$(dirname -- "$path")
+        if [[ $parent == "$path" ]]; then
+            break
+        fi
+        path=$parent
+    done
+}
 
 install_tree() {
     local source_dir=$1 target_dir=$2 prefix=$3 entry name relative destination
@@ -97,10 +116,7 @@ install_starter() {
         fi
     fi
 
-    if [[ -L $source_path ]]; then
-        printf 'Extract the template into a real directory before installing.\n' >&2
-        exit 2
-    fi
+    assert_unlinked_directories "$source_path"
     source_root=$(cd -P -- "$source_path" && pwd -P)
     manifest=$source_root/../scripts/payload.txt
     if [[ ! -f $manifest || -L $manifest ]]; then
@@ -117,7 +133,10 @@ install_starter() {
         printf 'Empty payload inventory for %s.\n' "$template_folder" >&2
         exit 2
     fi
-    while [[ $target_root != / && $target_root == */ ]]; do
+    if [[ $OSTYPE == msys || $OSTYPE == cygwin ]]; then
+        target_root=${target_root//\\//}
+    fi
+    while [[ $target_root != / && $target_root != [a-zA-Z]:/ && $target_root == */ ]]; do
         target_root=${target_root%/}
     done
 
@@ -125,6 +144,7 @@ install_starter() {
         printf 'Destination must be a directory, without a link at its root: %s\n' "$target_root" >&2
         exit 2
     fi
+    assert_unlinked_directories "$target_root"
     if [[ -d $target_root ]]; then
         target_root=$(cd -P -- "$target_root" && pwd -P)
     else
