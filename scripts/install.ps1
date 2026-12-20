@@ -52,11 +52,14 @@ function Install-TemplateTree($SourceDirectory, $TargetDirectory, $Prefix) {
 $templateFolder = "template_$Template"
 $scratch = $null
 try {
-    # A script file next to $templateFolder installs locally; a downloaded scriptblock has no $PSScriptRoot.
-    $localTemplate = if ($PSScriptRoot) { Join-Path $PSScriptRoot "../$templateFolder" }
-    if ($localTemplate -and (Test-Path -LiteralPath $localTemplate)) {
+    # Only the in-memory web script block has no script path.
+    if ($PSCommandPath) {
+        $localTemplate = Join-Path $PSScriptRoot "../$templateFolder"
         if (!$PSBoundParameters.ContainsKey('Destination')) {
             throw 'Choose a destination: ./scripts/install.ps1 -Destination <path>'
+        }
+        if (!(Test-Path -LiteralPath $localTemplate -PathType Container)) {
+            throw "Missing local template: $templateFolder"
         }
         $source = Get-Item -LiteralPath $localTemplate -Force
     }

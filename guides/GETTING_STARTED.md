@@ -35,7 +35,7 @@ Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
 ### Manual installation
 
 1. On GitHub, select a published `vX.Y.Z` tag or a specific implementation commit, then choose **Code → Download ZIP**. Branch snapshots can change, so prefer a tag or commit when sharing an installation. Review the extracted installer before running it. [GitHub download instructions](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
-2. Open a shell in the extracted directory that contains `scripts/`, `template_cli/` and `template_desktop/`.
+2. Open a shell in the extracted directory that contains `scripts/`, `template_cli/` and `template_desktop/`. Local scripts require an explicit destination and stay offline. If the selected template is missing, extract the complete reviewed archive again.
 3. Run `./scripts/install.ps1 -Destination 'C:\Projects\my-app'` in PowerShell or `bash scripts/install.sh cli "$HOME/projects/my-app"` in Bash. Add `-Template desktop` or use `desktop` in place of `cli` for Desktop mode. Use your actual project path. The final directory can be created if its parent exists.
 4. For an existing project, review lines beginning `Kept existing` as described in [Troubleshooting](TROUBLESHOOTING.md#the-installer-kept-an-existing-path) before starting an agent.
 

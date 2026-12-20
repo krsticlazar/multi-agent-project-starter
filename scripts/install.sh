@@ -48,13 +48,17 @@ install_starter() {
         exit 2
     fi
     template_folder=template_$template
-    # A script file next to $template_folder installs locally; a piped script has no source path.
-    if [[ -n $script && ( -e $(dirname -- "$script")/../$template_folder || -L $(dirname -- "$script")/../$template_folder ) ]]; then
+    # File invocation always stays offline, including incomplete extractions.
+    if [[ -n $script ]]; then
         if [[ $# != 1 || -z $1 ]]; then
             printf 'Usage: bash scripts/install.sh {cli|desktop} <project-directory>\n' >&2
             exit 2
         fi
         source_path=$(dirname -- "$script")/../$template_folder
+        if [[ ! -d $source_path ]]; then
+            printf 'Missing local template: %s\n' "$template_folder" >&2
+            exit 2
+        fi
         target_root=$1
     else
         target_root=${1-.}

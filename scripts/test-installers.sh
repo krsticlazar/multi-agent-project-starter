@@ -147,6 +147,36 @@ for variant in cli:template_cli desktop:template_desktop; do
         check "$shell: creates nothing inside the template" missing "$template/bad destination"
     done
 
+    # A missing sibling must fail offline. Trap either downloader before running the file.
+    incomplete="$scratch/incomplete"
+    mkdir -p -- "$incomplete/scripts" "$incomplete/work" || exit 1
+    cp -- "$repo/scripts/install.sh" "$repo/scripts/install.ps1" "$incomplete/scripts/" || exit 1
+    if [[ $mode == cli ]]; then
+        mkdir -- "$incomplete/template_desktop" || exit 1
+    else
+        mkdir -- "$incomplete/template_cli" || exit 1
+    fi
+    incomplete_install() (
+        cd -- "$incomplete/work" || exit 1
+        if [[ $shell == bash ]]; then
+            curl() { touch called; return 1; }
+            export -f curl
+            "$BASH" ../scripts/install.sh "$mode" "$@"
+        else
+            MODE=$mode DEST=${1-} "$shell" -NoProfile -NonInteractive -Command '
+                function Invoke-WebRequest { Set-Content called yes; throw "Network attempted" }
+                $named = @{ Template = $env:MODE }
+                if ($env:DEST) { $named.Destination = $env:DEST }
+                & ../scripts/install.ps1 @named'
+        fi
+    )
+    for shell in "${shells[@]}"; do
+        check "$shell: incomplete local source fails" fails incomplete_install destination
+        check "$shell: no download or destination for missing template" empty "$incomplete/work"
+        check "$shell: incomplete local source without destination fails" fails incomplete_install
+        check "$shell: no download or writes without destination" empty "$incomplete/work"
+    done
+
     printf '# Linked template overlap\n'
     linked=$scratch/linked
     mkdir -p -- "$linked/source/$folder"
