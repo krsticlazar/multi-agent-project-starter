@@ -33,25 +33,30 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    - the context to read (paths, decisions, constraints), without transcripts
    - the worker rules: follow `SESSION_ROOT/AGENTS.md` (write the absolute path, because a worker started in the application repository loads only that repository's own `AGENTS.md`), and if scope or a needed decision is unclear, change nothing and ask
    - the reply format: `STATUS:` (`COMPLETED`, `PARTIAL`, `BLOCKED`, `QUESTION` or `FAILED`), `SUMMARY:`, `CHANGED:` files, `CHECKS:` each command and its result, and `QUESTION:` when needed
-2. Choose the working directory: the application repository, or a worktree for parallel code changes.
-3. Start the worker from the session root as a background command (`run_in_background: true`), because the shell tool stops foreground commands after 2 minutes. The brief goes in through stdin:
+2. Choose the working directory: the application repository, or a worktree for parallel code changes. Record its starting Git status and diff, including any existing untracked files, so you can distinguish the task's changes from existing work.
+3. Use a single dispatching Orchestrator. Check for active attempts on this task or thread and reconcile them before allocating work. Create an unused attempt directory `.runtime/tasks/TASK-001/attempt-001/` (increase the number on every retry or resume). Write `status.md` there with the task ID, attempt number, working directory, thread ID if known, start time and status `RUNNING`. Never reuse an attempt directory. Start the worker from the session root as a background command (`run_in_background: true`), because the shell tool stops foreground commands after 2 minutes. The brief goes in through stdin:
 
    ```text
-   codex exec --skip-git-repo-check WORKER_FLAGS -m MODEL -c model_reasoning_effort=EFFORT -C WORKDIR --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/brief.md > .runtime/tasks/TASK-001/events.jsonl 2> .runtime/tasks/TASK-001/stderr.log
+   codex exec --skip-git-repo-check WORKER_FLAGS -m MODEL -c model_reasoning_effort=EFFORT -C WORKDIR --json -o .runtime/tasks/TASK-001/attempt-001/report.md - < .runtime/tasks/TASK-001/brief.md > .runtime/tasks/TASK-001/attempt-001/events.jsonl 2> .runtime/tasks/TASK-001/attempt-001/stderr.log
+   worker_exit=$?; printf '%s\n' "$worker_exit" > .runtime/tasks/TASK-001/attempt-001/exit.txt; exit "$worker_exit"
    ```
 
-   Add one line for the worker to `.runtime/workers.md`: task ID, area, model, effort and working directory. Add its thread ID from the first line of `events.jsonl` after the completion notification. Send later work on the same area to the same worker through resume.
+   Run both lines in the same background shell with Bash `errexit` disabled so failures reach the exit recorder. In PowerShell, run the first line through `cmd /c` as above, then use `$workerExit = $LASTEXITCODE; Set-Content -Encoding ascii .runtime/tasks/TASK-001/attempt-001/exit.txt $workerExit; exit $workerExit` in that background command. The wrapper preserves the process exit code even if the completion notification is lost.
 
-   Then continue with other work or end the turn. The completion notification starts the next turn. Until it arrives, do not read the task's files or start the task again: the files are still being written, and a second run would collide with the first.
-4. When it finishes:
-   - `events.jsonl` is the worker's full JSON event log and can be large, so read only its first line (the thread ID) and its last line: `head -1`/`tail -1` in Bash, `Get-Content -TotalCount 1`/`Get-Content -Tail 1` in PowerShell. Open `stderr.log` only when a run failed.
-   - A nonzero exit code in the notification, or a last line that is a `turn.failed` event, means the run failed. Its message says why, and the end of `stderr.log` has more. Otherwise, if the last line is not a `turn.completed` event, the run was interrupted. Earlier lines can hold the failure of an earlier run that a resume finished, so ignore them.
-   - Otherwise read `report.md`. Exit code 0 does not mean success: read the status.
-   - Treat `COMPLETED` as a claim. Check `git -C WORKDIR status --short` and the diff stat against the report. Rerun the acceptance check only when the report or the diff looks wrong.
-5. To answer a question, correct the work or finish an interrupted run, write the message to `.runtime/tasks/TASK-001/answer.md` and resume the same thread in the background:
+   Record the background task handle in `status.md` immediately. Add one line for the worker to `.runtime/workers.md`: task ID, area, model, effort and working directory. As soon as the first complete `thread.started` event appears in `events.jsonl`, verify its thread ID against the expected ID on resume and record it in both places. A missing or mismatched ID blocks acceptance. Preserve the original binding on a mismatch. Send later work on the same area to the same worker through resume. Allow only one active attempt per task and per thread, including attempts started by another session.
+
+   Then continue with other work or end the turn. The completion notification starts the next turn. While the attempt runs, read only the first event to capture the thread ID; the other output is still being written.
+4. When it finishes, or when restarting with an unresolved attempt:
+   - Use `status.md`, the background task state and `exit.txt` to reconcile the attempt. Confirm the process has ended before reading its final files or retrying. If the notification is missing, use the recorded task handle and exit file to recover the result. If the process might still be running, wait or stop it and confirm it has ended. If you cannot determine whether the thread has an active writer, leave the task open.
+   - Read only this attempt's `events.jsonl` first and last lines (`head -1`/`tail -1` in Bash, `Get-Content -TotalCount 1`/`Get-Content -Tail 1` in PowerShell). Recover the first event's thread ID if needed and apply the same identity check as at launch. A nonzero exit code or a last `turn.failed` event means failure. Open `stderr.log` for the failure details. Missing exit evidence, contradictory exit evidence, or a last event other than `turn.completed` leaves the attempt interrupted or unresolved. Never count it as a completed run.
+   - Require `exit.txt` containing 0, a final `turn.completed` for the current attempt and its own `report.md`. Read the worker's reported status. Record the terminal status and exit evidence in `status.md`, including any failure or interruption.
+   - Treat `COMPLETED` as a claim. Check `git -C WORKDIR status --short`, the actual diff (staged and unstaged) and the contents of new task files (flag unexpected paths without opening private files) against the brief, starting state and report. Require matching changes within scope and independently rerun the acceptance check before closing the task. Record the observed changes and check result in `status.md`. Leave the task open if the evidence does not match or a check fails.
+   - Copy the reconciled attempt's `report.md`, `events.jsonl` and `stderr.log` to the task directory for existing readers; remove any earlier snapshot if its corresponding current file is missing. Only the numbered attempt directory and its recorded evidence establish completion.
+5. To answer a question, correct the work or finish an interrupted run, create the next unused attempt directory and write the message to `.runtime/tasks/TASK-001/answer.md`. Save a copy of the answer in the new attempt directory. Reconcile the previous attempt and confirm no active writer before resuming the same thread in the background, using the same status and exit recording as step 3:
 
    ```text
-   codex exec --skip-git-repo-check WORKER_FLAGS -C WORKDIR resume -m MODEL -c model_reasoning_effort=EFFORT THREAD_ID --json -o .runtime/tasks/TASK-001/report.md - < .runtime/tasks/TASK-001/answer.md >> .runtime/tasks/TASK-001/events.jsonl 2>> .runtime/tasks/TASK-001/stderr.log
+   codex exec --skip-git-repo-check WORKER_FLAGS -C WORKDIR resume -m MODEL -c model_reasoning_effort=EFFORT THREAD_ID --json -o .runtime/tasks/TASK-001/attempt-002/report.md - < .runtime/tasks/TASK-001/attempt-002/answer.md > .runtime/tasks/TASK-001/attempt-002/events.jsonl 2> .runtime/tasks/TASK-001/attempt-002/stderr.log
+   worker_exit=$?; printf '%s\n' "$worker_exit" > .runtime/tasks/TASK-001/attempt-002/exit.txt; exit "$worker_exit"
    ```
 
    Fill `THREAD_ID`, `MODEL`, `EFFORT` and `WORKDIR` from the worker's line in `.runtime/workers.md`. Pass these values and `WORKER_FLAGS` again to avoid falling back to the user's Codex defaults. Start a new thread only when the old context would mislead.
@@ -59,7 +64,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
 ## Worker limits
 
 - Run at most 3 workers at once unless `PROJECT.md` sets another limit. Parallel code changes need one worktree each: `git worktree add .worktrees/TASK-001 -b task-001`, or `git -C REPO worktree add ../.worktrees/TASK-001 -b task-001` in the workspace layout. Research and read-only work can share a checkout.
-- Stop a stuck worker with `TaskStop` on its background task. Its finished steps stay in the thread. Resume it with an instruction to finish.
+- Stop a stuck worker with `TaskStop` on its background task. Confirm it has ended, record the interruption and reconcile its files before resuming it with an instruction to finish. Its finished steps stay in the thread.
 
 ## Review and integrate
 
@@ -82,6 +87,7 @@ A Codex `turn.failed` or `error` event that mentions a usage or rate limit, or a
 - `.runtime/sessions.json`: the four Claude sessions, in the format `ASK_ME.md` shows. `.claude/sessions.ps1` reads it.
 - `.runtime/plans/`: the Planner's plan files.
 - `.runtime/workers.md`: one line per worker (step 3).
-- `.runtime/tasks/TASK-NNN/`: `brief.md`, `answer.md`, `report.md`, `review.md`, `events.jsonl` (with the thread ID), `stderr.log` and `review.log`.
+- `.runtime/tasks/TASK-NNN/`: `brief.md`, `answer.md`, `review.md`, `review.log` and latest reconciled `report.md`, `events.jsonl` and `stderr.log` snapshots.
+- `.runtime/tasks/TASK-NNN/attempt-NNN/`: `status.md`, `exit.txt` when recorded, `report.md`, `events.jsonl`, `stderr.log` and `answer.md` on resume. Keep every attempt's files.
 
-Create any other record only when it has real content. After a restart, read `PROJECT.md`, `PLAN.md` and the reports of open tasks before starting new work.
+Create any other record only when it has real content. After a restart, read `PROJECT.md`, `PLAN.md` and the attempt status records of open tasks. Reconcile unresolved attempts before starting new work on those tasks or threads.

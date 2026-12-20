@@ -74,6 +74,15 @@ Docs versus tests: the Codex docs say resume reuses the sandbox, which it did no
 
 **Untested:** a real usage limit message, Linux and macOS, and closing the Orchestrator's terminal while workers run.
 
+### Worker attempt recovery (pending)
+
+The observations above predate numbered attempt directories and durable exit records in the current [workflow](../template_cli/docs/WORKFLOW.md). In a disposable project, verify all of the following before relying on these changes:
+
+- Start a worker and record its thread ID and background task handle before completion. Confirm the wrapper saves the actual exit code, including nonzero exits, in the attempt directory.
+- Resume a worker after a successful, failed or interrupted attempt. Confirm every attempt has its own report, events and stderr files and preserves previous evidence. Try a failed resume after a successful run and confirm the earlier report cannot close the task.
+- Stop a worker before its final event, or lose its completion notification by closing the Orchestrator session. On recovery, reconcile the recorded status, exit evidence and process state. Prevent a second writer until the previous attempt is confirmed ended. Missing exit evidence or a missing current final event must leave the task open.
+- Have a worker claim `COMPLETED` with an incorrect diff, including an unexpected new untracked file, or with a failing acceptance check. Confirm the Orchestrator inspects the actual changes and reruns acceptance before closing the task, recording the outcome in the current attempt's status.
+
 ## CLI mode sessions
 
 Checked on 2026-12-12 on native Windows 11 with Claude Code 2.1.346 and Windows Terminal 1.25, in a project folder under `%TEMP%` whose name has a space. To spend little quota, all four roles ran on Haiku with low effort. Bootstrap ran on Sonnet with low effort. Codex workers were not part of this check.
