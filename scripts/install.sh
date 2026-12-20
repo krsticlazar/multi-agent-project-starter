@@ -6,6 +6,20 @@ set -eu
 shopt -s dotglob nullglob
 shopt -u nocasematch
 
+lock=
+scratch=
+cleanup() {
+    if [[ -n ${lock-} ]]; then
+        rm -f -- "$lock/pending"
+        rmdir -- "$lock"
+    fi
+    if [[ -n ${scratch-} ]]; then
+        rm -rf -- "$scratch"
+    fi
+}
+
+trap cleanup EXIT
+
 install_tree() {
     local source_dir=$1 target_dir=$2 prefix=$3 entry name relative destination
     for entry in "$source_dir"/*; do
@@ -29,7 +43,9 @@ install_tree() {
         elif [[ -e $destination ]]; then
             printf 'Kept existing %s\n' "$relative"
         elif [[ -f $entry && $payload == *$'\n'"$relative"$'\n'* ]]; then
-            (set -o noclobber; cat -- "$entry" > "$destination")
+            cat -- "$entry" > "$lock/pending"
+            ln -T -- "$lock/pending" "$destination"
+            rm -- "$lock/pending"
             printf 'Installed %s\n' "$relative"
         else
             printf 'Skipped non-regular source file %s\n' "$relative"
@@ -69,7 +85,6 @@ install_starter() {
             exit 2
         fi
         scratch=$(mktemp -d "${TMPDIR:-/tmp}/$repository.XXXXXX")
-        trap 'rm -rf -- "$scratch"' EXIT
         curl -fsSL -o "$scratch/starter.tar.gz" "https://github.com/krsticlazar/$repository/archive/$ref.tar.gz"
         # Relative names keep GNU tar from reading a drive letter as a remote host on Windows.
         (cd -- "$scratch" && mkdir source && tar -xzf starter.tar.gz -C source)
@@ -120,9 +135,14 @@ install_starter() {
         "$source_root/"*) printf 'Choose a destination outside the template directory.\n' >&2; exit 2 ;;
     esac
     if [[ ! -d $target_root ]]; then
-        mkdir -- "$target_root"
+        mkdir -- "$target_root" || [[ -d $target_root && ! -L $target_root ]]
     fi
 
+    if ! mkdir -- "$target_root/.starter-install-lock"; then
+        printf 'Cannot acquire installation lock: %s/.starter-install-lock\n' "$target_root" >&2
+        exit 1
+    fi
+    lock=$target_root/.starter-install-lock
     install_tree "$source_root" "$target_root" ''
     printf 'Installation finished in %s. Review any kept paths before running ASK_ME.md.\n' "$target_root"
 }

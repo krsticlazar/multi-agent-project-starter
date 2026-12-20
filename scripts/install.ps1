@@ -41,7 +41,9 @@ function Install-TemplateTree($SourceDirectory, $TargetDirectory, $Prefix) {
             Install-TemplateTree $entry.FullName $target "$relative/"
         }
         elseif (!$entry.PSIsContainer -and $payloadFiles.Contains($relative)) {
-            [System.IO.File]::Copy($entry.FullName, $target, $false)
+            $pending = Join-Path $lock 'pending'
+            [System.IO.File]::Copy($entry.FullName, $pending, $false)
+            [System.IO.File]::Move($pending, $target)
             Write-Output "Installed $relative"
         }
     }
@@ -49,6 +51,8 @@ function Install-TemplateTree($SourceDirectory, $TargetDirectory, $Prefix) {
 
 $templateFolder = "template_$($Template.ToLowerInvariant())"
 $scratch = $null
+$lock = $null
+$lockCandidate = $null
 try {
     # Only the in-memory web script block has no script path.
     if ($PSCommandPath) {
@@ -127,10 +131,29 @@ try {
         [void][System.IO.Directory]::CreateDirectory($destinationPath)
     }
 
+    $lockPath = Join-Path $destinationPath '.starter-install-lock'
+    $lockCandidate = "$lockPath.$([guid]::NewGuid())"
+    [void][IO.Directory]::CreateDirectory($lockCandidate)
+    try {
+        [IO.Directory]::Move($lockCandidate, $lockPath)
+    }
+    catch {
+        throw "Cannot acquire installation lock: $lockPath"
+    }
+    $lock = $lockPath
+    $lockCandidate = $null
+
     Install-TemplateTree $sourceRoot $destinationPath ''
     Write-Output "Installation finished in $destinationPath. Review any kept paths before running ASK_ME.md."
 }
 finally {
+    if ($lock) {
+        Remove-Item -LiteralPath (Join-Path $lock 'pending') -Force -ErrorAction SilentlyContinue
+        [IO.Directory]::Delete($lock)
+    }
+    if ($lockCandidate) {
+        [IO.Directory]::Delete($lockCandidate)
+    }
     if ($scratch) {
         Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
     }

@@ -19,6 +19,10 @@ CLI mode also requires Claude Code 2.1.234 or later for Windows peer discovery a
 
 The installer copies the template's files and hidden directories. It skips local runtime state and does not initialize Git. Linux, macOS and WSL are untested and planned for later testing. For the scope of testing, see [Verification](VERIFICATION.md).
 
+Both installers acquire the same `.starter-install-lock` directory in the destination before copying files. Each file is staged there and published only after the copy succeeds. If an installation fails or is interrupted, retry it with the same template and destination. Existing files and completed copies are preserved, and missing files are installed. Git Bash requires a destination filesystem that supports hard links.
+
+If the installer reports that it cannot acquire the lock, wait for the other installation to finish. Confirm that all installers have stopped and the lock belongs to the interrupted run. Remove only its `pending` file if present, then remove the empty lock directory and retry. Leave links, unexpected contents and uncertain ownership for the project owner to resolve. An interrupted PowerShell run can also leave an empty `.starter-install-lock.<GUID>` candidate directory, which can be removed after the same checks. Review any files from installations made with older installer versions, which may have left incomplete copies.
+
 The optional web installation recipes below use the same reviewed commit hash for the installer and the template archive. The archive root check validates the expected directory layout only. Review the contents at the chosen commit before executing the installer.
 
 ### One command on Windows

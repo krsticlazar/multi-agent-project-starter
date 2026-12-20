@@ -125,6 +125,19 @@ for variant in cli:template_cli desktop:template_desktop; do
     check 'archive leaves out local secrets and settings' fails grep -E "$folder/\.env\.local|settings\.local\.json" <<< "$entries"
     tar -xf "$scratch/snapshot.tar" -C "$scratch"
 
+    # Inject a failure after writing part of the staged file.
+    failed_source="$scratch/failed copy source"
+    mkdir -- "$failed_source"
+    cp -R -- "$source/scripts" "$template" "$failed_source/"
+    sed -i 's/\[System.IO.File\]::Copy($entry.FullName, $pending, $false)/[System.IO.File]::WriteAllText($pending, "partial"); throw "Synthetic copy interruption"/' "$failed_source/scripts/install.ps1"
+    interrupted_install() (
+        if [[ $shell == bash ]]; then
+            cat() { printf 'partial'; return 1; }
+            export -f cat
+        fi
+        installer "$shell" "$failed_source/scripts" "$1"
+    )
+
     index=0
     for shell in "${shells[@]}"; do
         index=$((index + 1))
@@ -139,6 +152,19 @@ for variant in cli:template_cli desktop:template_desktop; do
         local_fresh="$scratch/fresh local project $index"
         installer "$shell" "$source/scripts" "$local_fresh" > /dev/null
         check "$shell: local payload paths and bytes match despite extra files" payload_matches "$template" "$local_fresh" "$fixture_payload"
+        interrupted="$scratch/interrupted project $index"
+        check "$shell: interrupted staged copy fails" fails interrupted_install "$interrupted"
+        check "$shell: interrupted copy publishes no partial file" test -z "$(find "$interrupted" -type f -print)"
+        check "$shell: interrupted copy releases its lock" missing "$interrupted/.starter-install-lock"
+        check "$shell: interrupted copy can be retried" installer "$shell" "$source/scripts" "$interrupted"
+        check "$shell: retry restores all payload bytes" payload_matches "$template" "$interrupted" "$fixture_payload"
+
+        busy="$scratch/busy project $index"
+        mkdir -p -- "$busy/.starter-install-lock"
+        printf 'partial' > "$busy/.starter-install-lock/pending"
+        check "$shell: busy destination fails" fails installer "$shell" "$source/scripts" "$busy"
+        check "$shell: busy installer keeps the other lock and staged file" bytes "$busy/.starter-install-lock/pending" 'partial'
+        check "$shell: busy installer publishes no other files" test "$(find "$busy" -type f -print)" = "$busy/.starter-install-lock/pending"
         output=$(installer "$shell" "$source/scripts" "$fresh")
         check "$shell: local fixture installation succeeds" test "$?" -eq 0
         check "$shell: visits the existing Claude directory" contains "$output" 'Kept existing .claude/agents/director.md'
