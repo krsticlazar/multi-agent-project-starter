@@ -126,11 +126,10 @@ foreach ($s in $sessions) {
             $mode = 'bypassPermissions'
         }
     }
-    # Only the last --settings counts, so each file covers both inbound messages and advisor policy.
-    $settings = if ($s.advisor) { 'messaging.json' } else { 'no-advisor.json' }
+    # Ignore legacy advisor selections. Each inbound policy also suppresses inherited Advisor settings.
+    $settings = 'no-advisor.json'
     if ([object]::Equals($s.unattendedMessaging, $true)) { $settings = "unattended-$settings" }
     $arguments = @('--model', $s.model, '--effort', $s.effort, '--permission-mode', $mode, '--settings', ".claude/$settings")
-    if ($s.advisor) { $arguments += @('--advisor', $s.advisor) }
     $history = $receipt.transcript
     if ($s -in $new) {
         $arguments = @('--session-id', $s.id, '-n', $s.name) + $arguments

@@ -63,7 +63,7 @@ try {
     [void][IO.Directory]::CreateDirectory($project)
     [void][IO.Directory]::CreateDirectory((Split-Path $registry))
     [void][IO.Directory]::CreateDirectory((Split-Path $launcher))
-    foreach ($file in 'sessions.ps1','role.ps1','ready.ps1','messaging.json','no-advisor.json','unattended-messaging.json','unattended-no-advisor.json') {
+    foreach ($file in 'sessions.ps1','role.ps1','ready.ps1','no-advisor.json','unattended-no-advisor.json') {
         Copy-Item -LiteralPath "$PSScriptRoot\..\template_cli\.claude\$file" -Destination (Split-Path $launcher)
     }
     $config = Get-Content -Raw -LiteralPath "$PSScriptRoot\..\template_cli\.claude\settings.json" | ConvertFrom-Json
@@ -120,7 +120,9 @@ try {
             }
             $settings = Get-Content -Raw -LiteralPath (Join-Path $root $Matches[1]) | ConvertFrom-Json
             if ($settings.crossSessionInbound -ne $policy) { throw "Wrong inbound policy for $($roles[$i])" }
-            if (($i -eq 0) -ne ($command -cmatch '--advisor opus(?: |$)')) { throw 'Wrong advisor argument' }
+            if ($command -match '--advisor' -or $settings.env.CLAUDE_CODE_DISABLE_ADVISOR_TOOL -ne '1') {
+                throw 'Expected Advisor suppression even with a legacy registry'
+            }
         }
         $launches.Clear()
         & $launcher -TimeoutSeconds 1
