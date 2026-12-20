@@ -24,9 +24,7 @@ function Assert-UnlinkedDirectories($Directory) {
 function Install-TemplateTree($SourceDirectory, $TargetDirectory, $Prefix) {
     foreach ($entry in Get-ChildItem -LiteralPath $SourceDirectory -Force) {
         $relative = $Prefix + $entry.Name
-        if ($entry.Name -in '.git', '.runtime', '.env' -or `
-            $entry.Name -like '.env.*' -or $entry.Extension -in '.key', '.pem' -or `
-            $relative -eq '.claude/settings.local.json') {
+        if (!$payloadFiles.Contains($relative) -and !$payloadDirectories.Contains($relative)) {
             continue
         }
         $target = Join-Path $TargetDirectory $entry.Name
@@ -38,18 +36,18 @@ function Install-TemplateTree($SourceDirectory, $TargetDirectory, $Prefix) {
             ($existing.Attributes -band [System.IO.FileAttributes]::ReparsePoint))) {
             Write-Output "Kept existing $relative"
         }
-        elseif ($entry.PSIsContainer) {
+        elseif ($entry.PSIsContainer -and $payloadDirectories.Contains($relative)) {
             [void][System.IO.Directory]::CreateDirectory($target)
             Install-TemplateTree $entry.FullName $target "$relative/"
         }
-        else {
+        elseif (!$entry.PSIsContainer -and $payloadFiles.Contains($relative)) {
             [System.IO.File]::Copy($entry.FullName, $target, $false)
             Write-Output "Installed $relative"
         }
     }
 }
 
-$templateFolder = "template_$Template"
+$templateFolder = "template_$($Template.ToLowerInvariant())"
 $scratch = $null
 try {
     # Only the in-memory web script block has no script path.
@@ -83,6 +81,25 @@ try {
     }
     Assert-UnlinkedDirectories $source
     $sourceRoot = $source.FullName
+    $manifest = Get-Item -LiteralPath (Join-Path $source.Parent.FullName 'scripts/payload.txt') -Force
+    if ($manifest.PSIsContainer -or ($manifest.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+        throw 'Missing or linked payload inventory.'
+    }
+    $payloadFiles = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $payloadDirectories = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($path in [IO.File]::ReadAllLines($manifest.FullName)) {
+        if ($path.StartsWith("$templateFolder/", [StringComparison]::Ordinal)) {
+            $relative = $path.Substring($templateFolder.Length + 1)
+            [void]$payloadFiles.Add($relative)
+            while ($relative.Contains('/')) {
+                $relative = $relative.Substring(0, $relative.LastIndexOf('/'))
+                [void]$payloadDirectories.Add($relative)
+            }
+        }
+    }
+    if ($payloadFiles.Count -eq 0) {
+        throw "Empty payload inventory for $templateFolder."
+    }
     $provider = $null
     $drive = $null
     $destinationPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination, [ref]$provider, [ref]$drive)

@@ -24,6 +24,17 @@ missing() { [[ ! -e $1 && ! -L $1 ]]; }
 empty() { [[ -d $1 && -z $(ls -A -- "$1") ]]; }
 contains() { [[ $1 == *"$2"* ]]; }
 bytes() { cmp -s -- "$1" <(printf "$2"); }
+payload_matches() {
+    local source=$1 target=$2 inventory=$3 relative
+    diff -u <(printf '%s\n' "$inventory" | LC_ALL=C sort) <(cd -- "$target" && find . -type f | sed 's#^\./##' | LC_ALL=C sort) || return 1
+    while IFS= read -r relative; do
+        cmp -s -- "$source/$relative" "$target/$relative" || return 1
+    done <<< "$inventory"
+}
+canonical=$(tr -d '\r' < "$repo/scripts/payload.txt")
+if [[ -d $repo/.git || -f $repo/.git ]]; then
+    check 'payload inventory matches tracked template paths' diff -u <(printf '%s\n' "$canonical" | LC_ALL=C sort) <(git -C "$repo" ls-files template_cli template_desktop | LC_ALL=C sort)
+fi
 # Windows programs need Windows paths; elsewhere paths pass through.
 native() { if command -v cygpath > /dev/null; then cygpath -w -- "$1"; else printf '%s' "$1"; fi; }
 
@@ -88,6 +99,10 @@ for variant in cli:template_cli desktop:template_desktop; do
     cp -R -- "$repo/scripts" "$source/scripts"
     cp -- "$repo/.gitignore" "$source/.gitignore"
     cp -- "$repo/$folder/.gitignore" "$template/.gitignore"
+    fixture_payload=$(printf '%s\n' .gitignore ASK_ME.md AGENTS.md .claude/agents/director.md .codex/agents/director.toml .agents/skills/checkpoint/SKILL.md .env.example)
+    printf '%s\n' "$fixture_payload" | sed "s#^#$folder/#" > "$source/scripts/payload.txt"
+    # Approved spelling deliberately differs from the only source entry.
+    printf '%s/.claude/settings.json\n' "$folder" >> "$source/scripts/payload.txt"
     tree=$(fixture_tree "$source" \
         "$folder/ASK_ME.md=Bootstrap instructions" \
         "$folder/AGENTS.md=Shared instructions" \
@@ -96,7 +111,13 @@ for variant in cli:template_cli desktop:template_desktop; do
         "$folder/.agents/skills/checkpoint/SKILL.md=Shared skill" \
         "$folder/.runtime/STATE.md=local fixture" \
         "$folder/.claude/settings.local.json=local fixture" \
-        "$folder/.env.local=local fixture")
+        "$folder/.env.local=local fixture" \
+        "$folder/.env.example=synthetic approved example" \
+        "$folder/.env.sample=unapproved example" \
+        "$folder/config.example=unapproved example" \
+        "$folder/debug.log=local fixture" \
+        "$folder/notes.local=local fixture" \
+        "$folder/.claude/SETTINGS.JSON=case variant")
     git -C "$source" archive --format=tar --prefix=bundle/ "$tree" > "$scratch/snapshot.tar"
     entries=$(tar -tf "$scratch/snapshot.tar")
     check 'archive keeps hidden template directories' contains "$entries" "bundle/$folder/.agents/skills/checkpoint/SKILL.md"
@@ -112,8 +133,12 @@ for variant in cli:template_cli desktop:template_desktop; do
         check "$shell: fresh install has no Git directory" missing "$fresh/.git"
         check "$shell: fresh install copies the template .gitignore" cmp -s -- "$fresh/.gitignore" "$repo/$folder/.gitignore"
         check "$shell: fresh install copies hidden provider directories" test -f "$fresh/.codex/agents/director.toml" -a -f "$fresh/.claude/agents/director.md" -a -f "$fresh/.agents/skills/checkpoint/SKILL.md"
+        check "$shell: archive payload paths and bytes match" payload_matches "$scratch/bundle/$folder" "$fresh" "$fixture_payload"
 
         # Use the unarchived fixture and a real .claude directory to exercise the file exclusion.
+        local_fresh="$scratch/fresh local project $index"
+        installer "$shell" "$source/scripts" "$local_fresh" > /dev/null
+        check "$shell: local payload paths and bytes match despite extra files" payload_matches "$template" "$local_fresh" "$fixture_payload"
         output=$(installer "$shell" "$source/scripts" "$fresh")
         check "$shell: local fixture installation succeeds" test "$?" -eq 0
         check "$shell: visits the existing Claude directory" contains "$output" 'Kept existing .claude/agents/director.md'
@@ -194,9 +219,19 @@ for variant in cli:template_cli desktop:template_desktop; do
 
     printf '# One-line installation from an offline archive\n'
     web=$scratch/web
+    web_payload=$(printf '%s\n' ASK_ME.md .claude/agents/director.md .env.example)
+    web_manifest=$(printf '%s\n' "$web_payload" | sed "s#^#$folder/#")
     web_tree=$(fixture_tree "$web/fixture" \
+        "scripts/payload.txt=$web_manifest
+$folder/.claude/settings.json" \
         "$folder/ASK_ME.md=Bootstrap instructions" \
-        "$folder/.claude/agents/director.md=Claude agent")
+        "$folder/.claude/agents/director.md=Claude agent" \
+        "$folder/.env.example=synthetic approved example" \
+        "$folder/.env.sample=unapproved sample" \
+        "$folder/config.example=unapproved example" \
+        "$folder/debug.log=local fixture" \
+        "$folder/notes.local=local fixture" \
+        "$folder/.claude/SETTINGS.JSON=case variant")
     uri=https://github.com/krsticlazar/multi-agent-project-starter/archive
     pinned_ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     for ref in main "$pinned_ref"; do
@@ -243,6 +278,7 @@ for variant in cli:template_cli desktop:template_desktop; do
         output=$(one_line "$target" "$main")
         check "$shell one-line: installs into the current directory" contains "$output" 'Installed ASK_ME.md'
         check "$shell one-line: installs the archive template" bytes "$target/.claude/agents/director.md" 'Claude agent\n'
+        check "$shell one-line: payload paths and bytes match despite extra files" payload_matches "$web/fixture/$folder" "$target" "$web_payload"
         printf 'User edit\n' > "$target/ASK_ME.md"
         output=$(one_line "$target" "$main")
         check "$shell one-line: rerun reports kept files" contains "$output" 'Kept existing ASK_ME.md'
@@ -281,9 +317,8 @@ for variant in cli:template_cli desktop:template_desktop; do
         check "$shell: a local run without a destination writes nothing" missing "$public/ASK_ME.md"
         target="$public/project $index"
         installer "$shell" "$repo/scripts" "$target" > /dev/null
-        while IFS= read -r relative; do
-            check "$shell: installs $relative unchanged" cmp -s -- "$target/$relative" "$repo/$folder/$relative"
-        done < <(cd -- "$repo/$folder" && find . -type f | sed 's#^\./##')
+        public_payload=$(printf '%s\n' "$canonical" | sed -n "s#^$folder/##p")
+        check "$shell: installed payload paths and bytes match inventory" payload_matches "$repo/$folder" "$target" "$public_payload"
         check "$shell: installs no runtime state" missing "$target/.runtime"
     done
 done

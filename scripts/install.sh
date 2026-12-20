@@ -4,16 +4,18 @@
 # Web: download this script successfully before invoking bash -s -- [cli|desktop] [<project-directory> [full commit hash]] with the downloaded script on stdin. See guides/GETTING_STARTED.md.
 set -eu
 shopt -s dotglob nullglob
+shopt -u nocasematch
 
 install_tree() {
     local source_dir=$1 target_dir=$2 prefix=$3 entry name relative destination
     for entry in "$source_dir"/*; do
         name=${entry##*/}
         relative=$prefix$name
-        case "$name" in
-            .git|.runtime|.env|.env.*|*.key|*.pem) continue ;;
-        esac
-        if [[ $relative == .claude/settings.local.json ]]; then
+        # The inventory uses one path per line.
+        if [[ $relative == *$'\n'* ]]; then
+            continue
+        fi
+        if [[ $payload != *$'\n'"$relative"$'\n'* && $payload != *$'\n'"$relative/"* ]]; then
             continue
         fi
         destination=$target_dir/$name
@@ -21,12 +23,12 @@ install_tree() {
             printf 'Skipped source link %s\n' "$relative"
         elif [[ -L $destination || ( -e $destination && ! -d $destination ) ]]; then
             printf 'Kept existing %s\n' "$relative"
-        elif [[ -d $entry ]]; then
+        elif [[ -d $entry && $payload == *$'\n'"$relative/"* ]]; then
             mkdir -p -- "$destination"
             install_tree "$entry" "$destination" "$relative/"
         elif [[ -e $destination ]]; then
             printf 'Kept existing %s\n' "$relative"
-        elif [[ -f $entry ]]; then
+        elif [[ -f $entry && $payload == *$'\n'"$relative"$'\n'* ]]; then
             (set -o noclobber; cat -- "$entry" > "$destination")
             printf 'Installed %s\n' "$relative"
         else
@@ -37,7 +39,7 @@ install_tree() {
 
 install_starter() {
     local script=${BASH_SOURCE[1]-} repository=multi-agent-project-starter ref pattern='^(main|[0-9a-f]{40})$'
-    local source_path source_root target_root target_parent roots template=cli template_folder
+    local source_path source_root target_root target_parent roots template=cli template_folder payload=$'\n' path manifest
     if [[ $# -gt 0 ]]; then
         template=$1
         shift
@@ -85,6 +87,21 @@ install_starter() {
         exit 2
     fi
     source_root=$(cd -P -- "$source_path" && pwd -P)
+    manifest=$source_root/../scripts/payload.txt
+    if [[ ! -f $manifest || -L $manifest ]]; then
+        printf 'Missing or linked payload inventory.\n' >&2
+        exit 2
+    fi
+    while IFS= read -r path || [[ -n $path ]]; do
+        path=${path%$'\r'}
+        if [[ $path == "$template_folder/"* ]]; then
+            payload+="${path#*/}"$'\n'
+        fi
+    done < "$manifest"
+    if [[ $payload == $'\n' ]]; then
+        printf 'Empty payload inventory for %s.\n' "$template_folder" >&2
+        exit 2
+    fi
     while [[ $target_root != / && $target_root == */ ]]; do
         target_root=${target_root%/}
     done

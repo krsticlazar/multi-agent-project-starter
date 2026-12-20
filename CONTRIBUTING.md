@@ -6,6 +6,7 @@ Keep public repository content in English. Put installable project files under `
 
 - Keep project requirements, plans, and memory independent of provider session history.
 - Put provider-specific arguments only where the current supported formats need them. Link to the provider's documentation and state the version and environment used for any local verification.
+- Keep `scripts/payload.txt` in sync with the tracked files under both template folders (`git ls-files template_cli template_desktop`). Review every inventory change. Both installers copy only the explicitly listed, case-sensitive paths from the selected template.
 - Run the installer checks. They need Bash and Git, work offline in a temporary directory, and check direct, archive-based and one-line installation with Bash and each PowerShell on PATH. On Windows, run them from Git Bash.
 
   ```sh
@@ -16,7 +17,7 @@ Keep public repository content in English. Put installable project files under `
 
 ## Versioned archives
 
-Use Conventional Commits and Semantic Versioning with `vX.Y.Z` tags. Keep changes under **Unreleased** in [the changelog](CHANGELOG.md) until a release owner assigns a version. The package is a source snapshot that includes the installer and both template payloads. The installer copies only `template_cli/` or `template_desktop/`, whichever it is asked for. GitHub can generate ZIP and tar archives from the chosen tag. The following command prepares a ZIP from an existing tag without a remote action.
+Use Conventional Commits and Semantic Versioning with `vX.Y.Z` tags. Keep changes under **Unreleased** in [the changelog](CHANGELOG.md) until a release owner assigns a version. The package is a source snapshot that includes the installer, payload inventory, and both template payloads. The installer copies the approved paths for `template_cli/` or `template_desktop/`, whichever it is asked for. GitHub can generate ZIP and tar archives from the chosen tag. The following command prepares a ZIP from an existing tag without a remote action.
 
 ```sh
 git archive --format=zip --prefix=multi-agent-project-starter-vX.Y.Z/ -o multi-agent-project-starter-vX.Y.Z.zip vX.Y.Z
