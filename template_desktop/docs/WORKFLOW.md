@@ -29,8 +29,8 @@ Read targeted sources and diffs. Keep transcripts and wholesale repository scans
 ## Approval and execution
 
 1. After [Bootstrap](../ASK_ME.md), the user brings a request to the Director. The Director clarifies outcomes and constraints and updates [PROJECT.md](../PROJECT.md).
-2. For initial planning or major changes, start the Planner with a clean brief. The Planner returns the roadmap in the [plan format](../PLAN.md#phases-and-completion-checks) to the Director, who starts step 3 only after the user approves it. Record approvals in [PLAN.md](../PLAN.md#execution-approvals).
-3. Confirm the Orchestrator's provider, model, effort and Desktop preference explicitly before launch. Verify the created session's role, checkout, effective model and effort, requested Desktop project, and shared pause state. Supply the complete approved plan, constraints and parent route. Assign only one explicitly authorized phase or slice. Stop at its end or before any operation that needs separate approval.
+2. For initial planning or major changes, start the Planner with a clean brief. The Planner returns the roadmap in the [plan format](../PLAN.md#phases-and-completion-checks) to the Director. Complete the [revision approval and publication rules](#plan-revisions-and-patch-integration) before step 3.
+3. Confirm the Orchestrator's provider, model, effort and Desktop preference explicitly before launch. Verify the created session's role, checkout, effective model and effort, requested Desktop project, and shared pause state. Supply the approved revision ID, canonical plan reference, constraints and parent route. Assign only one explicitly authorized phase or slice. Stop at its end or before any operation that needs separate approval.
 4. The Director assigns a stable request ID, such as `REQ-001`, and hands the Orchestrator a request-level `TASK` before individual task IDs exist. The Orchestrator checks the approved scope. It allocates task IDs `TASK-001`, `TASK-002` and so on in the [Task Index](../tasks/INDEX.md), identifies dependencies, and assigns ownership. Use the [task template](../tasks/TEMPLATE.md) where a durable record is useful. A small subordinate action can inherit its parent's task ID when it reports within the same session.
 5. The Orchestrator delegates directly by default. Add a Boss only when two or more concurrent streams need a combined result, more than one worktree patch needs coordination, or an independent review has several distinct questions. Choose the [worker model](MODELS.md#worker-fit) for the actual assignment. Workers can delegate independent, narrower subproblems within native limits. Start two or three independent workers at most by default. Every delegate needs the goal, expected output, ownership, scope, constraints, references, relevant installed [add-ons](PLUGINS.md), dependencies, acceptance checks and parent route. When a harness cannot spawn at the required depth, run the narrower work in the existing worker or let its parent spawn the child directly.
 6. A worker confirms the scope, performs and verifies the assignment, and reports to its parent. Dependents start after inputs are available. Checkpoint before handing off. Verify against the relevant plan and user requirements before closing a task or integrating a change.
@@ -65,13 +65,22 @@ Record observable usage and rework in the task record when useful. At a phase bo
 | `ASK_ME.md` | Starter maintainers |
 | `AGENTS.md`, `CLAUDE.md`, `docs/WORKFLOW.md`, `docs/REVIEW.md`, role instructions, provider configuration | Bootstrap or owner-approved revision |
 | `PROJECT.md`, `tasks/QUEUE.md` | Director |
-| `PLAN.md`, `docs/ARCHITECTURE.md` | Planner. Director records plan approval. Orchestrator updates the execution checklist. |
+| `PLAN.md` goals, components, phases and risks, `docs/ARCHITECTURE.md` | Planner |
+| `PLAN.md` revision table and execution approvals | Director |
+| `PLAN.md` execution checklist | Orchestrator |
 | `MEMORY.md`, `docs/DECISIONS.md`, `tasks/INDEX.md` | Orchestrator |
 | `docs/MODELS.md`, `docs/PLUGINS.md` | Bootstrap or owner-approved revision. |
 | `tasks/TASK-XXX.md` | Assigned worker. Orchestrator allocates the ID and assignment. |
 | Private session notes | One designated writer updates `.runtime/STATE.md` in the primary checkout. The Orchestrator owns `.runtime/subagents.md`. [Communication guide](COMMUNICATION.md#private-session-notes-and-project-pause) |
 
 Other agents propose edits to the writer. Separate the task document's lifecycle from the worker's session lifecycle. An interrupted session can be replaced while its task remains in progress or paused.
+
+### Plan revisions and patch integration
+
+1. The Planner prepares the proposed Planner-owned plan sections in a revision-specific draft in `.runtime/plans/`. Give each submitted draft a unique revision ID and keep its content immutable. Any change requires a new ID. Return the ID, draft path and SHA-256 hash to the Director. Hash only the Planner-owned sections in plan order, including their headings, joined by a single blank line, encoded as UTF-8 without a BOM with LF line endings and one final newline.
+2. The Director presents that revision to the owner and records the ID, draft reference, hash and approval evidence in [PLAN.md](../PLAN.md#execution-approvals). Record phase or slice authorization separately for the same revision. The Planner verifies the approved draft hash, then updates only the Planner-owned sections of the canonical plan to match it. Preserve the approval records and execution checklist. The Director verifies that the published content matches the approved draft and marks the current revision in the revision table.
+3. Before any execution dispatch, including direct execution or delegated work, verify the current revision ID, compare the hash of the published Planner-owned sections with the approved hash and check authorization for that revision and scope. This also works in a fresh checkout without the private draft. If the content, revision or authorization does not match, stop and ask the Director to reconcile the records. Previous approvals do not authorize changed plan content.
+4. The Orchestrator is authorized to apply reviewed worker patches in the integration checkout as part of coordination. Follow the [worktree procedure](WORKTREES.md), including assigned path checks, diff review, patch applicability, conflict handling and verification of the integrated result. Keep existing owner approvals, required independent reviews and Git publishing rules in force. Delegate implementation and required tests to workers.
 
 ## Events and escalation
 
