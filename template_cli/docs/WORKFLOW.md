@@ -12,14 +12,16 @@ Run the shell-specific examples below from the session root. Replace the upperca
 | Planner | Claude Code `opus`, effort `high`, plan mode | Initial plan and major changes |
 | Orchestrator | Claude Code `sonnet`, effort `medium` | Tasks, briefs, workers, integration and Git |
 | Reviewer | Claude Code `opus`, effort `high` | One review per completed phase |
-| Worker | Codex `gpt-6.2-sol`, effort `medium` | Features, debugging, refactoring, research and anything that needs judgment |
-| Light worker | Codex `gpt-6-luna`, effort `medium` | Mechanical edits, boilerplate, search, simple tests and docs with a deterministic check |
+| Worker | Codex `gpt-6.2-sol`, effort `medium` | Bounded work, including scripts, tests, documentation, debugging and features |
+| Cross-cutting worker | Codex `gpt-6.3-astra` | Hard work spanning multiple components |
 
-`PROJECT.md` records the owner's choices, which override these defaults. When either worker fits and the brief has a deterministic check, choose Luna. Use `codex debug models` to discover model and effort selectors. A successful run probes only the tested combination, and an unsupported effort can still exit 0. Use Astra only when the owner asks. Use a Claude subagent (Sonnet) only for a second opinion when needed.
+`PROJECT.md` records the owner's choices, which override these defaults. Start bounded work at medium effort and escalate the same task to high only after a failed review. Reserve Astra workers for hard cross-cutting work and use them only with owner authorization. Use `codex debug models` to discover model and effort selectors. A successful run probes only the tested combination, and an unsupported effort can still exit 0. Use a Claude subagent (Sonnet) only for a second opinion when needed.
 
 ## Plan
 
 For work larger than one task, the Planner proposes numbered phases (`Phase 0`, `Phase 1`) with numbered steps (`1.1`, `1.2`), each with an observable check. Mark critical steps: security, authentication, secrets, sensitive data, migrations, deletions, public contracts, payments and deployment. `PLAN.md` holds the approved plan, each step's task ID and status, decisions, and one-line review lessons.
+
+Start each phase with a fresh parent session (the Orchestrator or an owner-approved Astra parent). Hand off dispatch only after the previous parent has stopped dispatching. Recover the checkpoint from `PLAN.md` and reconcile active attempts before assigning work. Update progress after each task and commit verified changes when the Git control mode permits so a usage limit cannot erase the handoff.
 
 ## Worker permissions
 
@@ -27,7 +29,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
 
 ## Run a worker
 
-1. Take the next task ID, such as `TASK-001`, and write `.runtime/tasks/TASK-001/brief.md`:
+1. The parent analyzes the task, then takes the next task ID, such as `TASK-001`, and writes a short, self-contained `.runtime/tasks/TASK-001/brief.md` before delegating implementation and tests:
    - the goal and an acceptance check that can be rerun
    - the files or areas the worker may change, and what it must not touch
    - the context to read (paths, decisions, constraints), without transcripts
@@ -67,7 +69,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    - Use `status.md`, the background task state and `exit.txt` to reconcile the attempt. Confirm the process has ended before reading its final files or retrying. If the notification is missing, use the recorded task handle and exit file to recover the result. If the process might still be running, wait or stop it and confirm it has ended. If you cannot determine whether the thread has an active writer, leave the task open.
    - Read only this attempt's `events.jsonl` first and last lines (`head -1`/`tail -1` in Bash, `Get-Content -TotalCount 1`/`Get-Content -Tail 1` in PowerShell). Recover the first event's thread ID if needed and apply the same identity check as at launch. A nonzero exit code or a last `turn.failed` event means failure. Open `stderr.log` for the failure details. Missing exit evidence, contradictory exit evidence, or a last event other than `turn.completed` leaves the attempt interrupted or unresolved. Never count it as a completed run.
    - Require `exit.txt` containing 0, a final `turn.completed` for the current attempt and its own `report.md`. Read the worker's reported status. Record the terminal status and exit evidence in `status.md`, including any failure or interruption.
-   - Treat `COMPLETED` as a claim. Check `git -C "WORKDIR" status --short`, the actual diff (staged and unstaged) and the contents of new task files (flag unexpected paths without opening private files) against the brief, starting state and report. Compare in-scope untracked files with their before-state if they already existed. Require matching changes within scope and independently rerun the acceptance check before accepting the attempt. Record the observed changes and check result in `status.md`. Leave the task open if the evidence does not match or a check fails.
+   - Treat `COMPLETED` as a claim. Check `git -C "WORKDIR" status --short` and the actual diff (staged, unstaged and the full contents of new task files) against the brief, starting state and report. Compare in-scope untracked files with their before-state if they already existed. Flag unexpected paths without opening private files. Independently rerun the acceptance check. The parent evaluates only the diff and test results without rereading whole delegated files. Record the observed changes and check result in `status.md`. Accept only after [independent review](#review-and-integrate). Leave the task open if the evidence does not match or a check fails.
    - Copy the reconciled attempt's `report.md`, `events.jsonl` and `stderr.log` to the task directory for existing readers; remove any earlier snapshot if its corresponding current file is missing. Only the numbered attempt directory and its recorded evidence establish completion.
 5. To answer a question, correct the work or finish an interrupted run, create the next unused attempt directory and write the message to `.runtime/tasks/TASK-001/answer.md`. Save a copy of the answer in the new attempt directory. Reconcile the previous attempt and confirm no active writer before resuming the same thread in the background, using the same status and exit recording as step 3:
 
@@ -91,7 +93,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    exit $workerExit
    ```
 
-   Fill `THREAD_ID`, `MODEL`, `EFFORT` and `WORKDIR` from the worker's line in `.runtime/workers.md`. Pass these values and `WORKER_FLAGS` again to avoid falling back to the user's Codex defaults. Start a new thread only when the old context would mislead.
+   Fill `THREAD_ID`, `MODEL`, `EFFORT` and `WORKDIR` from the worker's line in `.runtime/workers.md`. Update the recorded effort when escalating after a failed review. Pass these values and `WORKER_FLAGS` again to avoid falling back to the user's Codex defaults. Start a new thread only when the old context would mislead.
 
 ## Worker limits
 
@@ -100,9 +102,11 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
 
 ## Review and integrate
 
-Send the Reviewer one message with the phase, the current accepted attempt records, the commit range or working directory and actual task diff (including untracked task files), and the checks the workers reported. Send its fixes to the workers through resume, require acceptance of the new attempt and ask the Reviewer to recheck the blocking fixes. Add a review lesson to `PLAN.md` when a mistake repeats.
+Send each change to one fresh read-only reviewer with only the actual task diff, brief and test output. Resolve blocking findings before acceptance. After fixes, rerun the checks and send the revised change to a fresh reviewer.
 
-Within a phase, a larger Luna diff can get a quick Sol review, run in the background like a worker. Then read `review.md`:
+For the separate phase review, send the Reviewer one message with the phase, the current accepted attempt records, the commit range or working directory and actual task diff (including untracked task files), and the checks the workers reported. Send its fixes to the workers through resume, require acceptance of the new attempt and ask the Reviewer to recheck the blocking fixes. Add a review lesson to `PLAN.md` when a mistake repeats.
+
+The following read-only commands remain available for the separate whole-phase review of an isolated checkout. Then read `review.md`:
 
 Git Bash:
 
@@ -130,7 +134,7 @@ Integrate one task at a time:
 
 ## Usage limits
 
-A Codex `turn.failed` or `error` event that mentions a usage or rate limit, or a Claude usage limit, pauses the project. Start no new workers. Let running ones finish, record open tasks and their status in `PLAN.md`, and tell the Director, with the reset time if the provider states one. After the reset, resume the open threads. Never switch to paid API credits without the owner's approval.
+A Codex `turn.failed` or `error` event that mentions a usage or rate limit, or a Claude usage limit, pauses the project. Start no new workers. Let running ones finish, record open tasks and their status in `PLAN.md`, and tell the Director, with the reset time if the provider states one. After the reset, recover the checkpoint and resume the open threads. Never switch to paid API credits without the owner's approval.
 
 ## Records
 
