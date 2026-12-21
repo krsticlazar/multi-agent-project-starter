@@ -6,7 +6,7 @@ Both modes currently support native Windows only. CLI mode requires both Claude 
 
 Keep the project and its sessions in the same Windows environment. Git is optional for a local workspace without a repository. Repository layout, repository inspection, cloning and publishing require Git. Worktrees require an application repository with a valid base commit. Without Git, initialize an ordinary application subfolder and use direct tasks and sequential handoffs.
 
-CLI mode also requires Claude Code 2.1.234 or later for Windows peer discovery and messaging. In Desktop mode, check only the selected providers and handoff routes. Moving a Claude CLI session to Desktop requires Claude Code 2.1.285 or later (2.1.334 or later on Windows ARM64) and Claude Desktop. See [session communication](../template_desktop/docs/COMMUNICATION.md) for transport requirements. Complete required tool and sign-in checks before Bootstrap changes project files.
+CLI mode also requires Claude Code 2.1.354 or later on Windows for Opus 5.6, Sonnet 5.6 and native peer messaging. In Desktop mode, check only the selected providers and handoff routes. Moving a Claude CLI session to Desktop requires Claude Code 2.1.285 or later (2.1.334 or later on Windows ARM64) and Claude Desktop. See [session communication](../template_desktop/docs/COMMUNICATION.md) for transport requirements. Complete required tool and sign-in checks before Bootstrap changes project files.
 
 ## Download and install
 

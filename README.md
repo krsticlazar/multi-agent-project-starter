@@ -82,7 +82,7 @@ Key points:
 * CLI mode: Windows, Claude Code and the Codex CLI, both signed in, and preferably Windows Terminal
 * Desktop mode: one signed-in AI coding client, OpenAI Codex or Claude Code
 * Git is optional for a local workspace without a repository. Repository layout and Git operations require Git. Worktrees also require a valid base commit.
-* CLI mode requires Claude Code 2.1.234 or later on Windows for native peer discovery and messaging.
+* CLI mode requires Claude Code 2.1.354 or later on Windows. The `opus` and `sonnet` defaults need it to run Opus 5.6 and Sonnet 5.6, and it includes native peer discovery and messaging.
 * Desktop mode: each selected provider must support the agreed handoff route. For automatic mixed-provider handoffs to Claude, install [session-peer](https://pypi.org/project/session-peer/) with `uv tool install session-peer`. Keep user settings unchanged. Relay messages manually unless the owner explicitly authorizes delivery for a specific receiving session.
 * Moving a Claude CLI session to Desktop requires Claude Code 2.1.285 or later (2.1.334 or later on Windows ARM64) and Claude Desktop. See the [handoff procedure](template_desktop/docs/COMMUNICATION.md#launch-claude-code-from-codex).
 

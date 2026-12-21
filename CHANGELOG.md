@@ -27,6 +27,7 @@ This project follows Semantic Versioning.
 
 ### Changed
 
+- CLI mode now requires Claude Code 2.1.354 or later, the first version whose `opus` and `sonnet` aliases run Claude Opus 5.6 and Sonnet 5.6. Role models and effort levels are unchanged.
 - CLI Bootstrap now asks separately about Codex worker permissions. The worker check, launch and resume use the recorded choice, defaulting to the workspace sandbox.
 - The add-on guide includes an opt-in Context Mode entry for long Claude Code test runs.
 - Both modes: the Director shows the owner a short phase summary with the plan file path and starts execution only after the owner approves.
