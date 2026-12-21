@@ -70,4 +70,77 @@ sync_section template_desktop/AGENTS.md template_cli/AGENTS.md '<!-- shared:engi
 sync_section template_desktop/docs/PLUGINS.md template_cli/docs/PLUGINS.md '<!-- shared:catalog -->' '<!-- /shared:catalog -->'
 skill=skills/project-checkpoint/SKILL.md
 sync_section "template_desktop/.agents/$skill" "template_desktop/.claude/$skill" --- ---
+sync_section .ignore template_desktop/.ignore '# shared:discovery' '# /shared:discovery'
+
+# Claude's simple frontmatter and Markdown body are the source for Codex.
+for source in template_desktop/.claude/agents/*.md; do
+    name=${source##*/}
+    target=template_desktop/.codex/agents/${name%.md}.toml
+    # Reject unfamiliar TOML layouts before writing, including provider-only fields.
+    LC_ALL=C awk '
+        /[[:cntrl:]]/ { exit 1 }
+        NR == 1 && /^name = "([^"\\]|\\.)*"$/ { next }
+        NR == 2 && /^description = "([^"\\]|\\.)*"$/ { next }
+        NR == 3 && /^developer_instructions = "([^"\\]|\\.)*"$/ { next }
+        { exit 1 }
+        END { if (NR != 3) exit 1 }
+    ' "$target" || {
+        echo "Unsupported adapter layout in $target; reconcile provider-specific content first" >&2
+        exit 1
+    }
+    LC_ALL=C awk '
+        function implicit_scalar(value) {
+            return tolower(value) ~ /^(null|true|false|yes|no|on|off|y|n)$/
+        }
+        function quote(value,    i, c, result) {
+            for (i = 1; i <= length(value); i++) {
+                c = substr(value, i, 1)
+                if (c == "\\" || c == "\"") result = result "\\" c
+                else if (c == "\n") result = result "\\n"
+                else if (c == "\t") result = result "\\t"
+                else result = result c
+            }
+            return "\"" result "\""
+        }
+        NR == 1 && $0 == "---" { next }
+        NR == 2 && /^name: [a-zA-Z][a-zA-Z0-9_-]*$/ { name = substr($0, 7); next }
+        NR == 3 && /^description: [a-zA-Z][a-zA-Z0-9 .,_()!?\/-]*$/ && $0 !~ / $/ {
+            description = substr($0, 14)
+            next
+        }
+        NR == 4 && $0 == "---" { next }
+        NR == 5 && $0 == "" { next }
+        NR <= 5 { exit 1 }
+        {
+            line = $0
+            gsub(/\t/, "", line)
+            if (line ~ /[[:cntrl:]]/) exit 1
+            body = body (NR == 6 ? "" : "\n") $0
+        }
+        END {
+            if (NR < 6 || !name || !description || !body || implicit_scalar(name) || implicit_scalar(description)) exit 1
+            print "name = " quote(name)
+            print "description = " quote(description)
+            print "developer_instructions = " quote(body)
+        }
+    ' "$source" > "$tmp" || {
+        echo "Unsupported adapter layout in $source" >&2
+        exit 1
+    }
+    if ! cmp -s -- "$tmp" "$target"; then
+        if [[ $mode == --write ]]; then
+            cp -- "$tmp" "$target"
+        else
+            echo "Out of sync: $target. Run bash scripts/sync-shared.sh --write" >&2
+            status=1
+        fi
+    fi
+done
+for target in template_desktop/.codex/agents/*.toml; do
+    name=${target##*/}
+    if [[ ! -f template_desktop/.claude/agents/${name%.toml}.md ]]; then
+        echo "Missing Claude adapter for $target" >&2
+        status=1
+    fi
+done
 exit "$status"
