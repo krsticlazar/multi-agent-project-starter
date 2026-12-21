@@ -15,7 +15,7 @@ Run the shell-specific examples below from the session root. Replace the upperca
 | Worker | Codex `gpt-6.2-sol`, effort `medium` | Features, debugging, refactoring, research and anything that needs judgment |
 | Light worker | Codex `gpt-6-luna`, effort `medium` | Mechanical edits, boilerplate, search, simple tests and docs with a deterministic check |
 
-`PROJECT.md` records the owner's choices, which override these defaults. When either worker fits and the brief has a deterministic check, choose Luna. `codex debug models` lists the models and efforts the account accepts. Use Astra only when the owner asks. Use a Claude subagent (Sonnet) only for a second opinion when needed.
+`PROJECT.md` records the owner's choices, which override these defaults. When either worker fits and the brief has a deterministic check, choose Luna. Use `codex debug models` to discover model and effort selectors. A successful run probes only the tested combination, and an unsupported effort can still exit 0. Use Astra only when the owner asks. Use a Claude subagent (Sonnet) only for a second opinion when needed.
 
 ## Plan
 

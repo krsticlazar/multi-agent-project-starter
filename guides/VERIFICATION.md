@@ -82,7 +82,9 @@ Checked on 2026-12-12 on native Windows 11 with Codex CLI 0.175.0, Claude Code 2
 - **Claude side.** `claude --dangerously-skip-permissions --model opus --effort medium -p ...` ran on `claude-opus-5-5`. The README prompt in an installed `template_cli` made Bootstrap inspect the project, change nothing, and ask the Git questions first.
 - **End to end (earlier single-lead design, replaced by the four sessions below).** In projects installed with the CLI installer, a `claude -p` lead on Opus medium read only the installed files and the request. For one task it wrote a brief, ran a Luna worker through `cmd /c`, checked the diff and reran the test (66 s). For two approved parallel tasks it made two worktrees, ran two Luna workers at once, then committed each to `main` with the configured identity and no AI trailer, merged them one at a time, reran both tests and removed the worktrees (102 s). Earlier drafts taught two fixes: the lead wrote the code itself until its instructions told it to delegate even small changes, and it read the task files before the notice arrived until the workflow said to wait.
 
-Docs versus tests: the Codex docs say resume reuses the sandbox, which it did not here. The December 17 check confirmed the listing for `gpt-6.3-astra` only. It did not run a worker with that model. The CLI help marks `-c` as deprecated, but no dedicated effort flag exists and `-c model_reasoning_effort=...` works.
+Docs versus tests: the Codex docs say resume reuses the sandbox, which it did not here. Reapply the model, effort, sandbox and working directory on every CLI resume. The December 17 check confirmed the discovery listing for `gpt-6.3-astra` only. A live probe covers only the tested combination, and an unsupported effort can exit 0. In Codex CLI 0.179.0, `-c` is marked deprecated. Continue using `-c model_reasoning_effort=...` because no dedicated effort flag exists in that version.
+
+The Desktop template uses `[agents] max_concurrent_threads_per_session`, the canonical key in the Codex 0.179.0 configuration schema.
 
 **Untested:** a real usage limit message, Linux and macOS, and closing the Orchestrator's terminal while workers run.
 

@@ -1,6 +1,8 @@
 # Model choices
 
-Bootstrap records the actual operating profile here. Native adapters inherit the selected model unless the launcher or supported spawn tool supplies a model. Select the provider for each new independent session from the agreed profile. Change choices only with user approval.
+Bootstrap records the actual operating profile here. Select the provider for each new independent session from the agreed profile. Change choices only with user approval.
+
+For these unpinned [Codex agents](https://learn.chatgpt.com/docs/agent-configuration/subagents), explicit spawn settings take precedence over `[agents]` defaults, then parent values. Selecting a model at spawn or through those defaults without specifying effort at either level uses that model's default effort. A custom agent file overrides each setting it pins and preserves the others. Pass both approved selectors explicitly when supported.
 
 ## Active configuration
 
@@ -83,5 +85,5 @@ Independent code review uses a reviewer at least one tier above the writer in th
 
 These are role tiers for this workflow. Benchmark scores and API prices cannot establish subscription access, quotas, or review quality at the chosen effort. Actual availability and effort support depend on the signed-in client. Stay within the user's selected provider set.
 
-- Codex documents `gpt-6.2-sol`, `gpt-6.3-astra` and `gpt-6-luna`. Choose through the model picker or use `codex --model MODEL -c model_reasoning_effort=EFFORT` with values the installed client lists for that model. For compatible subagent tools, pass the approved model and effort at spawn. [Model reference](https://learn.chatgpt.com/docs/models) · [CLI reference](https://learn.chatgpt.com/docs/cli/reference)
-- Claude Code accepts aliases such as `sonnet`, `opus`, `haiku` and `fable` where available. Choose with the provider UI or `claude --model MODEL --effort EFFORT` when those settings are supported. Native subagents may inherit the parent's model. Verify the chosen model and effort before recording an override. [Model configuration](https://code.claude.com/docs/en/model-config) · [Subagent selection](https://code.claude.com/docs/en/sub-agents#choose-a-model)
+- Codex documents `gpt-6.2-sol`, `gpt-6.3-astra` and `gpt-6-luna`. Choose through the model picker or use `codex --model MODEL -c model_reasoning_effort=EFFORT` with values the installed client lists for that model. Use `codex debug models` for discovery. A successful run probes only the tested combination. An unsupported effort can still exit 0. On CLI resume, explicitly pass the approved model, effort, sandbox and working directory again. [Model reference](https://learn.chatgpt.com/docs/models) · [CLI reference](https://learn.chatgpt.com/docs/cli/reference)
+- Claude Code accepts aliases such as `sonnet`, `opus`, `haiku` and `fable` where available. Choose with the provider UI or `claude --model MODEL --effort EFFORT` when those settings are supported. Native subagents may inherit the parent's model. Pass the chosen model, effort, permission mode and settings again on CLI resume from the recorded working directory. Verify the chosen model and effort before recording an override. [Model configuration](https://code.claude.com/docs/en/model-config) · [Subagent selection](https://code.claude.com/docs/en/sub-agents#choose-a-model)
