@@ -66,23 +66,15 @@ Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
 
 For CLI mode, follow the [Claude Code launch instructions](../README.md#cli-mode-recommended) from the destination. Once the four sessions answer, talk to the Director and follow the [CLI workflow](../template_cli/docs/WORKFLOW.md).
 
-For Desktop mode, open the destination in a new session. Select a model and effort from the [model guide](../template_desktop/docs/MODELS.md), then send the following prompt.
-
-```text
-Read ASK_ME.md and follow its instructions to initialize and configure this project.
-```
+For Desktop mode, follow the [launch instructions and Bootstrap prompt](../README.md#desktop-mode) from the destination. See the [model guide](../template_desktop/docs/MODELS.md) for model and effort choices.
 
 Install the starter into the folder you will start sessions from. For the workspace layout this is the outer folder, and Bootstrap clones or creates the application repository inside it, or uses an ordinary application subfolder for local work without Git. See [two layouts](../README.md#two-layouts).
 
-Answer the short configuration interview. Bootstrap records the project description and constraints, signs off its own setup, and gives Director a narrow handoff. Review any provider configuration changes before trusting project-local settings. Follow the reported Director link or ID if the current client exposes it. Otherwise start a new session from the same project root and paste the handoff prompt Bootstrap provides.
-
-You can use Codex for every role, Claude Code for every role, or assign a provider to each role. For example, use Claude Code to plan and use Codex to execute, then exchange a short handoff and the shared plan through the [communication workflow](../template_desktop/docs/COMMUNICATION.md).
+Answer the configuration interview and review provider configuration changes before trusting project-local settings. Desktop mode supports one provider or mixed providers. See the [communication workflow](../template_desktop/docs/COMMUNICATION.md) for handoffs.
 
 ## Run one small project task
 
-In Desktop mode, tell Director what you want and how you will know it works. Ask it to record deferred ideas in the idea queue. Director routes authorized work to the Orchestrator and brings in Planner for initial architecture or larger changes. Approve a draft plan through Director before implementation starts. The Orchestrator records work in `tasks/INDEX.md` and reports review and verification separately through Director. Review changes locally and decide when to commit or push.
-
-Authorized handoffs between roles use each provider's native CLI. [Native CLI procedures](../template_desktop/docs/COMMUNICATION.md#provider-routing)
+In Desktop mode, tell Director what you want and how you will know it works. Follow the [workflow](../template_desktop/docs/WORKFLOW.md) for planning, approval and review, and the [communication procedures](../template_desktop/docs/COMMUNICATION.md#provider-routing) for manual and authorized automated handoffs.
 
 ## Upgrade a customized installation
 

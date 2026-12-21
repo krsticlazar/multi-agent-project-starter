@@ -170,12 +170,12 @@ The workflow and the project files below are Desktop mode. For CLI mode, see the
 
 ### Workflow
 
-1. **Director** clarifies requirements in your preferred language and records deferred ideas in `tasks/QUEUE.md`.
-2. **Planner** proposes architecture, milestones, and acceptance criteria. Director brings the plan to you for approval.
-3. **Orchestrator** delegates approved work directly by default, maintains the task index and memory, and reports independent review and acceptance checks separately. Optional Bosses coordinate parallel streams, multiple patches or distinct review questions.
-4. **Supervisor** gives one scoped opinion when a [consultation trigger](template_desktop/docs/WORKFLOW.md#events-and-escalation) and owner approval apply. Director reports outcomes and brings consequential decisions to you.
+1. **Director** clarifies requirements and brings decisions to you.
+2. **Planner** proposes architecture, milestones and acceptance criteria.
+3. **Orchestrator** coordinates approved implementation, reviews and verification.
+4. **Supervisor** is available for scoped consultations.
 
-The project documents carry progress across sessions, and the provider CLIs carry authorized handoffs using the recipient's native session ID. See [the operational workflow](template_desktop/docs/WORKFLOW.md) and [session communication](template_desktop/docs/COMMUNICATION.md).
+The project documents carry progress across sessions. See the [workflow and role rules](template_desktop/docs/WORKFLOW.md) and [manual and authorized automated handoffs](template_desktop/docs/COMMUNICATION.md).
 
 ### Project files
 
