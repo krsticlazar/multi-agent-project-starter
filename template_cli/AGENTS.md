@@ -19,9 +19,11 @@ In the workspace layout the application repository is a subfolder and this folde
 6. Report only checks you actually ran, with their real result.
 7. Use installed add-ons from `docs/PLUGINS.md` when they fit. Install or enable new ones only with owner approval.
 
+<!-- shared:engineering -->
 ## Karpathy guidelines
 
 - Think first. State key assumptions and clarify ambiguities that could change the solution.
 - Prefer simplicity. Write the least that achieves the goal. Avoid extra features and abstractions without a clear need.
 - Change surgically. Follow the project's style and touch only the code the task requires. Remove unused parts that your own change leaves behind.
 - Work toward a verifiable goal. Define how success will be checked, then iterate on the change and the check until you get the required result. For multi-step tasks, tie each important step to a check.
+<!-- /shared:engineering -->

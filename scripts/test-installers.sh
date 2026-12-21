@@ -34,6 +34,7 @@ payload_matches() {
         cmp -s -- "$source/$relative" "$target/$relative" || return 1
     done <<< "$inventory"
 }
+check 'standalone template sections match their shared sources' "$BASH" "$repo/scripts/sync-shared.sh" --check
 canonical=$(tr -d '\r' < "$repo/scripts/payload.txt")
 if [[ -d $repo/.git || -f $repo/.git ]]; then
     tracked=$(git -C "$repo" ls-files template_cli template_desktop | LC_ALL=C sort)

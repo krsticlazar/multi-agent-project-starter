@@ -24,11 +24,13 @@ In the workspace layout the application repository is a subfolder and this folde
 9. Choose worker and reviewer models from the [project profile](docs/MODELS.md). Report only findings you verified and checks you actually ran. Apply the [closure rules](docs/WORKFLOW.md#review-and-verification) before marking work complete.
 10. Check [add-ons](docs/PLUGINS.md) for an installed plugin, MCP server or skill that fits the task and follow its notes. Install or enable new add-ons only with owner approval.
 
+<!-- shared:engineering -->
 ## Karpathy guidelines
 
 - Think first. State key assumptions and clarify ambiguities that could change the solution.
 - Prefer simplicity. Write the least that achieves the goal. Avoid extra features and abstractions without a clear need.
 - Change surgically. Follow the project's style and touch only the code the task requires. Remove unused parts that your own change leaves behind.
 - Work toward a verifiable goal. Define how success will be checked, then iterate on the change and the check until you get the required result. For multi-step tasks, tie each important step to a check.
+<!-- /shared:engineering -->
 
 For requirements, start with [PROJECT.md](PROJECT.md). For architecture and execution, see [PLAN.md](PLAN.md), [architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS.md) as needed. [MEMORY.md](MEMORY.md) and the [Task Index](tasks/INDEX.md) contain compact continuity records. [Model choices](docs/MODELS.md) and [add-ons](docs/PLUGINS.md) are project-specific.

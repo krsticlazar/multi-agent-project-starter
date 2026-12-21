@@ -32,7 +32,8 @@ This project follows Semantic Versioning.
 - Both modes: the Director shows the owner a short phase summary with the plan file path and starts execution only after the owner approves.
 - CLI mode: the owner approves through the Director, which relays the answer. A new Git control mode, agent, lets the Orchestrator commit and push on its own.
 - The CLI mode no longer keeps Bootstrap as a single lead. Bootstrap separates unattended messaging from isolated Director and Orchestrator permission bypass, disables the [retiring Advisor tool](https://code.claude.com/docs/en/advisor) even for older registries, and ends after the four sessions answer. A project set up with the single lead needs the new template files and a new Bootstrap run.
-- Bootstrap ends with one more question in both modes, "Anything else to note before we start?", and records the answer under Owner notes in `docs/PLUGINS.md`.
+- Both templates ship synchronized copies of the common interview, engineering guidelines and add-on catalog. Desktop checkpoint discovery metadata comes from the shared skill. Installer tests check for drift.
+- Bootstrap records add-on readiness separately from the catalog. It keeps sanitized pasted notes and the answer to "Anything else to note before we start?" in `.runtime/owner-notes.md` after private path checks. Only owner-approved summaries may be shared.
 - The CLI worker commands use `MODEL`, `EFFORT` and `WORKDIR` placeholders, including `-C` on resume, and the Orchestrator treats a last `events.jsonl` line other than `turn.completed` as an interrupted run. Workers leave secret files unopened unless the brief names them, research goes to Codex workers, and repeated text is gone from the CLI template.
 - `bash scripts/test-installers.sh` checks both installers with both templates without requiring Python.
 - The Desktop template moved to `template_desktop/`.

@@ -4,7 +4,7 @@ Record optional additions in the project's `docs/PLUGINS.md` during Bootstrap. C
 
 ## Default list
 
-Both [CLI](../template_cli/docs/PLUGINS.md) and [Desktop](../template_desktop/docs/PLUGINS.md) ship a default list. To reuse your own list, edit the template in your fork or paste entries during Bootstrap. The installers only copy files. Bootstrap checks readiness for the selected providers and clients and asks before installing anything.
+Both [CLI](../template_cli/docs/PLUGINS.md) and [Desktop](../template_desktop/docs/PLUGINS.md) ship the same default catalog. To customize it in a fork, follow the [sync instructions](../CONTRIBUTING.md#changes). For an installed project, put selected tools and approved additions under **Project readiness**. Bootstrap keeps sanitized pasted notes in `.runtime/owner-notes.md` after private path checks. The installers only copy files. Bootstrap checks readiness for the selected providers and clients and asks before installing anything.
 
 ## Verify readiness
 
@@ -24,10 +24,10 @@ claude plugin install context-mode --marketplace mksglu/context-mode --scope loc
 
 The plugin is local to this project. Claude Code adds the marketplace to user settings if it is missing. For [Context Mode v2.2.21](https://github.com/mksglu/context-mode/blob/v2.2.21/README.md) on Windows, verify Node.js 24.15.0 or later and Git for Windows. Restart Claude Code, check `claude plugin list`, run `/ctx-doctor` and check tool availability and required hooks in the intended session. If an approved update is needed, use `claude plugin update context-mode@context-mode` and repeat the checks.
 
-Paste the entry below under **Add-ons** in the project's `docs/PLUGINS.md`. Keep `Pending` until readiness is verified for the selected client and scope.
+Paste the entry below under **Project readiness** in the project's `docs/PLUGINS.md`. Add a `Pending` line for each selected provider, client and scope until readiness is verified.
 
 ```markdown
-### Context Mode · Pending
+### Context Mode
 
 Claude Code only in this starter. Keep RTK enabled. Use Context Mode for long test runs with sanitized output. It stores output locally, so keep secrets and .env contents out of commands, logs and indexed files. [Source](https://github.com/mksglu/context-mode) (Elastic-2.0)
 
