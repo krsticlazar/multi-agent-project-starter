@@ -7,11 +7,13 @@ Bootstrap records selected tools and readiness for each selected provider, clien
 <!-- shared:catalog -->
 ## Add-ons
 
+Use the command or skill identifier exposed in the worker's session and verify any required hooks. Codex examples include plugin skills (`$plugin:skill`) and standalone skills (`$skill`).
+
 ### Ponytail
 
 Claude Code, Codex. Makes agents reuse existing code and make the smallest change that meets the request. [Source](https://github.com/DietrichGebert/ponytail) (MIT)
 
-- `/ponytail [lite|full|ultra|off]` · Codex `$ponytail:ponytail`: switch the session mode, or show it without an argument.
+- `/ponytail [lite|full|ultra|off]` · Codex `$ponytail:ponytail`: switch the session mode. Without an argument, enable the default mode if off or report the current level if enabled.
 - `/ponytail-review [target]` · Codex `$ponytail:ponytail-review`: review uncommitted, staged or branch changes, files or a PR URL.
 - `/ponytail-audit [scope]` · Codex `$ponytail:ponytail-audit`: audit the repo or a folder and rank the findings.
 - `/ponytail-debt [marker]` · Codex `$ponytail:ponytail-debt`: list `shortcut:` comments or another marker.
@@ -22,11 +24,13 @@ Claude Code, Codex. Makes agents reuse existing code and make the smallest chang
 
 Claude Code, Codex. Clarify a plan, turn decisions into a spec or tickets, or diagnose a hard bug. [Source](https://github.com/mattpocock/skills) (MIT)
 
-- `/grill-me` · Codex `$grilling`: interview about the plan at the start of planning.
-- `/setup-matt-pocock-skills` (Claude Code, separate session): one-time project setup when needed.
-- `/to-spec` · Codex `$to-spec`: write the spec once decisions are settled.
-- `/to-tickets` · Codex `$to-tickets`: split a plan or spec into tickets.
+- `/grill-me` calls the `grilling` interview skill. In Codex, look for `$mattpocock-skills:grilling` or the standalone `$grilling`.
+- `/setup-matt-pocock-skills` (Claude Code, separate session): one-time project setup when needed, with explicit owner approval for setup changes.
+- `/to-spec` · Codex `$to-spec`: write the spec once decisions are settled. It can publish an issue to an external tracker.
+- `/to-tickets` · Codex `$to-tickets`: split a plan or spec into tickets in local files or a real tracker.
 - `/diagnosing-bugs` · Codex `$diagnosing-bugs`: a hard bug or performance regression.
+
+For local drafts, use native file tools if a skill would publish automatically or cannot be verified to stay local.
 
 ### RTK
 
@@ -88,6 +92,7 @@ Claude Code experiment, available for supported interactive terminals from 2.1.3
 - Record a short readiness line per provider, client and scope under Project readiness for each selected tool, including status, installed version when applicable, runtime, enabled/discoverable tools or skills, required hooks and outstanding checks. A provider listing alone establishes presence. Move older heading statuses into individual readiness lines, including for existing entries marked `Installed`. Leave the relevant status `Pending` until verified in the intended project and session. Recheck after updates or changes to the provider, client or scope.
 - Claude Code uses `claude plugin list` to check enabled plugins and scope. Codex uses `codex plugin list --json` to check installed and enabled status. Verify MCP trust separately. For Desktop-only clients, check the selected client's UI and omit terminal-only options from the owner's choices.
 - Review a third-party add-on's source, publisher, access scope and license before enabling it. Verify compatibility with the selected client and choose project scope when supported. Ask before adding global configuration or authorizing a service.
+- Decide separately whether to install or enable an add-on, configure the project and use it for a task. Get explicit owner authorization before publishing externally, including creating tracker issues or tickets.
 - When writing a brief, the parent names the verified add-ons that fit the task. A delegate uses only add-ons verified for its own session. If a named add-on is unavailable there, it continues with native tools and says so in its report.
 <!-- /shared:catalog -->
 
