@@ -92,6 +92,13 @@ Use the smallest configuration that satisfies the user's choices. Record any rem
    if errorlevel 1 (pause & exit /b 1)
    ```
 
+   Only if the owner asks to always start as administrator, explain that every session, worker and full auto command then has administrator rights, and recommend against it. If they still want it, insert this after `@echo off`. Windows may ask for confirmation at each start:
+
+   ```bat
+   set "SELF=%~f0"
+   fltmc >nul 2>&1 || (powershell -NoProfile -Command "Start-Process -Verb RunAs -FilePath $env:SELF -ErrorAction Stop" || pause & exit /b)
+   ```
+
 4. Report the configuration outcome in the owner's language. Tell the owner to close this Bootstrap session, address decisions to the Director and relay handoffs as needed, and run `START_AGENTS.cmd` to reopen the four sessions later. Closing the window ends all four, and may end running workers too.
 
 ## Recover one role
