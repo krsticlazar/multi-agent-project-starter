@@ -55,9 +55,10 @@ Checked on 2026-12-22 with Claude Code 2.1.354 and Codex CLI 0.179.0 for the [CL
 
 - **Claude Code:** `-n`/`--name` with a name containing spaces and a colon was stored as the session title, also with `-p`.
 - **Codex, interactive:** `codex --help` lists no name option. [`/rename`](https://learn.chatgpt.com/docs/cli/slash-commands) stored `TASK-021 reviewer: scanner tick` in a live session, and the exit message offered that name for `codex resume --all`.
-- **Known limits:** `codex exec --help` has no name option, and `--thread-source` only sets a source label. The app-server schema describes a subagent's nickname as random. The spawn tool's `task_name` accepts lowercase letters, digits and underscores.
+- **Known limits:** `codex exec --help` has no name option. It describes `--thread-source` as a source classification, so recheck the launch label below after Codex updates. The app-server schema describes a subagent's nickname as random. The spawn tool's `task_name` accepts lowercase letters, digits and underscores.
+- **Launch label:** `--thread-source "claude:SESSION_ID:NAME"` is stored as `thread_source` in the first row of the Codex session file, including spaces and colons in the name. In a fresh project from the CLI template, a headless Sonnet Orchestrator started a Luna worker from the workflow. The row held that Orchestrator's session ID and the worker's name, and was unchanged after a resume. The documented PowerShell review command stored its label too, with Codex's own review subagent in a separate session file. A run without the option stored `user`.
 
-**Untested:** a live native Codex subagent named through `task_name`.
+**Untested:** a live native Codex subagent named through `task_name`, a labeled run in Codex Desktop's list, and ten or more labeled workers at once.
 
 ## Workspace layout
 

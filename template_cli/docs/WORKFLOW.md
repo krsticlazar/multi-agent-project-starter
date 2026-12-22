@@ -26,7 +26,7 @@ Name every new session, worker and subagent when you create it and do not rename
 | --- | --- |
 | Claude Code session | `claude --name 'NAME'` |
 | Claude subagent | The `description` of the Agent tool call |
-| `codex exec` run | Codex CLI 0.179.0 has no option for it. Put the name on the first line of the brief and in the worker's record. |
+| `codex exec` run | In the launch label: `--thread-source "claude:$CLAUDE_CODE_SESSION_ID:NAME"`. Codex has no name option for these runs, but [MAX](https://github.com/krsticlazar/multi-agent-explorer) shows the label. Also put the name on the first line of the brief and in the worker's record. |
 <!-- /shared:names -->
 
 The four role sessions keep their `PROJECT-role` names. The launcher checks them against the registry, and messages are addressed by them.
@@ -58,7 +58,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    set +e
    task_dir="$(pwd -P)/.runtime/tasks/TASK-001"
    attempt_dir="$task_dir/attempt-001"
-   codex exec --skip-git-repo-check WORKER_FLAGS -m MODEL -c model_reasoning_effort=EFFORT -C "WORKDIR" --json -o "$attempt_dir/report.md" - < "$task_dir/brief.md" > "$attempt_dir/events.jsonl" 2> "$attempt_dir/stderr.log"
+   codex exec --skip-git-repo-check --thread-source "claude:$CLAUDE_CODE_SESSION_ID:NAME" WORKER_FLAGS -m MODEL -c model_reasoning_effort=EFFORT -C "WORKDIR" --json -o "$attempt_dir/report.md" - < "$task_dir/brief.md" > "$attempt_dir/events.jsonl" 2> "$attempt_dir/stderr.log"
    worker_exit=$?; printf '%s\n' "$worker_exit" > "$attempt_dir/exit.txt"; exit "$worker_exit"
    ```
 
@@ -68,15 +68,18 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    $env:WORKDIR = 'WORKDIR'
    $env:TASK_DIR = Join-Path (Get-Location).Path '.runtime/tasks/TASK-001'
    $env:ATTEMPT_DIR = Join-Path $env:TASK_DIR 'attempt-001'
-   cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check WORKER_FLAGS -m MODEL -c model_reasoning_effort=EFFORT -C "%WORKDIR%" --json -o "%ATTEMPT_DIR%\report.md" - < "%TASK_DIR%\brief.md" > "%ATTEMPT_DIR%\events.jsonl" 2> "%ATTEMPT_DIR%\stderr.log"'
+   $env:RUN_LABEL = "claude:${env:CLAUDE_CODE_SESSION_ID}:NAME"
+   cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check --thread-source "%RUN_LABEL%" WORKER_FLAGS -m MODEL -c model_reasoning_effort=EFFORT -C "%WORKDIR%" --json -o "%ATTEMPT_DIR%\report.md" - < "%TASK_DIR%\brief.md" > "%ATTEMPT_DIR%\events.jsonl" 2> "%ATTEMPT_DIR%\stderr.log"'
    $workerExit = $LASTEXITCODE
    Set-Content -LiteralPath (Join-Path $env:ATTEMPT_DIR 'exit.txt') -Encoding ascii -Value $workerExit
    exit $workerExit
    ```
 
+   The label places the run under this Claude session in MAX. `NAME` is the worker's [name](#names), without quotes, `%`, `$` or backticks. Claude Code sets `CLAUDE_CODE_SESSION_ID`: use the variable, never a typed or copied ID. An Astra parent omits `--thread-source`.
+
    Run the entire block in the same background shell. The absolute task and attempt paths anchor the output at the session root even when `-C` points elsewhere. The wrapper preserves the process exit code even if the completion notification is lost.
 
-   Record the background task handle in `status.md` immediately. Add one line for the worker to `.runtime/workers.md`: [name](#names), task ID, area, model, effort and working directory. As soon as the first complete `thread.started` event appears in `events.jsonl`, verify its thread ID against the expected ID on resume and record it in both places. A missing or mismatched ID blocks acceptance. Preserve the original binding on a mismatch. Send later work on the same area to the same worker through resume. Allow only one active attempt per task and per thread, including attempts started by another session.
+   Record the background task handle in `status.md` immediately. Add one line for the worker to `.runtime/workers.md`, in this field order: `TASK-021 | scanner | gpt-6.2-sol | medium | .worktrees/TASK-021 | thread: THREAD_ID | TASK-021 worker: scanner tick`. As soon as the first complete `thread.started` event appears in `events.jsonl`, verify its thread ID against the expected ID on resume and record it in both places. A missing or mismatched ID blocks acceptance. Preserve the original binding on a mismatch. Send later work on the same area to the same worker through resume. Allow only one active attempt per task and per thread, including attempts started by another session.
 
    Then continue with other work or end the turn. The completion notification starts the next turn. While the attempt runs, read only the first event to capture the thread ID; the other output is still being written.
 4. When it finishes, or when restarting with an unresolved attempt:
@@ -114,7 +117,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    exit $workerExit
    ```
 
-   Fill `THREAD_ID`, `MODEL`, `EFFORT` and `WORKDIR` from the worker's line in `.runtime/workers.md`. Update the recorded effort when escalating after a failed review. Pass these values and `WORKER_FLAGS` again to avoid falling back to the user's Codex defaults. Start a new thread only when the old context would mislead.
+   Fill `THREAD_ID`, `MODEL`, `EFFORT` and `WORKDIR` from the worker's line in `.runtime/workers.md`. Update the recorded effort when escalating after a failed review. Pass these values and `WORKER_FLAGS` again to avoid falling back to the user's Codex defaults. The thread keeps its original label, so do not add `--thread-source`. Start a new thread only when the old context would mislead.
 
 ## Worker limits
 
@@ -127,13 +130,13 @@ Send each change to one fresh read-only reviewer with only the actual task diff,
 
 For the separate phase review, send the Reviewer one message with the phase, the current accepted attempt records, the commit range or working directory and actual task diff (including untracked task files), and the checks the workers reported. Send its fixes to the workers through resume, require acceptance of the new attempt and ask the Reviewer to recheck the blocking fixes. Add a review lesson to `PLAN.md` when a mistake repeats.
 
-The following read-only commands remain available for the separate whole-phase review of an isolated checkout. Then read `review.md`:
+The following read-only commands remain available for the separate whole-phase review of an isolated checkout. They carry the same label as a [worker start](#run-a-worker), with the review's name. Then read `review.md`:
 
 Git Bash:
 
 ```bash
 task_dir="$(pwd -P)/.runtime/tasks/TASK-001"
-codex exec --skip-git-repo-check -s read-only -C "WORKDIR" review --uncommitted -m MODEL -c model_reasoning_effort=EFFORT -o "$task_dir/review.md" > "$task_dir/review.log" 2>&1
+codex exec --skip-git-repo-check --thread-source "claude:$CLAUDE_CODE_SESSION_ID:NAME" -s read-only -C "WORKDIR" review --uncommitted -m MODEL -c model_reasoning_effort=EFFORT -o "$task_dir/review.md" > "$task_dir/review.log" 2>&1
 ```
 
 Windows PowerShell 5.1:
@@ -141,7 +144,8 @@ Windows PowerShell 5.1:
 ```powershell
 $env:WORKDIR = 'WORKDIR'
 $env:TASK_DIR = Join-Path (Get-Location).Path '.runtime/tasks/TASK-001'
-cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check -s read-only -C "%WORKDIR%" review --uncommitted -m MODEL -c model_reasoning_effort=EFFORT -o "%TASK_DIR%\review.md" > "%TASK_DIR%\review.log" 2>&1'
+$env:RUN_LABEL = "claude:${env:CLAUDE_CODE_SESSION_ID}:NAME"
+cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check --thread-source "%RUN_LABEL%" -s read-only -C "%WORKDIR%" review --uncommitted -m MODEL -c model_reasoning_effort=EFFORT -o "%TASK_DIR%\review.md" > "%TASK_DIR%\review.log" 2>&1'
 exit $LASTEXITCODE
 ```
 

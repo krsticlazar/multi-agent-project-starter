@@ -160,6 +160,8 @@ Download the single portable executable for Windows, Linux or macOS from the [MA
 
 MAX reads the starter's `.runtime/` records (`sessions.json`, `workers.md`, `tasks/`) together with the local Claude (`~/.claude`) and Codex (`~/.codex`) session data. It also works without the starter, but shows less. It is read-only and local: it never starts, stops, resumes or messages agents, never writes to the project, makes no network calls and ignores secrets. The starter works the same without it.
 
+The Orchestrator labels every Codex run with its own session ID and the worker's name. MAX 0.1.6 and later uses the label to show workers by name under the Orchestrator. Older versions ignore it and list them as separate sessions.
+
 ### Existing projects
 
 The installer copies files from `template_cli/` or `template_desktop/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap, as described in [Troubleshooting](guides/TROUBLESHOOTING.md#the-installer-kept-an-existing-path). Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.

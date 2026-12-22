@@ -31,6 +31,7 @@ This project follows Semantic Versioning.
 - Bootstrap asks whether a Claude Code Director should use Remote Control (recommended), so the owner can also reach it from the Claude mobile app or claude.ai/code. In CLI mode the launcher applies the choice on every start.
 - After an Orchestrator restart, the CLI workflow finds a worker by its attempt path, so an attempt without an exit record can be confirmed as running or ended.
 - Both modes name new sessions, workers and subagents by task, role and subject when they start. The main role names stay the same. Codex cannot name a `codex exec` run or accept a chosen subagent nickname, so the brief and worker record carry the name.
+- Codex runs started by a Claude Code session carry a `--thread-source` label with that session's ID and the run's name, so MAX can show them under it. The Director may start a separate unlabeled run when the owner asks. `.runtime/workers.md` rows have a fixed field order.
 - CLI mode now requires Claude Code 2.1.354 or later, the first version whose `opus` and `sonnet` aliases run Claude Opus 5.6 and Sonnet 5.6. Role models and effort levels are unchanged.
 - CLI Bootstrap now asks separately about Codex worker permissions. The worker check, launch and resume use the recorded choice, defaulting to the workspace sandbox.
 - The add-on guide includes an opt-in Context Mode entry for long Claude Code test runs.

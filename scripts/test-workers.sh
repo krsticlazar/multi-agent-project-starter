@@ -30,12 +30,13 @@ class Mock {
         bool resume = stage == "resume" || stage == "failed";
         bool review = stage == "review";
         string thread = "11111111-1111-1111-1111-111111111111";
+        string label = "claude:22222222-2222-2222-2222-222222222222:TASK-001 worker: scanner tick";
         string flags = review ? "read-only" : "workspace-write";
         string[] expected = review
-            ? new[] {"exec", "--skip-git-repo-check", "-s", flags, "-C", root, "review", "--uncommitted", "-m", "synthetic", "-c", "model_reasoning_effort=low", "-o", report}
+            ? new[] {"exec", "--skip-git-repo-check", "--thread-source", label, "-s", flags, "-C", root, "review", "--uncommitted", "-m", "synthetic", "-c", "model_reasoning_effort=low", "-o", report}
             : resume
             ? new[] {"exec", "--skip-git-repo-check", "-s", flags, "-C", root, "resume", "-m", "synthetic", "-c", "model_reasoning_effort=low", thread, "--json", "-o", report, "-"}
-            : new[] {"exec", "--skip-git-repo-check", "-s", flags, "-m", "synthetic", "-c", "model_reasoning_effort=low", "-C", root, "--json", "-o", report, "-"};
+            : new[] {"exec", "--skip-git-repo-check", "--thread-source", label, "-s", flags, "-m", "synthetic", "-c", "model_reasoning_effort=low", "-C", root, "--json", "-o", report, "-"};
         for (int i = 0; i < args.Length - 1; i++) {
             if (args[i] == "-C" || args[i] == "-o")
                 args[i+1] = Path.GetFullPath(args[i+1]);
@@ -93,6 +94,8 @@ awk -v out="$scratch" '
     shell { sub(/^   /, ""); block=block $0 "\n" }
 ' "$repo/template_cli/docs/WORKFLOW.md"
 
+# The mock expects this session ID in the start and review labels, and no label on resume.
+export CLAUDE_CODE_SESSION_ID=22222222-2222-2222-2222-222222222222
 export MOCK_WORKDIR=$(cygpath -w "$scratch/work directory")
 for shell in bash powershell; do
     session="$scratch/$shell session"
@@ -117,7 +120,7 @@ for shell in bash powershell; do
         workdir=$(cygpath -m "$scratch/work directory")
         sed -e "s|WORKDIR\"|$workdir\"|g" -e "s|='WORKDIR'|='$workdir'|g" \
             -e "s|= 'WORKDIR'|= '$workdir'|g" -e 's/WORKER_FLAGS/-s workspace-write/g' \
-            -e 's/MODEL/synthetic/g' -e 's/EFFORT/low/g' \
+            -e 's/NAME/TASK-001 worker: scanner tick/g' -e 's/MODEL/synthetic/g' -e 's/EFFORT/low/g' \
             -e 's/THREAD_ID/11111111-1111-1111-1111-111111111111/g' \
             "$scratch/$shell-$block" > "$scratch/run"
         if [[ $stage == failed ]]; then
@@ -157,7 +160,7 @@ for shell in bash powershell; do
     probe() { powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$scratch/probe-run.ps1")" | tr -d '\r'; }
     export MOCK_STAGE=live MOCK_RELEASE="$(cygpath -w "$scratch")\\release-$shell" MOCK_REPORT="$(cygpath -w "$attempt")\\report.md"
     sed -e "s|WORKDIR\"|$workdir\"|g" -e "s|= 'WORKDIR'|= '$workdir'|g" -e 's/WORKER_FLAGS/-s workspace-write/g' \
-        -e 's/MODEL/synthetic/g' -e 's/EFFORT/low/g' -e 's/attempt-001/attempt-987/g' "$scratch/$shell-1" > "$scratch/run.ps1"
+        -e 's/NAME/TASK-001 worker: scanner tick/g' -e 's/MODEL/synthetic/g' -e 's/EFFORT/low/g' -e 's/attempt-001/attempt-987/g' "$scratch/$shell-1" > "$scratch/run.ps1"
     if [[ $shell == bash ]]; then
         (cd -- "$session" && bash "$scratch/run.ps1") &
     else

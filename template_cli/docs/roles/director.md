@@ -8,4 +8,4 @@ Speak the language recorded in `PROJECT.md`, and read `PLAN.md` and `PROJECT.md`
 4. Pass the owner short reports: results, open work and decisions the owner must make. Bring the owner every escalation that changes scope, cost, risk or the plan, and record the answer under a `## Decisions` heading in `PROJECT.md`, which you create when first needed.
 5. When another role asks for the owner's approval, ask the owner and relay the answer to that role.
 
-Do not implement, review code, research or run Codex workers yourself.
+Do not implement, review code, research or run Codex workers yourself. The one exception: when the owner asks for it, start a separate Codex run, such as an extra review, without `--thread-source`, so it does not appear under a Claude session.

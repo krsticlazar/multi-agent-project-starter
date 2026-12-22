@@ -22,7 +22,7 @@ Name every new session, worker and subagent when you create it and do not rename
 | --- | --- |
 | Claude Code session | `claude --name 'NAME'` |
 | Claude subagent | The `description` of the Agent tool call |
-| `codex exec` run | Codex CLI 0.179.0 has no option for it. Put the name on the first line of the brief and in the worker's record. |
+| `codex exec` run | In the launch label: `--thread-source "claude:$CLAUDE_CODE_SESSION_ID:NAME"`. Codex has no name option for these runs, but [MAX](https://github.com/krsticlazar/multi-agent-explorer) shows the label. Also put the name on the first line of the brief and in the worker's record. |
 <!-- /shared:names -->
 
 - **Main roles:** use `PROJECT-ROLE`, such as `PROJECT-planner`. Peers are addressed by this name, and the prefix separates projects on the same machine.
@@ -39,7 +39,7 @@ Record the launch time. Start a persistent Codex role as an interactive session 
 
 If unavailable, use only the active Codex home (`CODEX_HOME`, or `~/.codex` when unset). Limit fallback lookup to session metadata for the exact project root, CLI source and a start time between launch and the first reply. Require exactly one matching thread. Keep identity pending if the match is missing or ambiguous.
 
-If Desktop was requested, exit the session, confirm process exit, then open `codex://threads/THREAD_ID` in Codex Desktop and verify the thread and project. For follow-up work, send a message to the same UUID using [provider routing](#provider-routing). Do not create a persistent role with `codex exec`. Codex Desktop lists an exec thread as an automation run instead of a local conversation, so it does not appear among the project's chats or in remote access. Keep `codex exec` for one-shot or headless checks. See the [CLI reference](https://learn.chatgpt.com/docs/cli/reference).
+If Desktop was requested, exit the session, confirm process exit, then open `codex://threads/THREAD_ID` in Codex Desktop and verify the thread and project. For follow-up work, send a message to the same UUID using [provider routing](#provider-routing). Do not create a persistent role with `codex exec`. Codex Desktop lists an exec thread as an automation run instead of a local conversation, so it does not appear among the project's chats or in remote access. Keep `codex exec` for one-shot or headless checks. A Claude Code parent adds the launch label from [Names](#names), written in PowerShell as `"claude:${env:CLAUDE_CODE_SESSION_ID}:NAME"`. A Codex parent omits it. See the [CLI reference](https://learn.chatgpt.com/docs/cli/reference).
 
 In an open Claude session, get the real UUID from `/status`. Use the procedure below only for a new role or a verified closed session.
 
