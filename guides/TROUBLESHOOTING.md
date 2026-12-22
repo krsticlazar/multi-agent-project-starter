@@ -24,6 +24,10 @@ Codex Desktop lists a `codex exec` thread as an automation run, not a local chat
 
 Claude's interactive picker omits sessions created with `-p`. See the [terminal procedure](../template_desktop/docs/COMMUNICATION.md#launch-claude-code-from-codex) for a role that must appear in both lists.
 
+## Mouse clicks do nothing in a Claude Code window
+
+Claude Code handles clicks only in [fullscreen rendering](https://code.claude.com/docs/en/fullscreen), and it can switch to the classic view after failed starts. Run `/tui fullscreen` in any session, then restart the others. From the keyboard, `Ctrl+X` then `Ctrl+A` collapses a plugin's band.
+
 ## Codex says “This conversation is open in another app”
 
 `codex resume` cannot take over a thread open in Desktop. Send to it with `codex queue` as described in [provider routing](../template_desktop/docs/COMMUNICATION.md#provider-routing).

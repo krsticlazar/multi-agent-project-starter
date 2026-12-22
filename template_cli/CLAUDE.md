@@ -2,7 +2,7 @@
 
 ## Claude Code
 
-After Bootstrap, four long-lived Claude Code sessions run this project, each in its own terminal window. `.runtime/sessions.json` lists each role's session name and ID, and `docs/roles/` has each role's instructions.
+After Bootstrap, four long-lived Claude Code sessions run this project: the Director in its own terminal window, the other three as tabs in a second one. `.runtime/sessions.json` lists each role's session name and ID, and `docs/roles/` has each role's instructions.
 
 - **Director:** talks to the owner.
 - **Planner:** plans in plan mode at the start and for major changes.
