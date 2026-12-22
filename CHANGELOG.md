@@ -27,6 +27,7 @@ This project follows Semantic Versioning.
 
 ### Changed
 
+- New CLI projects open their tabs in this order: Director, Orchestrator, Reviewer, Planner. In an existing project, reorder the entries in `.runtime/sessions.json`.
 - `START_AGENTS.cmd` can request administrator rights by itself when the owner asks for it.
 - The CLI workflow notes that ChatGPT and Codex share one usage allowance.
 - In CLI mode the Planner, Orchestrator and Reviewer send every question to the Director and never ask the owner in their own chat. Bootstrap recommends unattended messaging for this.

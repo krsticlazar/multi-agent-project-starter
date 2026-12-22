@@ -76,9 +76,9 @@ Use the smallest configuration that satisfies the user's choices. Record any rem
    ```json
    {"sessions": [
      {"role": "Director", "name": "PROJECT-director", "model": "MODEL", "effort": "EFFORT", "permissionMode": "default"},
-     {"role": "Planner", "name": "PROJECT-planner", "model": "MODEL", "effort": "EFFORT", "permissionMode": "plan"},
      {"role": "Orchestrator", "name": "PROJECT-orchestrator", "model": "MODEL", "effort": "EFFORT", "permissionMode": "default"},
-     {"role": "Reviewer", "name": "PROJECT-reviewer", "model": "MODEL", "effort": "EFFORT", "permissionMode": "plan"}
+     {"role": "Reviewer", "name": "PROJECT-reviewer", "model": "MODEL", "effort": "EFFORT", "permissionMode": "plan"},
+     {"role": "Planner", "name": "PROJECT-planner", "model": "MODEL", "effort": "EFFORT", "permissionMode": "plan"}
    ]}
    ```
 
