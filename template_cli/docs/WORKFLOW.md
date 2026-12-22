@@ -17,6 +17,20 @@ Run the shell-specific examples below from the session root. Replace the upperca
 
 `PROJECT.md` records the owner's choices, which override these defaults. Start bounded work at medium effort and escalate the same task to high only after a failed review. Reserve Astra workers for hard cross-cutting work and use them only with owner authorization. Use `codex debug models` to discover model and effort selectors. A successful run probes only the tested combination, and an unsupported effort can still exit 0. Use a Claude subagent (Sonnet) only for a second opinion when needed.
 
+## Names
+
+<!-- shared:names -->
+Name every new session, worker and subagent when you create it and do not rename it later. Use `<TASK-ID> <role>: <subject>`, such as `TASK-021 reviewer: scanner tick`, or `<role>: <subject>` when there is no task. Write names in English, at most about 40 characters and easy to tell apart in a list, without secrets, paths or prompt text.
+
+| Started as | Where the name goes |
+| --- | --- |
+| Claude Code session | `claude --name 'NAME'` |
+| Claude subagent | The `description` of the Agent tool call |
+| `codex exec` run | Codex CLI 0.179.0 has no option for it. Put the name on the first line of the brief and in the worker's record. |
+<!-- /shared:names -->
+
+The four role sessions keep their `PROJECT-role` names. The launcher checks them against the registry, and messages are addressed by them.
+
 ## Plan
 
 For work larger than one task, the Planner proposes numbered phases (`Phase 0`, `Phase 1`) with numbered steps (`1.1`, `1.2`), each with an observable check. Mark critical steps: security, authentication, secrets, sensitive data, migrations, deletions, public contracts, payments and deployment. `PLAN.md` holds the approved plan, each step's task ID and status, decisions, and one-line review lessons.
@@ -29,7 +43,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
 
 ## Run a worker
 
-1. The parent analyzes the task, then takes the next task ID, such as `TASK-001`, and writes a short, self-contained `.runtime/tasks/TASK-001/brief.md` before delegating implementation and tests:
+1. The parent analyzes the task, then takes the next task ID, such as `TASK-001`, and writes a short, self-contained `.runtime/tasks/TASK-001/brief.md`, headed with the worker's [name](#names), before delegating implementation and tests:
    - the goal and an acceptance check that can be rerun
    - the files or areas the worker may change, and what it must not touch
    - the context to read (paths, decisions, constraints), without transcripts
@@ -62,7 +76,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
 
    Run the entire block in the same background shell. The absolute task and attempt paths anchor the output at the session root even when `-C` points elsewhere. The wrapper preserves the process exit code even if the completion notification is lost.
 
-   Record the background task handle in `status.md` immediately. Add one line for the worker to `.runtime/workers.md`: task ID, area, model, effort and working directory. As soon as the first complete `thread.started` event appears in `events.jsonl`, verify its thread ID against the expected ID on resume and record it in both places. A missing or mismatched ID blocks acceptance. Preserve the original binding on a mismatch. Send later work on the same area to the same worker through resume. Allow only one active attempt per task and per thread, including attempts started by another session.
+   Record the background task handle in `status.md` immediately. Add one line for the worker to `.runtime/workers.md`: [name](#names), task ID, area, model, effort and working directory. As soon as the first complete `thread.started` event appears in `events.jsonl`, verify its thread ID against the expected ID on resume and record it in both places. A missing or mismatched ID blocks acceptance. Preserve the original binding on a mismatch. Send later work on the same area to the same worker through resume. Allow only one active attempt per task and per thread, including attempts started by another session.
 
    Then continue with other work or end the turn. The completion notification starts the next turn. While the attempt runs, read only the first event to capture the thread ID; the other output is still being written.
 4. When it finishes, or when restarting with an unresolved attempt:

@@ -48,6 +48,16 @@ In these Windows tests, Codex refused an interactive resume while Desktop held t
 
 **Untested:** Claude Desktop cold start, automatic Codex sidebar placement, and whether Claude Desktop keeps a turn written from outside while the session is open there.
 
+## Session names
+
+Checked on 2026-12-22 with Claude Code 2.1.354 and Codex CLI 0.179.0 for the [CLI](../template_cli/docs/WORKFLOW.md#names) and [Desktop](../template_desktop/docs/COMMUNICATION.md#names) naming rules.
+
+- **Claude Code:** `-n`/`--name` with a name containing spaces and a colon was stored as the session title, also with `-p`.
+- **Codex, interactive:** `codex --help` lists no name option. [`/rename`](https://learn.chatgpt.com/docs/cli/slash-commands) stored `TASK-021 reviewer: scanner tick` in a live session, and the exit message offered that name for `codex resume --all`.
+- **Known limits:** `codex exec --help` has no name option, and `--thread-source` only sets a source label. The app-server schema describes a subagent's nickname as random. The spawn tool's `task_name` accepts lowercase letters, digits and underscores.
+
+**Untested:** a live native Codex subagent named through `task_name`.
+
 ## Workspace layout
 
 Checked on 2026-12-03 with an outer folder that is not a Git repository and an application repository in a subfolder. Codex (`codex exec`) and `claude -p` started from the outer folder loaded its `AGENTS.md`. Codex started inside the application repository loaded only the repository's own `AGENTS.md`. From the outer session, Codex wrote into the repository, created a worktree under `.worktrees/` with `git -C` and edited it. `rg --files --hidden` hid `.worktrees/` and non-Markdown runtime files. The interactive Codex start showed a trust prompt that called the outer folder a Git project. Without trust, Codex ignored the project `.codex/config.toml`.

@@ -68,6 +68,7 @@ for section in layout preferences project; do
 done
 sync_section template_desktop/AGENTS.md template_cli/AGENTS.md '<!-- shared:engineering -->' '<!-- /shared:engineering -->'
 sync_section template_desktop/docs/PLUGINS.md template_cli/docs/PLUGINS.md '<!-- shared:catalog -->' '<!-- /shared:catalog -->'
+sync_section template_desktop/docs/COMMUNICATION.md template_cli/docs/WORKFLOW.md '<!-- shared:names -->' '<!-- /shared:names -->'
 skill=skills/project-checkpoint/SKILL.md
 sync_section "template_desktop/.agents/$skill" "template_desktop/.claude/$skill" --- ---
 sync_section .ignore template_desktop/.ignore '# shared:discovery' '# /shared:discovery'

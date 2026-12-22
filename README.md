@@ -102,7 +102,7 @@ Four Claude Code sessions run the project, each in its own terminal window: the 
 3. Start Claude Code from the destination.
 
    ```bash
-   claude --permission-mode default --settings .claude/no-advisor.json --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
+   claude --name "Bootstrap: project setup" --permission-mode default --settings .claude/no-advisor.json --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
    ```
 
    Before launch, verify that `.claude/no-advisor.json` sets `crossSessionInbound` to `refuse`, especially after a collision. Bootstrap keeps ordinary [permission prompts](https://code.claude.com/docs/en/permission-modes) and declines [peer messages](https://code.claude.com/docs/en/cross-session-messaging). Review existing permission rules first.
