@@ -15,7 +15,10 @@ jobs:
       - name: Installer checks
         shell: bash
         run: bash scripts/test-installers.sh
-      - name: Session launcher checks
+      - name: Session launcher checks (PowerShell 7)
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test-sessions.ps1
+      - name: Session launcher checks (Windows PowerShell 5.1)
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-sessions.ps1
       - name: Worker workflow examples

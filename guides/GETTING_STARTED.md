@@ -27,7 +27,7 @@ The [README](../README.md#installation) has one-line commands that install the c
 
 ### One command on Windows
 
-Open Windows PowerShell 5.1 in your project directory, for example with `cd C:\Projects\my-app`. Replace the placeholder with the full lowercase commit hash and set the mode to `cli` or `desktop`. To install elsewhere, pass `-Destination` to the script block with an existing directory or a new one whose parent exists.
+Open PowerShell 7 (preferred) or Windows PowerShell 5.1 (fallback) in your project directory, for example with `cd C:\Projects\my-app`. Replace the placeholder with the full lowercase commit hash and set the mode to `cli` or `desktop`. To install elsewhere, pass `-Destination` to the script block with an existing directory or a new one whose parent exists.
 
 ```powershell
 & {

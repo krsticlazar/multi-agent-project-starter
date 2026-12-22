@@ -2,7 +2,7 @@
 
 The Orchestrator runs the approved plan. Codex workers are `codex exec` processes that it starts, checks and resumes. The other roles are in [docs/roles/](roles/).
 
-Run the shell-specific examples below from the session root. Replace the uppercase value placeholders with the recorded values, using absolute paths for `WORKDIR` and `REPO`. Replace only the quoted path values, leaving `$env:WORKDIR` and `%WORKDIR%` intact. Keep paths quoted even without spaces. In Git Bash use literal single quotes for paths containing `$` or backticks. In PowerShell double any apostrophe inside a single-quoted path. In Windows PowerShell 5.1, assign the working directory to `$env:WORKDIR` and leave the variable references inside the single-quoted `cmd.exe` command intact. This leaves redirection to cmd, preserving the input and output byte streams.
+Run the shell-specific examples below from the session root. Replace the uppercase value placeholders with the recorded values, using absolute paths for `WORKDIR` and `REPO`. Replace only the quoted path values, leaving `$env:WORKDIR` and `%WORKDIR%` intact. Keep paths quoted even without spaces. In Git Bash use literal single quotes for paths containing `$` or backticks. In PowerShell double any apostrophe inside a single-quoted path. Prefer PowerShell 7 and fall back to Windows PowerShell 5.1. In either shell, assign the working directory to `$env:WORKDIR` and leave the variable references inside the single-quoted `cmd.exe` command intact. This leaves redirection to cmd, preserving the input and output byte streams.
 
 ## Models
 
@@ -62,7 +62,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    worker_exit=$?; printf '%s\n' "$worker_exit" > "$attempt_dir/exit.txt"; exit "$worker_exit"
    ```
 
-   Windows PowerShell 5.1:
+   PowerShell:
 
    ```powershell
    $env:WORKDIR = 'WORKDIR'
@@ -106,7 +106,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    worker_exit=$?; printf '%s\n' "$worker_exit" > "$attempt_dir/exit.txt"; exit "$worker_exit"
    ```
 
-   Windows PowerShell 5.1:
+   PowerShell:
 
    ```powershell
    $env:WORKDIR = 'WORKDIR'
@@ -139,7 +139,7 @@ task_dir="$(pwd -P)/.runtime/tasks/TASK-001"
 codex exec --skip-git-repo-check --thread-source "claude:$CLAUDE_CODE_SESSION_ID:NAME" -s read-only -C "WORKDIR" review --uncommitted -m MODEL -c model_reasoning_effort=EFFORT -o "$task_dir/review.md" > "$task_dir/review.log" 2>&1
 ```
 
-Windows PowerShell 5.1:
+PowerShell:
 
 ```powershell
 $env:WORKDIR = 'WORKDIR'

@@ -4,9 +4,10 @@ set -eu -o pipefail
 unset CDPATH
 case $(uname -s) in
     MINGW*|MSYS*) ;;
-    *) echo 'SKIP worker examples (requires Git Bash and Windows PowerShell 5.1)'; exit 0 ;;
+    *) echo 'SKIP worker examples (requires native Windows)'; exit 0 ;;
 esac
 powershell -NoProfile -NonInteractive -Command 'if ($PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) { exit 1 }'
+pwsh -NoProfile -NonInteractive -Command 'if ($PSVersionTable.PSVersion.Major -ne 7) { exit 1 }'
 repo=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/starter workers.XXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
@@ -97,7 +98,9 @@ awk -v out="$scratch" '
 # The mock expects this session ID in the start and review labels, and no label on resume.
 export CLAUDE_CODE_SESSION_ID=22222222-2222-2222-2222-222222222222
 export MOCK_WORKDIR=$(cygpath -w "$scratch/work directory")
-for shell in bash powershell; do
+for shell in bash pwsh powershell; do
+    block_shell=${shell/pwsh/powershell}
+    probe_shell=${shell/bash/powershell}
     session="$scratch/$shell session"
     task="$session/.runtime/tasks/TASK-001"
     mkdir -p -- "$task"/attempt-{001,002,003}
@@ -122,7 +125,7 @@ for shell in bash powershell; do
             -e "s|= 'WORKDIR'|= '$workdir'|g" -e 's/WORKER_FLAGS/-s workspace-write/g' \
             -e 's/NAME/TASK-001 worker: scanner tick/g' -e 's/MODEL/synthetic/g' -e 's/EFFORT/low/g' \
             -e 's/THREAD_ID/11111111-1111-1111-1111-111111111111/g' \
-            "$scratch/$shell-$block" > "$scratch/run"
+            "$scratch/$block_shell-$block" > "$scratch/run"
         if [[ $stage == failed ]]; then
             sed -i 's/attempt-002/attempt-003/g' "$scratch/run"
         fi
@@ -131,7 +134,7 @@ for shell in bash powershell; do
             (cd -- "$session" && bash "$scratch/run") || result=$?
         else
             cp -- "$scratch/run" "$scratch/run.ps1"
-            (cd -- "$session" && powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$scratch/run.ps1")") || result=$?
+            (cd -- "$session" && "$shell" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$scratch/run.ps1")") || result=$?
         fi
         [[ $result == "$expected" ]] || { echo "FAIL $shell $stage: exit $result, expected $expected"; exit 1; }
         if [[ $stage == review ]]; then
@@ -157,14 +160,14 @@ for shell in bash powershell; do
     attempt="$task/attempt-987"
     mkdir -- "$attempt"
     sed "s|attempt-001|attempt-987|g" "$scratch/probe.ps1" > "$scratch/probe-run.ps1"
-    probe() { powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$scratch/probe-run.ps1")" | tr -d '\r'; }
+    probe() { "$probe_shell" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$scratch/probe-run.ps1")" | tr -d '\r'; }
     export MOCK_STAGE=live MOCK_RELEASE="$(cygpath -w "$scratch")\\release-$shell" MOCK_REPORT="$(cygpath -w "$attempt")\\report.md"
     sed -e "s|WORKDIR\"|$workdir\"|g" -e "s|= 'WORKDIR'|= '$workdir'|g" -e 's/WORKER_FLAGS/-s workspace-write/g' \
-        -e 's/NAME/TASK-001 worker: scanner tick/g' -e 's/MODEL/synthetic/g' -e 's/EFFORT/low/g' -e 's/attempt-001/attempt-987/g' "$scratch/$shell-1" > "$scratch/run.ps1"
+        -e 's/NAME/TASK-001 worker: scanner tick/g' -e 's/MODEL/synthetic/g' -e 's/EFFORT/low/g' -e 's/attempt-001/attempt-987/g' "$scratch/$block_shell-1" > "$scratch/run.ps1"
     if [[ $shell == bash ]]; then
         (cd -- "$session" && bash "$scratch/run.ps1") &
     else
-        (cd -- "$session" && powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$scratch/run.ps1")") &
+        (cd -- "$session" && "$shell" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$scratch/run.ps1")") &
     fi
     worker=$!
     for ((i = 0; i < 100; i++)); do [[ -s "$attempt/events.jsonl" ]] && break; sleep 0.1; done

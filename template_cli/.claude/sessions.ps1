@@ -26,8 +26,8 @@ function Test-Transcript($path, $id) {
 function Get-Receipt($session) {
     $path = Join-Path $runtime "$($session.id).ready.json"
     if (![IO.File]::Exists($path)) { return }
-    # Allow the hook to atomically replace an earlier receipt during polling.
-    $stream = [IO.File]::Open($path, 'Open', 'Read', 'Read, Delete')
+    # Allow the hook to atomically replace an earlier receipt during polling. A receipt in use counts as not ready yet.
+    try { $stream = [IO.File]::Open($path, 'Open', 'Read', 'Read, Delete') } catch [IO.IOException] { return }
     $reader = [IO.StreamReader]::new($stream)
     try { $receipt = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
     if ($root -eq $receipt.root -and $session.name -ceq $receipt.name -and
@@ -60,8 +60,11 @@ function Test-Closed($path, $token, $id) {
 $lock = [IO.File]::Open((Join-Path $runtime 'sessions.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 try {
 # Validate the complete input before allocating IDs or starting any role.
-$raw = Get-Content -Raw -LiteralPath $registry
-$record = $raw | ConvertFrom-Json
+$raw = [IO.File]::ReadAllText($registry)
+# Keep ISO timestamps in optional registry metadata as strings where the parser supports it.
+$jsonOptions = @{}
+if ((Get-Command ConvertFrom-Json).Parameters.ContainsKey('DateKind')) { $jsonOptions.DateKind = 'String' }
+$record = $raw | ConvertFrom-Json @jsonOptions
 $sessions = $record.sessions
 $roles = 'Director', 'Planner', 'Orchestrator', 'Reviewer'
 if ($raw -notmatch '^\s*\{' -or $sessions -isnot [array] -or $sessions.Count -ne 4) {
@@ -102,6 +105,15 @@ foreach ($s in $sessions) {
     $seen[$s.id] = $true
 }
 $wt = Get-Command wt.exe -ErrorAction SilentlyContinue
+# A Store execution alias can resolve even when its app is unavailable.
+$shell = 'powershell.exe'
+$pwsh = Get-Command pwsh.exe -ErrorAction SilentlyContinue
+if ($pwsh) {
+    try {
+        $major = & $pwsh.Source -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.Major' 2>$null
+        if ($LASTEXITCODE -eq 0 -and $major -eq '7') { $shell = $pwsh.Source }
+    } catch { Write-Verbose "PowerShell 7 unavailable: $_" }
+}
 # Started from Bootstrap, the sessions would inherit its session variables through wt.exe and record the wrong permission mode.
 # Its shell also turns off colors and Git prompts. Keep the owner's own values in a direct start.
 if ($env:CLAUDECODE) { 'NO_COLOR', 'GIT_TERMINAL_PROMPT' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue } }
@@ -168,11 +180,11 @@ foreach ($s in $sessions) {
     try { $writer.Write($token) } finally { $writer.Dispose() }
     if ($wt) {
         # A named window is reused, so a recovered role returns as a tab next to the others.
-        Start-Process wt.exe -WorkingDirectory $root -ArgumentList "-w $slug-agents new-tab --title $($s.role) --suppressApplicationTitle -d . powershell.exe $options"
+        Start-Process wt.exe -WorkingDirectory $root -ArgumentList "-w $slug-agents new-tab --title $($s.role) --suppressApplicationTitle -d . `"$shell`" $options"
         # Tabs opened at the same moment land in random order. Give each one a few seconds to appear first.
         for ($i = 0; $i -lt 50 -and !(Test-Running $path $token); $i++) { Start-Sleep -Milliseconds 100 }
     } else {
-        Start-Process powershell.exe -WorkingDirectory $root -ArgumentList $options
+        Start-Process $shell -WorkingDirectory $root -ArgumentList $options
     }
     $pending[$s.id] = $token
     Write-Output "Requested $($s.role)."

@@ -86,7 +86,7 @@ Key points:
 * Desktop mode: each selected provider must support the agreed handoff route. For automatic mixed-provider handoffs to Claude, install [session-peer](https://pypi.org/project/session-peer/) with `uv tool install session-peer`. Keep user settings unchanged. Relay messages manually unless the owner explicitly authorizes delivery for a specific receiving session.
 * Moving a Claude CLI session to Desktop requires Claude Code 2.1.285 or later (2.1.334 or later on Windows ARM64) and Claude Desktop. See the [handoff procedure](template_desktop/docs/COMMUNICATION.md#launch-claude-code-from-codex).
 
-**Both starter modes currently support native Windows only.** Use Windows PowerShell 5.1 or Git Bash. Linux, macOS and WSL are untested. Testing is planned, starting with Fedora. See [Getting started](guides/GETTING_STARTED.md) for platform details and [verification results](guides/VERIFICATION.md) for what is checked and what is still pending.
+**Both starter modes currently support native Windows only.** Install from PowerShell 7, Windows PowerShell 5.1 or Git Bash. Linux, macOS and WSL are untested. Testing is planned, starting with Fedora. See [Getting started](guides/GETTING_STARTED.md) for platform details and [verification results](guides/VERIFICATION.md) for what is checked and what is still pending.
 
 ### Installation
 
@@ -94,11 +94,11 @@ Open a terminal in your project directory, which can be empty or an existing pro
 
 #### CLI mode (recommended)
 
-Four Claude Code sessions run the project as tabs in one terminal window: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. Relay handoffs between tabs by default. You can opt into native messaging during setup. Requires Windows, Claude Code and the Codex CLI, both signed in. Windows Terminal is preferred, and PowerShell windows are the fallback.
+Four Claude Code sessions run the project as tabs in one terminal window: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. Relay handoffs between tabs by default. You can opt into native messaging during setup. Requires Windows, Claude Code and the Codex CLI, both signed in. Windows Terminal is preferred, and PowerShell windows are the fallback. Sessions open in PowerShell 7 by default (checked with 7.7.1), or in Windows PowerShell 5.1 when it is not installed.
 
 1. Run the command for your shell. It installs `template_cli/`.
 
-   **Windows PowerShell**
+   **PowerShell**
 
    ```powershell
    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.ps1)))
@@ -131,7 +131,7 @@ Tip: a long context makes every turn cost more. After a phase ends, run `/compac
 
 1. Run the command for your shell. It installs `template_desktop/`.
 
-   **Windows PowerShell**
+   **PowerShell**
 
    ```powershell
    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.ps1))) -Template desktop

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks both templates offline. Windows requires Git Bash and Windows PowerShell 5.1.
+# Checks both templates offline. Windows checks require Git Bash and both PowerShell versions.
 # Usage: bash scripts/test-installers.sh
 set -eu -o pipefail
 unset CDPATH
@@ -67,13 +67,14 @@ case $(uname -s) in
         command -v cygpath > /dev/null || { echo 'FAIL: Git Bash is required on Windows' >&2; exit 1; }
         powershell -NoProfile -NonInteractive -Command 'if ($PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) { exit 1 }' ||
             { echo 'FAIL: Windows PowerShell 5.1 is required' >&2; exit 1; }
-        shells+=(powershell)
+        pwsh -NoProfile -NonInteractive -Command 'if ($PSVersionTable.PSVersion.Major -ne 7) { exit 1 }' ||
+            { echo 'FAIL: PowerShell 7 is required for the Windows tests' >&2; exit 1; }
+        shells+=(pwsh powershell)
         ;;
     *)
         printf 'SKIP Windows PowerShell 5.1 (requires Windows)\n'
         ;;
 esac
-printf 'SKIP PowerShell 7 (deferred coverage)\n'
 
 # Installs the template in $chosen, or in $mode when $chosen is unset. An empty $chosen passes no template.
 installer() { # installer <shell> <scripts-directory> [destination]

@@ -71,7 +71,9 @@ try {
         [void][IO.Directory]::CreateDirectory($scratch)
         $archive = Join-Path $scratch 'starter.zip'
         Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/krsticlazar/$repository/archive/$Ref.zip" -OutFile $archive
-        Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $scratch 'source')
+        # An inherited PSModulePath can give 5.1 the PowerShell 7 Archive module.
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory($archive, (Join-Path $scratch 'source'))
         # Check the expected archive directory layout.
         $roots = @(Get-ChildItem -LiteralPath (Join-Path $scratch 'source') -Force)
         $extracted = Join-Path $scratch "source/$repository-$Ref/$templateFolder"

@@ -6,7 +6,7 @@ This project follows Semantic Versioning.
 
 ## [Unreleased]
 
-- Both modes currently support native Windows with Windows PowerShell 5.1 or Git Bash. Linux and macOS testing is planned, starting with Fedora.
+- On Windows, CLI tabs and separate role windows now prefer PowerShell 7 and automatically fall back to Windows PowerShell 5.1. Linux and macOS testing is planned, starting with Fedora.
 
 ### Added
 

@@ -1,6 +1,6 @@
 # Verification and platform status
 
-Both modes currently support native Windows only. The current checks use Windows PowerShell 5.1 and Git Bash.
+Both modes currently support native Windows only. PowerShell 7 is preferred for role sessions. Windows PowerShell 5.1 remains the fallback.
 
 Historical checks ran on native Windows 11 with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.0, Claude Code 2.1.332–2.1.333 and Claude Desktop 6.28899.6.0, from 2026-11-30 to 2026-12-02.
 
@@ -10,15 +10,16 @@ Run these from Git Bash on native Windows:
 
 ```bash
 bash scripts/test-installers.sh
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test-sessions.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-sessions.ps1
 bash scripts/test-workers.sh
 ```
 
-The installer suite requires Git Bash and Windows PowerShell 5.1 on Windows and explicitly reports PowerShell 7 as skipped. The Windows CI runs these three offline checks with synthetic inputs and providers. Worker checks execute the documented start, resume and review blocks with spaces in both paths, verify UTF-8 streams and durable exits, simulate a failed resume after success, and find a live and an ended worker without a task handle. Live provider, terminal and download checks are opt-in and require an approved disposable project.
+The full Windows test matrix requires Git Bash and both PowerShell versions. CI runs the offline checks with synthetic inputs and providers. Worker checks execute the documented start, resume and review blocks with spaces in both paths, verify UTF-8 streams and durable exits, simulate a failed resume after success, and find a live and an ended worker without a task handle. Live provider, terminal and download checks are opt-in and require an approved disposable project.
 
 ## Installation
 
-- **Current offline coverage:** `bash scripts/test-installers.sh` checks both modes with Bash and Windows PowerShell 5.1, including one-line installations against local archives. The suite skips PowerShell 7.
+- **Current offline coverage:** `bash scripts/test-installers.sh` checks both modes in all three shells, including one-line installations against local archives.
 - **Live web recipes:** on 2026-12-22 the documented [PowerShell](GETTING_STARTED.md#one-command-on-windows) and [Git Bash](GETTING_STARTED.md#one-command-in-git-bash) recipes, pinned to `ad49b36dbdac8b5e4f1e367fe480de9515d3ff8a`, installed both modes into new empty folders with Windows PowerShell 5.1.26100 and Git Bash 5.3.20. All four runs exited 0, and the paths and bytes matched that revision (16 CLI files, 53 Desktop files). After `AGENTS.md` was edited and `ASK_ME.md` deleted, a rerun kept the edit byte for byte and restored only `ASK_ME.md`. No lock or temporary download folder remained.
 - **Live one-line commands:** on 2026-12-22 the four [README](../README.md#installation) commands installed both modes from `main` at `516a2d9` into empty folders. All exited 0 with identical paths and bytes. With a missing installer URL, both shells showed the 404 error and installed nothing.
 - **Historical Windows coverage:** installed payload and ZIP installation were checked with Windows PowerShell 5.1, PowerShell 7.6.9 and Git Bash 5.3.15. On 2026-12-12 the installer suite reported zero failures in Git Bash and Windows PowerShell 5.1. The pre-merge CLI web installers also ran live from GitHub `main` in both shells. The Bash payload matched `template_cli/` byte for byte during the worker checks, and both payloads matched during the session-launcher checks. The exact revision of those live runs is unknown.
@@ -26,15 +27,15 @@ The installer suite requires Git Bash and Windows PowerShell 5.1 on Windows and 
 
 ### Planned Linux phase
 
-Testing will start with Fedora. Native Linux, macOS and WSL remain untested. Repeat PowerShell 7 coverage in this phase.
+Testing will start with Fedora. Native Linux, macOS and WSL remain untested.
 
-1. Use the same clean revision in Git Bash on Windows and native Bash on Linux and macOS. Include Windows PowerShell 5.1 on Windows. Extend the suite to cover PowerShell 7 where available in this phase.
+1. Use the same clean revision in Git Bash on Windows and native Bash on Linux and macOS.
 2. Run the [offline installer suite](../CONTRIBUTING.md#changes) on each host. Require zero failures for both templates, including matching and mismatched pinned archives. Record the commit, OS, shell versions, shells actually tested and check totals.
 3. Check local links and heading anchors across all Markdown files with case-sensitive paths. Record missing targets separately. Installing the CLI payload outside Windows does not test the Windows session launcher.
 
 ## Windows launcher
 
-Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-sessions.ps1` from the repository root. It uses a temporary project and simulated Claude sessions. Test real Terminal and fallback windows separately in an approved disposable project. Confirm one writer across overlapping starts, four role replies, no added resume prompt and a nonzero result for a missing or failed session. Check [single-role recovery](../template_cli/ASK_ME.md#recover-one-role) before relying on the launcher. The earlier live observations below predate these changes.
+The [offline launcher checks](#offline-windows-checks) simulate Terminal dispatch and run the role wrapper with a stand-in for Claude. The SessionStart hook uses the built-in Windows PowerShell modules even when the role runs in PowerShell 7. Test real Terminal and fallback windows separately in an approved disposable project. Confirm one writer across overlapping starts, four role replies, no added resume prompt and a nonzero result for a missing or failed session. Check [single-role recovery](../template_cli/ASK_ME.md#recover-one-role) before relying on the launcher. The earlier live observations below predate these changes.
 
 ## Native transport
 
@@ -115,7 +116,7 @@ On 2026-12-22, recovery ran live with Claude Code 2.1.354 and Codex CLI 0.179.0 
 The offline worker checks exercise numbered attempt directories and durable exit records in the current [workflow](../template_cli/docs/WORKFLOW.md). The following live checks remain opt-in and should use an approved disposable project:
 
 - Start a worker and record its thread ID and background task handle before completion. Confirm the wrapper saves the actual exit code, including nonzero exits, in the attempt directory.
-- In both Git Bash and Windows PowerShell 5.1, run the start, resume and review examples with spaces in the absolute session root and application or worktree path. Confirm `-C` selects the intended directory, the brief or answer arrives intact, and all redirections and `-o` outputs land in the session root's task directory. Check stdin, JSONL and stderr byte preservation (including non-ASCII text), the merged review log and the exit code from each worker attempt.
+- In Git Bash and both PowerShell versions, run the start, resume and review examples with spaces in the absolute session root and application or worktree path. Confirm `-C` selects the intended directory, the brief or answer arrives intact, and all redirections and `-o` outputs land in the session root's task directory. Check stdin, JSONL and stderr byte preservation (including non-ASCII text), the merged review log and the exit code from each worker attempt.
 - Resume a worker after a successful, failed or interrupted attempt. Confirm every attempt has its own report, events and stderr files and preserves previous evidence. Try a failed resume after a successful run and confirm the earlier report cannot close the task.
 - Have a worker claim `COMPLETED` with an incorrect diff, including an unexpected new untracked file, or with a failing acceptance check. Confirm the Orchestrator inspects the actual changes and reruns acceptance before closing the task, recording the outcome in the current attempt's status.
 
@@ -134,6 +135,7 @@ Checked on 2026-12-12 on native Windows 11 with Claude Code 2.1.346 and Windows 
 - **Remote Control.** On 2026-12-22 with Claude Code 2.1.354, `sessions.ps1` created and then resumed a Haiku Director with the option on (at `a6f8513`, before it became a Bootstrap choice). Both times its transcript recorded `/remote-control is active` with the same claude.ai/code link. A Planner started the same way had no connection. The account had already accepted the one-time confirmation. **Untested:** a first use before that confirmation, and sending a message from a phone.
 - **Full auto.** On 2026-12-22 with Claude Code 2.1.354, a Haiku Bootstrap started with the README's `--dangerously-skip-permissions` and settings flags ran `sessions.ps1 -Create` without a prompt. All five sessions were ready within 17 s. The transcripts recorded `bypassPermissions` for Bootstrap, the Director and the Orchestrator, and `plan` for the Planner and Reviewer. The launcher passed the same modes when it reopened the four. The machine had already accepted the bypass warning. Both bypassing roles declined a write that an unrelated session requested. **Untested:** the full interview with these questions, and the first bypass warning on a new machine.
 - **Tabs, clicks and closing.** On 2026-12-22 with Claude Code 2.1.354 and Windows Terminal 1.25, `-Create` opened four Haiku sessions as tabs in one window, in role order with the Director selected. After the window was closed with its X button, `START_AGENTS.cmd` resumed all four without cleanup. A start within a few seconds of closing can still report the sessions as open. Started with `NO_COLOR` set, as from Bootstrap, the tabs kept their colors. In a simulated terminal, `CLAUDE_CODE_NO_FLICKER=1` turned on mouse input even over a classic `tui` setting, and a click collapsed a plugin band. The resume observations above predate the shared window.
+- **PowerShell versions.** On 2026-12-22 `-Create` was run from PowerShell 7.7.1 in a disposable project, the window was closed with X, and `START_AGENTS.cmd` reopened the four Haiku sessions with a broken `pwsh.exe` first on `PATH`, then again with the working one. All kept their IDs. In the second start the launcher stopped on a receipt that was in use, so it now treats one as not ready. The offline checks cover that case and which shell each start selects.
 - **Quoting.** Claude Code did not start when `wt.exe` passed it inline JSON for `--settings`, so the settings live in `.claude/messaging.json`.
 
 **Untested:** a full interactive Bootstrap with every question, the default Sonnet and Opus models in these roles, Codex workers run by the Orchestrator session, an idle Orchestrator woken by a worker's completion notice, Claude Code installed through npm, and Linux and macOS, where the session start is not supported yet.

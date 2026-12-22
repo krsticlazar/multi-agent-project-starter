@@ -11,7 +11,7 @@
       "hooks": [{
         "type": "command",
         "command": "powershell.exe",
-        "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "& (Join-Path $env:CLAUDE_PROJECT_DIR '.claude/ready.ps1')"]
+        "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "$env:PSModulePath = $PSHOME + '\\Modules'; & (Join-Path $env:CLAUDE_PROJECT_DIR '.claude/ready.ps1')"]
       }]
     }]
   },
