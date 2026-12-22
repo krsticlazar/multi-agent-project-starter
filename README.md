@@ -121,6 +121,8 @@ Four Claude Code sessions run the project, each in its own terminal window: the 
 
 Bootstrap asks about Git, models, permissions and project requirements, records your choices in `PROJECT.md` and checks one Codex worker. It then opens four windows titled Director, Planner, Orchestrator and Reviewer, asks you to confirm four visible ready replies, and writes `START_AGENTS.cmd`. Close Bootstrap and direct project decisions to the Director. To reopen the same four sessions later, run `START_AGENTS.cmd`. The [workflow](template_cli/docs/WORKFLOW.md) and the [roles](template_cli/docs/roles/) have the details.
 
+**Use it from your phone.** The Director always starts with [Remote Control](https://code.claude.com/docs/en/remote-control). Open the Code tab in the Claude mobile app, or claude.ai/code, signed in to the same account, and pick `PROJECT-director`. Keep the computer on and the Director window open. It requires a claude.ai subscription, and on Team and Enterprise plans an Owner must enable it. While connected, the Director's transcript is stored on Anthropic servers. Run `/remote-control` in its window to disconnect.
+
 Tip: a long context makes every turn cost more. After a phase ends, run `/compact` in the Director, with optional focus instructions, for example: `/compact Keep the current phase, open tasks with IDs and status, pending owner decisions and my latest instructions.` No separate "get ready" prompt is needed: the records on disk (`PLAN.md`, `.runtime/workers.md`, `.runtime/sessions.json`) and the reread-your-role rule in `CLAUDE.md` restore the state. Auto-compact covers the sessions you do not type into.
 
 #### Desktop mode

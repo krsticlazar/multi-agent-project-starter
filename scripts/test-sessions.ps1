@@ -119,6 +119,10 @@ try {
                 throw "Unexpected command $command"
             }
             $settings = Get-Content -Raw -LiteralPath (Join-Path $root $Matches[1]) | ConvertFrom-Json
+            $remote = @($arguments | Where-Object { $_ -like '--remote-control*' }).Count
+            if ($remote -ne [int]($i -eq 0) -or ($remote -and !$command.Contains(" --remote-control $($saved.sessions[0].name) --model "))) {
+                throw "Expected Remote Control for the Director alone, not $command"
+            }
             if ($settings.crossSessionInbound -ne $policy) { throw "Wrong inbound policy for $($roles[$i])" }
             if ($command -match '--advisor' -or $settings.env.CLAUDE_CODE_DISABLE_ADVISOR_TOOL -ne '1') {
                 throw 'Expected Advisor suppression even with a legacy registry'

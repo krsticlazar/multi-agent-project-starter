@@ -130,6 +130,8 @@ foreach ($s in $sessions) {
     $settings = 'no-advisor.json'
     if ([object]::Equals($s.unattendedMessaging, $true)) { $settings = "unattended-$settings" }
     $arguments = @('--model', $s.model, '--effort', $s.effort, '--permission-mode', $mode, '--settings', ".claude/$settings")
+    # Name it explicitly, so the optional value cannot consume another argument.
+    if ($s.role -ceq 'Director') { $arguments = @('--remote-control', $s.name) + $arguments }
     $history = $receipt.transcript
     if ($s -in $new) {
         $arguments = @('--session-id', $s.id, '-n', $s.name) + $arguments

@@ -27,6 +27,7 @@ This project follows Semantic Versioning.
 
 ### Changed
 
+- The Director always starts and resumes with Remote Control, so the owner can also use it from the Claude mobile app or claude.ai/code.
 - After an Orchestrator restart, the CLI workflow finds a worker by its attempt path, so an attempt without an exit record can be confirmed as running or ended.
 - Both modes name new sessions, workers and subagents by task, role and subject when they start. The main role names stay the same. Codex cannot name a `codex exec` run or accept a chosen subagent nickname, so the brief and worker record carry the name.
 - CLI mode now requires Claude Code 2.1.354 or later, the first version whose `opus` and `sonnet` aliases run Claude Opus 5.6 and Sonnet 5.6. Role models and effort levels are unchanged.
