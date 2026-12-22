@@ -159,6 +159,8 @@ Integrate one task at a time:
 
 ## Usage limits
 
+On ChatGPT Plus, Pro and Business plans, Codex and ChatGPT [share one allowance](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits), and deep research in ChatGPT can draw from it too. Check what is left before starting parallel workers.
+
 A Codex `turn.failed` or `error` event that mentions a usage or rate limit, or a Claude usage limit, pauses the project. Start no new workers. Let running ones finish, record open tasks and their status in `PLAN.md`, and tell the Director, with the reset time if the provider states one. After the reset, recover the checkpoint and resume the open threads. Never switch to paid API credits without the owner's approval.
 
 ## Records
