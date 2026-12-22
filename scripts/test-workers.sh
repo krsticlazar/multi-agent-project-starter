@@ -25,6 +25,7 @@ class Mock {
         string root = Environment.GetEnvironmentVariable("MOCK_WORKDIR");
         string report = Environment.GetEnvironmentVariable("MOCK_REPORT");
         string stage = Environment.GetEnvironmentVariable("MOCK_STAGE");
+        string release = Environment.GetEnvironmentVariable("MOCK_RELEASE");
         bool resume = stage == "resume" || stage == "failed";
         bool review = stage == "review";
         string thread = "11111111-1111-1111-1111-111111111111";
@@ -44,6 +45,11 @@ class Mock {
         }
         if (!review) {
             Emit(Console.OpenStandardOutput(), "{\"type\":\"thread.started\",\"thread_id\":\"" + thread + "\"}\n");
+            if (stage == "live") {
+                // Stop before the final event once the test has seen the live process.
+                for (int i = 0; i < 600 && !File.Exists(release); i++) System.Threading.Thread.Sleep(50);
+                return 1;
+            }
             using (var input = new MemoryStream()) {
                 Console.OpenStandardInput().CopyTo(input);
                 if (stage != "failed") File.WriteAllBytes(report, input.ToArray());
@@ -68,7 +74,7 @@ MOCK_SOURCE=$(cygpath -w "$scratch/mock.cs") MOCK_EXE=$(cygpath -w "$scratch/moc
 export PATH="$scratch/mock:$PATH"
 [[ $(command -v codex) == "$scratch/mock/codex" || $(command -v codex) == "$scratch/mock/codex.exe" ]]
 
-# Extract the actual fenced start, resume and review examples, including wrappers.
+# Extract the actual fenced start, resume, review and process check examples, including wrappers.
 awk -v out="$scratch" '
     { sub(/\r$/, "") }
     /^[ ]*```(bash|powershell)$/ { shell=$0; sub(/^.*```/, "", shell); block=""; next }
@@ -79,6 +85,7 @@ awk -v out="$scratch" '
             print block > file
             close(file)
         }
+        if (block ~ /Win32_Process/) print block > (out "/probe.ps1")
         shell=""
         next
     }
@@ -141,4 +148,28 @@ for shell in bash powershell; do
         fi
         printf 'ok %s: %s\n' "$shell" "$stage"
     done
+
+    # Recover without a task handle or exit record. The unusual attempt number avoids real workers.
+    attempt="$task/attempt-987"
+    mkdir -- "$attempt"
+    sed "s|attempt-001|attempt-987|g" "$scratch/probe.ps1" > "$scratch/probe-run.ps1"
+    probe() { powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$scratch/probe-run.ps1")" | tr -d '\r'; }
+    export MOCK_STAGE=live MOCK_RELEASE="$(cygpath -w "$scratch")\\release-$shell" MOCK_REPORT="$(cygpath -w "$attempt")\\report.md"
+    sed -e "s|WORKDIR\"|$workdir\"|g" -e "s|= 'WORKDIR'|= '$workdir'|g" -e 's/WORKER_FLAGS/-s workspace-write/g' \
+        -e 's/MODEL/synthetic/g' -e 's/EFFORT/low/g' -e 's/attempt-001/attempt-987/g' "$scratch/$shell-1" > "$scratch/run.ps1"
+    if [[ $shell == bash ]]; then
+        (cd -- "$session" && bash "$scratch/run.ps1") &
+    else
+        (cd -- "$session" && powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(cygpath -w "$scratch/run.ps1")") &
+    fi
+    worker=$!
+    for ((i = 0; i < 100; i++)); do [[ -s "$attempt/events.jsonl" ]] && break; sleep 0.1; done
+    live=$(probe)
+    [[ ! -e "$attempt/exit.txt" && $live == *codex.exe* && $live == *ProcessId* ]] || { echo "FAIL $shell live worker: $live"; exit 1; }
+    touch -- "$scratch/release-$shell"
+    result=0
+    wait "$worker" || result=$?
+    ended=$(probe)
+    [[ $result == 1 && $ended == 'No worker process' ]] || { echo "FAIL $shell ended worker: exit $result, $ended"; exit 1; }
+    printf 'ok %s: process check after restart\n' "$shell"
 done

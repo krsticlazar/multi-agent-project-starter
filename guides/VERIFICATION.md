@@ -14,7 +14,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-sessions.ps1
 bash scripts/test-workers.sh
 ```
 
-The installer suite requires Git Bash and Windows PowerShell 5.1 on Windows and explicitly reports PowerShell 7 as skipped. The Windows CI runs these three offline checks with synthetic inputs and providers. Worker checks execute the documented start, resume and review blocks with spaces in both paths, verify UTF-8 streams and durable exits, and simulate a failed resume after success. Live provider, terminal and download checks are opt-in and require an approved disposable project.
+The installer suite requires Git Bash and Windows PowerShell 5.1 on Windows and explicitly reports PowerShell 7 as skipped. The Windows CI runs these three offline checks with synthetic inputs and providers. Worker checks execute the documented start, resume and review blocks with spaces in both paths, verify UTF-8 streams and durable exits, simulate a failed resume after success, and find a live and an ended worker without a task handle. Live provider, terminal and download checks are opt-in and require an approved disposable project.
 
 ## Installation
 
@@ -101,14 +101,21 @@ The Desktop template uses `[agents] max_concurrent_threads_per_session`, the can
 
 ### Worker attempt recovery
 
-On 2026-12-20, a synthetic worker verified start, resume and review arguments in Git Bash and Windows PowerShell 5.1 with spaces in both the session root and work directory. Reports landed under the session root and a simulated resume exit of 17 reached both shells. Live recovery remains unverified.
+On 2026-12-20, a synthetic worker verified start, resume and review arguments in Git Bash and Windows PowerShell 5.1 with spaces in both the session root and work directory. Reports landed under the session root and a simulated resume exit of 17 reached both shells.
+
+On 2026-12-22, recovery ran live with Claude Code 2.1.354 and Codex CLI 0.179.0 in disposable projects. Haiku low Orchestrators ran as streaming `claude -p` sessions, a **headless** setup, each with one `gpt-6-luna` low worker in the workspace sandbox. "Closed" means that the Orchestrator process was killed by PID.
+
+- **Worker finished while the Orchestrator was closed:** the worker and its wrapper kept running and wrote `exit.txt` with 0 and a final `turn.completed`. The resumed Orchestrator confirmed the end from those files.
+- **Misleading notice:** on `--resume`, Claude Code reported the background task as `stopped`, in one case while the worker was still running.
+- **Worker stopped before its final event, without `exit.txt`:** the earlier workflow named no way to confirm the end. Two of three fresh Orchestrators answered `UNKNOWN` and blocked the retry. With the process check now in [step 4](../template_cli/docs/WORKFLOW.md#run-a-worker), a fresh Orchestrator recognized the live worker, and after the stop three of three confirmed the end and allowed a new attempt. Stopping the wrapper and the two listed processes also ended every process the worker had started.
+
+**Untested:** the same recovery in an interactive Orchestrator window. The disposable folder opened the trust dialog, which was declined because accepting it changes user configuration. In a trusted disposable project, close the Orchestrator window while a worker runs, reopen it with `START_AGENTS.cmd` and ask it to reconcile the attempt. Closing a window may also end the worker, which the process check would show.
 
 The offline worker checks exercise numbered attempt directories and durable exit records in the current [workflow](../template_cli/docs/WORKFLOW.md). The following live checks remain opt-in and should use an approved disposable project:
 
 - Start a worker and record its thread ID and background task handle before completion. Confirm the wrapper saves the actual exit code, including nonzero exits, in the attempt directory.
 - In both Git Bash and Windows PowerShell 5.1, run the start, resume and review examples with spaces in the absolute session root and application or worktree path. Confirm `-C` selects the intended directory, the brief or answer arrives intact, and all redirections and `-o` outputs land in the session root's task directory. Check stdin, JSONL and stderr byte preservation (including non-ASCII text), the merged review log and the exit code from each worker attempt.
 - Resume a worker after a successful, failed or interrupted attempt. Confirm every attempt has its own report, events and stderr files and preserves previous evidence. Try a failed resume after a successful run and confirm the earlier report cannot close the task.
-- Stop a worker before its final event, or lose its completion notification by closing the Orchestrator session. On recovery, reconcile the recorded status, exit evidence and process state. Prevent a second writer until the previous attempt is confirmed ended. Missing exit evidence or a missing current final event must leave the task open.
 - Have a worker claim `COMPLETED` with an incorrect diff, including an unexpected new untracked file, or with a failing acceptance check. Confirm the Orchestrator inspects the actual changes and reruns acceptance before closing the task, recording the outcome in the current attempt's status.
 
 ## CLI mode sessions
