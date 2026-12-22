@@ -27,6 +27,7 @@ This project follows Semantic Versioning.
 
 ### Changed
 
+- In CLI mode the Planner, Orchestrator and Reviewer send every question to the Director and never ask the owner in their own chat. Bootstrap recommends unattended messaging for this.
 - `START_AGENTS.cmd` opens the four CLI sessions as tabs in one Windows Terminal window, with clickable fullscreen rendering. Sessions opened by Bootstrap keep their colors, and a session whose window was closed can be reopened without cleanup. In an existing project, replace `.claude/sessions.ps1` and `.claude/role.ps1`.
 - Bootstrap starts with `--dangerously-skip-permissions` in CLI mode and asks whether the Director, the Orchestrator and the Codex workers should run in full auto, on any machine. The Planner and Reviewer stay in plan mode.
 - Bootstrap asks whether a Claude Code Director should use Remote Control (recommended), so the owner can also reach it from the Claude mobile app or claude.ai/code. In CLI mode the launcher applies the choice on every start.
