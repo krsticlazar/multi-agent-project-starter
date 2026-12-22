@@ -23,7 +23,7 @@ Both installers acquire the same `.starter-install-lock` directory in the destin
 
 If the installer reports that it cannot acquire the lock, wait for the other installation to finish. Confirm that all installers have stopped and the lock belongs to the interrupted run. Remove only its `pending` file if present, then remove the empty lock directory and retry. Leave links, unexpected contents and uncertain ownership for the project owner to resolve. An interrupted PowerShell run can also leave an empty `.starter-install-lock.<GUID>` candidate directory, which can be removed after the same checks. Review any files from installations made with older installer versions, which may have left incomplete copies.
 
-The optional web installation recipes below use the same reviewed commit hash for the installer and the template archive. The archive root check validates the expected directory layout only. Review the contents at the chosen commit before executing the installer.
+The [README](../README.md#installation) has one-line commands that install the current `main`. The optional web installation recipes below pin a version instead. They use the same reviewed commit hash for the installer and the template archive. The archive root check validates the expected directory layout only. Review the contents at the chosen commit before executing the installer.
 
 ### One command on Windows
 
