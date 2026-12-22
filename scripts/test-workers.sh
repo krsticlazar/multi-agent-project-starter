@@ -22,8 +22,9 @@ using System.Text;
 
 class Mock {
     static int Main(string[] args) {
-        string root = Environment.GetEnvironmentVariable("MOCK_WORKDIR");
-        string report = Environment.GetEnvironmentVariable("MOCK_REPORT");
+        // Expand 8.3 names such as RUNNER~1, as the argument paths below are.
+        string root = Path.GetFullPath(Environment.GetEnvironmentVariable("MOCK_WORKDIR"));
+        string report = Path.GetFullPath(Environment.GetEnvironmentVariable("MOCK_REPORT"));
         string stage = Environment.GetEnvironmentVariable("MOCK_STAGE");
         string release = Environment.GetEnvironmentVariable("MOCK_RELEASE");
         bool resume = stage == "resume" || stage == "failed";
