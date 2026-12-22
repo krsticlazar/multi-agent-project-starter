@@ -114,10 +114,12 @@ Four Claude Code sessions run the project, each in its own terminal window: the 
 3. Start Claude Code from the destination.
 
    ```bash
-   claude --name "Bootstrap: project setup" --permission-mode default --settings .claude/no-advisor.json --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
+   claude --name "Bootstrap: project setup" --dangerously-skip-permissions --settings .claude/no-advisor.json --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
    ```
 
-   Before launch, verify that `.claude/no-advisor.json` sets `crossSessionInbound` to `refuse`, especially after a collision. Bootstrap keeps ordinary [permission prompts](https://code.claude.com/docs/en/permission-modes) and declines [peer messages](https://code.claude.com/docs/en/cross-session-messaging). Review existing permission rules first.
+   Before launch, verify that `.claude/no-advisor.json` sets `crossSessionInbound` to `refuse`, especially after a collision. Bootstrap then declines [peer messages](https://code.claude.com/docs/en/cross-session-messaging).
+
+   `--dangerously-skip-permissions` lets Bootstrap set up the project and open the four sessions without a prompt for each command. It [skips most safety checks](https://code.claude.com/docs/en/permission-modes#skip-all-checks-with-bypasspermissions-mode), so use it only in a folder whose contents you trust. The first use on a machine asks you to accept this. To approve commands yourself, replace the flag with `--permission-mode default`. Either way, Bootstrap asks whether the Director, the Orchestrator and the Codex workers should run in full auto. The Planner and Reviewer stay in plan mode.
 
 Bootstrap asks about Git, models, permissions and project requirements, records your choices in `PROJECT.md` and checks one Codex worker. It then opens four windows titled Director, Planner, Orchestrator and Reviewer, asks you to confirm four visible ready replies, and writes `START_AGENTS.cmd`. Close Bootstrap and direct project decisions to the Director. To reopen the same four sessions later, run `START_AGENTS.cmd`. The [workflow](template_cli/docs/WORKFLOW.md) and the [roles](template_cli/docs/roles/) have the details.
 

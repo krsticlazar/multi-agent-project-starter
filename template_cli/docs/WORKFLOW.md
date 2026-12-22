@@ -39,7 +39,7 @@ Start each phase with a fresh parent session (the Orchestrator or an owner-appro
 
 ## Worker permissions
 
-For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` using `Codex worker permissions` in `PROJECT.md`. Use `-s workspace-write` for `workspace-write` or a missing choice. Use `--yolo` only in an isolated disposable environment with an explicit owner choice of `--yolo`. If the sandbox blocks a task, report the blocker to the Director. Never retry with broader permissions on your own. Keep reviews read-only.
+For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` using `Codex worker permissions` in `PROJECT.md`. Use `-s workspace-write` for `workspace-write` or a missing choice. Use `--yolo` only for an explicit owner choice of `--yolo`. If the sandbox blocks a task, report the blocker to the Director. Never retry with broader permissions on your own. Keep reviews read-only.
 
 ## Run a worker
 
