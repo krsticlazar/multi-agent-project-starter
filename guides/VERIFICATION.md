@@ -19,7 +19,8 @@ The installer suite requires Git Bash and Windows PowerShell 5.1 on Windows and 
 ## Installation
 
 - **Current offline coverage:** `bash scripts/test-installers.sh` checks both modes with Bash and Windows PowerShell 5.1, including one-line installations against local archives. The suite skips PowerShell 7.
-- **Pending live checks:** the merged `scripts/install.*` installers (combined in `d5b47e4`) from GitHub `main` and the current commit-pinned web recipes.
+- **Live web recipes:** on 2026-12-22 the documented [PowerShell](GETTING_STARTED.md#one-command-on-windows) and [Git Bash](GETTING_STARTED.md#one-command-in-git-bash) recipes, pinned to `ad49b36dbdac8b5e4f1e367fe480de9515d3ff8a`, installed both modes into new empty folders with Windows PowerShell 5.1.26100 and Git Bash 5.3.20. All four runs exited 0, and the paths and bytes matched that revision (16 CLI files, 53 Desktop files). After `AGENTS.md` was edited and `ASK_ME.md` deleted, a rerun kept the edit byte for byte and restored only `ASK_ME.md`. No lock or temporary download folder remained.
+- **Pending live check:** the merged `scripts/install.*` installers (combined in `d5b47e4`) with their default `main` ref.
 - **Historical Windows coverage:** installed payload and ZIP installation were checked with Windows PowerShell 5.1, PowerShell 7.6.9 and Git Bash 5.3.15. On 2026-12-12 the installer suite reported zero failures in Git Bash and Windows PowerShell 5.1. The pre-merge CLI web installers also ran live from GitHub `main` in both shells. The Bash payload matched `template_cli/` byte for byte during the worker checks, and both payloads matched during the session-launcher checks. The exact revision of those live runs is unknown.
 - **Not yet tested:** Linux, macOS and WSL2.
 
