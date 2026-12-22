@@ -81,6 +81,7 @@ try {
         }
     }
     $sessions[0] | Add-Member -NotePropertyName advisor -NotePropertyValue 'opus'
+    $sessions[0] | Add-Member -NotePropertyName remoteControl -NotePropertyValue $true
     $sessions[1].PSObject.Properties.Remove('isolatedBypass')
     $sessions[3].PSObject.Properties.Remove('unattendedMessaging')
     $beforeCreate = @{sessions=$sessions} | ConvertTo-Json -Depth 100
@@ -134,6 +135,18 @@ try {
         foreach ($id in @($leases.Keys)) { Close-Role $id }
     }
 
+    # Without the opt-in the Director starts locally.
+    $withRemote = [IO.File]::ReadAllText($registry)
+    $saved.sessions[0].PSObject.Properties.Remove('remoteControl')
+    [IO.File]::WriteAllText($registry, ($saved | ConvertTo-Json -Depth 100))
+    & $launcher -Role Director -TimeoutSeconds 2
+    if ($LASTEXITCODE -or $launches.Count -ne 1 -or $launches[0] -contains '--remote-control') {
+        throw 'Expected a Director without Remote Control'
+    }
+    Close-Role $saved.sessions[0].id
+    [IO.File]::WriteAllText($registry, $withRemote)
+    $launches.Clear()
+
     # Existing transcripts and previous acknowledgements cannot prove a new launch.
     $failId = $saved.sessions[1].id
     & $launcher -Role Planner -TimeoutSeconds 1
@@ -183,6 +196,7 @@ try {
         'invalid mode' = { param($r) $r.sessions[3].permissionMode = 'acceptEdits' }
         'invalid bypass flag' = { param($r) $r.sessions[3].isolatedBypass = 'false' }
         'invalid messaging flag' = { param($r) $r.sessions[3] | Add-Member -NotePropertyName unattendedMessaging -NotePropertyValue 1 -Force }
+        'invalid remote flag' = { param($r) $r.sessions[0].remoteControl = 'true' }
         'invalid advisor' = { param($r) $r.sessions[3] | Add-Member -NotePropertyName advisor -NotePropertyValue 'off' -Force }
         'non-string advisor' = { param($r) $r.sessions[3] | Add-Member -NotePropertyName advisor -NotePropertyValue $true -Force }
         'invalid ID' = { param($r) $r.sessions[3].id = 'not-a-guid' }

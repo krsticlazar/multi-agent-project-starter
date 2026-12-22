@@ -79,7 +79,7 @@ foreach ($s in $sessions) {
         default { 'default','bypassPermissions' }
     }
     if ($s.permissionMode -cnotin $allowed) { throw "Invalid $suffix permission mode." }
-    foreach ($key in 'isolatedBypass','unattendedMessaging') {
+    foreach ($key in 'isolatedBypass','unattendedMessaging','remoteControl') {
         if ($s.PSObject.Properties[$key] -and $s.$key -isnot [bool]) { throw "Invalid $key." }
     }
     if ($s.PSObject.Properties['advisor'] -and ![object]::Equals($s.advisor, 'opus')) { throw 'Invalid advisor.' }
@@ -131,7 +131,7 @@ foreach ($s in $sessions) {
     if ([object]::Equals($s.unattendedMessaging, $true)) { $settings = "unattended-$settings" }
     $arguments = @('--model', $s.model, '--effort', $s.effort, '--permission-mode', $mode, '--settings', ".claude/$settings")
     # Name it explicitly, so the optional value cannot consume another argument.
-    if ($s.role -ceq 'Director') { $arguments = @('--remote-control', $s.name) + $arguments }
+    if ($s.role -ceq 'Director' -and [object]::Equals($s.remoteControl, $true)) { $arguments = @('--remote-control', $s.name) + $arguments }
     $history = $receipt.transcript
     if ($s -in $new) {
         $arguments = @('--session-id', $s.id, '-n', $s.name) + $arguments
