@@ -26,7 +26,7 @@ Claude's interactive picker omits sessions created with `-p`. See the [terminal 
 
 ## Mouse clicks do nothing in a Claude Code window
 
-Claude Code handles clicks only in [fullscreen rendering](https://code.claude.com/docs/en/fullscreen), and it can switch to the classic view after failed starts. Run `/tui fullscreen` in any session, then restart the others. From the keyboard, `Ctrl+X` then `Ctrl+A` collapses a plugin's band.
+Claude Code handles clicks only in [fullscreen rendering](https://code.claude.com/docs/en/fullscreen), and it can switch to the classic view after failed starts. The CLI mode launcher turns it on. In a session started another way, run `/tui fullscreen`. From the keyboard, `Ctrl+X` then `Ctrl+A` collapses a plugin's band.
 
 ## Codex says “This conversation is open in another app”
 

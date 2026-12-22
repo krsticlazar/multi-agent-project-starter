@@ -1,11 +1,9 @@
-# Opens the role sessions in .runtime/sessions.json: the Director in its own Windows Terminal window,
-# the other three as tabs in one shared window. Without wt.exe each gets a PowerShell window.
-# Default: resumes each recorded session with no prompt. It never creates a session.
-# -Role Director (START_DIRECTOR.cmd) or -Agents (START_AGENTS.cmd): resumes only that part.
+# Opens the four role sessions in .runtime/sessions.json as tabs in one Windows Terminal window,
+# or in separate PowerShell windows when wt.exe is missing.
+# Default (START_AGENTS.cmd): resumes each recorded session with no prompt. It never creates a session.
 # -Create (Bootstrap only): allocate and prompt only roles without an ID.
 param(
     [switch]$Create,
-    [switch]$Agents,
     [ValidateSet('Director','Planner','Orchestrator','Reviewer')][string]$Role,
     [string]$Transcript,
     [ValidateRange(1,300)][int]$TimeoutSeconds = 90
@@ -16,7 +14,6 @@ $runtime = Join-Path $root '.runtime'
 $registry = Join-Path $runtime 'sessions.json'
 $config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }
 $projects = [IO.Path]::GetFullPath((Join-Path $config 'projects'))
-if ($Agents -and $Role) { throw 'Use either -Agents or -Role.' }
 if ($Transcript -and (!$Role -or $Create)) { throw 'Use -Transcript only to resume a single verified legacy role.' }
 
 function Test-Transcript($path, $id) {
@@ -50,17 +47,17 @@ function Test-Running($path, $token) {
     try { $reader.ReadToEnd() -ceq $token } finally { $reader.Dispose() }
 }
 
-# The Director and the agents have separate start files, so wait for a start that is still running.
-$lock = $null
-$timer = [Diagnostics.Stopwatch]::StartNew()
-while (!$lock) {
-    try { $lock = [IO.File]::Open((Join-Path $runtime 'sessions.lock'), 'OpenOrCreate', 'ReadWrite', 'None') }
-    catch [IO.DirectoryNotFoundException] { throw }
-    catch [IO.IOException] {
-        if ($timer.Elapsed.TotalSeconds -ge $TimeoutSeconds) { throw 'Another start is still running.' }
-        Start-Sleep -Milliseconds 250
-    }
+# Closing a window skips the wrapper's cleanup. Its record is stale only if that start was confirmed,
+# nothing holds the file and no Claude process for the session remains.
+function Test-Closed($path, $token, $id) {
+    if (!$token) { return $false }
+    try { $reader = [IO.StreamReader]::new([IO.File]::Open($path, 'Open', 'Read', 'None')) }
+    catch [IO.IOException] { return $false }
+    try { if ($reader.ReadToEnd() -cne $token) { return $false } } finally { $reader.Dispose() }
+    !(Get-CimInstance Win32_Process | Where-Object CommandLine -match "--(resume|session-id) $id")
 }
+
+$lock = [IO.File]::Open((Join-Path $runtime 'sessions.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 try {
 # Validate the complete input before allocating IDs or starting any role.
 $raw = Get-Content -Raw -LiteralPath $registry
@@ -114,7 +111,6 @@ if ($env:CLAUDECODE) { 'NO_COLOR', 'GIT_TERMINAL_PROMPT' | ForEach-Object { Remo
     ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
 
 if ($Role) { $sessions = $sessions | Where-Object role -eq $Role }
-if ($Agents) { $sessions = $sessions | Where-Object role -ne 'Director' }
 $new = @($sessions | Where-Object { !$_.id })
 if ($new.Count) {
     foreach ($s in $new) { $s | Add-Member -NotePropertyName id -NotePropertyValue ([guid]::NewGuid().ToString()) }
@@ -130,6 +126,7 @@ $pending = @{}
 foreach ($s in $sessions) {
     $path = Join-Path $runtime "$($s.id).launch"
     $receipt = Get-Receipt $s
+    if ([IO.File]::Exists($path) -and (Test-Closed $path $receipt.token $s.id)) { [IO.File]::Delete($path) }
     if ([IO.File]::Exists($path)) {
         if (Test-Running $path $receipt.token) { Write-Output "$($s.role) is already open." }
         else { Write-Output "$($s.role) has an unresolved launch. Check the window and $path before recovery."; $failed++ }
@@ -171,8 +168,7 @@ foreach ($s in $sessions) {
     try { $writer.Write($token) } finally { $writer.Dispose() }
     if ($wt) {
         # A named window is reused, so a recovered role returns as a tab next to the others.
-        $window = if ($s.role -ceq 'Director') { 'new' } else { "$slug-agents" }
-        Start-Process wt.exe -WorkingDirectory $root -ArgumentList "-w $window new-tab --title $($s.role) --suppressApplicationTitle -d . powershell.exe $options"
+        Start-Process wt.exe -WorkingDirectory $root -ArgumentList "-w $slug-agents new-tab --title $($s.role) --suppressApplicationTitle -d . powershell.exe $options"
         # Tabs opened at the same moment land in random order. Give each one a few seconds to appear first.
         for ($i = 0; $i -lt 50 -and !(Test-Running $path $token); $i++) { Start-Sleep -Milliseconds 100 }
     } else {
@@ -182,6 +178,7 @@ foreach ($s in $sessions) {
     Write-Output "Requested $($s.role)."
 }
 
+$opened = $pending.Count
 $timer = [Diagnostics.Stopwatch]::StartNew()
 while ($pending.Count) {
     foreach ($s in $sessions) {
@@ -198,5 +195,7 @@ while ($pending.Count) {
     }
     if ($pending.Count) { Start-Sleep -Milliseconds 250 }
 }
+# The owner talks to the Director, which is the first tab.
+if ($wt -and !$Role -and $opened -eq 4) { Start-Process wt.exe -WorkingDirectory $root -ArgumentList "-w $slug-agents focus-tab --target 0" }
 } finally { $lock.Dispose() }
 exit $failed

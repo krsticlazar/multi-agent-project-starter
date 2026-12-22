@@ -6,7 +6,6 @@ $registry = Join-Path $root '.runtime\sessions.json'
 $env:CLAUDE_CONFIG_DIR = Join-Path $root 'fake home'
 $project = Join-Path $env:CLAUDE_CONFIG_DIR 'projects\test'
 $launches = New-Object Collections.ArrayList
-$windows = @{}
 $leases = @{}
 $failId = $null
 function Close-Role($id) {
@@ -17,10 +16,10 @@ function Close-Role($id) {
 # Take the Windows Terminal path even where it is not installed.
 function Get-Command { $true }
 function Start-Process($FilePath, $WorkingDirectory, $ArgumentList) {
+    if ($ArgumentList -ceq '-w sample-agents focus-tab --target 0') { return }
     if ($env:CLAUDECODE -or $env:NO_COLOR) { throw 'A role inherited the Bootstrap shell variables' }
     $launchIndex = $launches.Add($ArgumentList)
-    if (($ArgumentList -join ' ') -notmatch '^-w (\S+) new-tab --title (\w+) ') { throw 'Expected a new tab in a chosen window' }
-    $windows[$Matches[2]] = $Matches[1]
+    if (($ArgumentList -join ' ') -notmatch '^-w sample-agents new-tab ') { throw 'Expected a tab in the shared window' }
     if (($ArgumentList -join ' ') -notmatch ' -File \.claude[/\\]role\.ps1 ([A-Za-z0-9+/]+=*)$') {
         throw 'Expected a fixed role script and encoded arguments'
     }
@@ -99,12 +98,6 @@ try {
         if (!$blocked -or $launches.Count -or [IO.File]::ReadAllText($registry) -cne $beforeCreate) {
             throw 'A concurrent start reached allocation or launch'
         }
-        # A start waits for one that finishes in time.
-        $release = [powershell]::Create().AddScript({ param($stream) Start-Sleep -Seconds 1; $stream.Dispose() }).AddArgument($exclusive)
-        [void]$release.BeginInvoke()
-        $blocked = $false
-        try { & $launcher -TimeoutSeconds 20 } catch { $blocked = $_.Exception.Message -like 'Missing, invalid or repeated*' }
-        if (!$blocked -or $launches.Count) { throw 'Expected the waiting start to reach validation' }
     } finally { $exclusive.Dispose() }
     $env:CLAUDECODE = $env:NO_COLOR = '1'
     foreach ($create in $true, $false) {
@@ -142,9 +135,6 @@ try {
                 throw 'Expected Advisor suppression even with a legacy registry'
             }
         }
-        if ($windows.Director -cne 'new' -or @('Planner','Orchestrator','Reviewer' | Where-Object { $windows[$_] -cne 'sample-agents' }).Count) {
-            throw 'Expected the Director in its own window and the other roles in a shared one'
-        }
         $launches.Clear()
         & $launcher -TimeoutSeconds 1
         if ($LASTEXITCODE -ne 0 -or $launches.Count) { throw 'Duplicate launch while roles are open' }
@@ -163,12 +153,12 @@ try {
     [IO.File]::WriteAllText($registry, $withRemote)
     $launches.Clear()
 
-    # START_AGENTS.cmd leaves the Director alone.
-    & $launcher -Agents -TimeoutSeconds 2
-    if ($LASTEXITCODE -or (($launches | ForEach-Object { $_[1] }) -join ',') -cne ($saved.sessions[1..3].id -join ',')) {
-        throw 'Expected the Planner, Orchestrator and Reviewer only'
-    }
-    foreach ($id in @($leases.Keys)) { Close-Role $id }
+    # A closed window leaves the launch file behind. A confirmed start without a process can be reopened.
+    & $launcher -Role Planner -TimeoutSeconds 2
+    $leases[$saved.sessions[1].id].Dispose()
+    & $launcher -Role Planner -TimeoutSeconds 2
+    if ($LASTEXITCODE -or $launches.Count -ne 2) { throw 'Expected a closed window to reopen' }
+    Close-Role $saved.sessions[1].id
     $launches.Clear()
 
     # Existing transcripts and previous acknowledgements cannot prove a new launch.

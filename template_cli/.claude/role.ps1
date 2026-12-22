@@ -12,6 +12,8 @@ try {
     $reader = [IO.StreamReader]::new($lease)
     if ($reader.ReadToEnd() -cne $launch.token) { throw 'Expired role launch.' }
     $env:STARTER_LAUNCH = $Data
+    # Clicks need fullscreen rendering, which Claude Code can switch off by itself. Set the variable to 0 to opt out.
+    if (!$env:CLAUDE_CODE_NO_FLICKER) { $env:CLAUDE_CODE_NO_FLICKER = '1' }
     & claude @arguments
 } finally {
     Remove-Item Env:STARTER_LAUNCH -ErrorAction SilentlyContinue

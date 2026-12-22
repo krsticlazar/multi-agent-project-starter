@@ -27,7 +27,7 @@ This project follows Semantic Versioning.
 
 ### Changed
 
-- CLI mode opens the Director in its own window and the Planner, Orchestrator and Reviewer as tabs in a second one. `START_DIRECTOR.cmd` reopens the Director and `START_AGENTS.cmd` the other three. In an existing project, update `.claude/sessions.ps1`, create both files as `ASK_ME.md` shows, and exclude `START_DIRECTOR.cmd` from Git. Sessions opened by Bootstrap no longer lose their colors.
+- `START_AGENTS.cmd` opens the four CLI sessions as tabs in one Windows Terminal window, with clickable fullscreen rendering. Sessions opened by Bootstrap keep their colors, and a session whose window was closed can be reopened without cleanup. In an existing project, replace `.claude/sessions.ps1` and `.claude/role.ps1`.
 - Bootstrap starts with `--dangerously-skip-permissions` in CLI mode and asks whether the Director, the Orchestrator and the Codex workers should run in full auto, on any machine. The Planner and Reviewer stay in plan mode.
 - Bootstrap asks whether a Claude Code Director should use Remote Control (recommended), so the owner can also reach it from the Claude mobile app or claude.ai/code. In CLI mode the launcher applies the choice on every start.
 - After an Orchestrator restart, the CLI workflow finds a worker by its attempt path, so an attempt without an exit record can be confirmed as running or ended.
