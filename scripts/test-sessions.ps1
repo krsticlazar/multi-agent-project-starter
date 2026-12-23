@@ -49,6 +49,8 @@ function Start-Process($FilePath, $WorkingDirectory, $ArgumentList) {
     if ($terminal -and $ArgumentList -notlike ('*--title ' + $ticket.name.Substring('sample-'.Length) + ' *')) {
         throw 'Wrong role title'
     }
+    # Claude Code shows its status icon in the tab title.
+    if ($ArgumentList -like '*suppressApplicationTitle*') { throw 'The tab title must stay editable' }
     $path = Join-Path $project "$id.jsonl"
     $reservation = Join-Path $root ".runtime\$id.launch"
     if ($arguments[0] -ceq '--session-id') {

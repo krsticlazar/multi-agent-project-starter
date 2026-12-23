@@ -27,6 +27,7 @@ This project follows Semantic Versioning.
 
 ### Changed
 
+- CLI tabs show the session name with Claude Code's own status icon, so you can see which session is working or done.
 - New CLI projects open their tabs in this order: Director, Orchestrator, Reviewer, Planner. In an existing project, reorder the entries in `.runtime/sessions.json`.
 - `START_AGENTS.cmd` can request administrator rights by itself when the owner asks for it.
 - The CLI workflow notes that ChatGPT and Codex share one usage allowance.

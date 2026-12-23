@@ -180,7 +180,7 @@ foreach ($s in $sessions) {
     try { $writer.Write($token) } finally { $writer.Dispose() }
     if ($wt) {
         # A named window is reused, so a recovered role returns as a tab next to the others.
-        Start-Process wt.exe -WorkingDirectory $root -ArgumentList "-w $slug-agents new-tab --title $($s.role) --suppressApplicationTitle -d . `"$shell`" $options"
+        Start-Process wt.exe -WorkingDirectory $root -ArgumentList "-w $slug-agents new-tab --title $($s.role) -d . `"$shell`" $options"
         # Tabs opened at the same moment land in random order. Give each one a few seconds to appear first.
         for ($i = 0; $i -lt 50 -and !(Test-Running $path $token); $i++) { Start-Sleep -Milliseconds 100 }
     } else {
