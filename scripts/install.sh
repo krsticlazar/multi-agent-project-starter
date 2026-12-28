@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs template_cli/ (default), template_desktop/ or template_linux/ into a project directory.
-# Local: bash scripts/install.sh {cli|desktop|linux} <project-directory>
+# Local: bash scripts/install.sh {cli|desktop} <project-directory>
+#        bash scripts/install.sh linux [project-directory] (defaults to the caller's current directory)
 # Web: download this script successfully before invoking bash -s -- [cli|desktop|linux] [<project-directory> [full commit hash]] with the downloaded script on stdin. See guides/GETTING_STARTED.md.
 set -eu
 unset CDPATH
@@ -89,8 +90,12 @@ install_starter() {
     template_folder=template_$template
     # File invocation always stays offline, including incomplete extractions.
     if [[ -n $script ]]; then
+        if [[ $template == linux && $# == 0 ]]; then
+            set -- .
+        fi
         if [[ $# != 1 || -z $1 ]]; then
-            printf 'Usage: bash scripts/install.sh {cli|desktop|linux} <project-directory>\n' >&2
+            printf 'Usage: bash scripts/install.sh {cli|desktop} <project-directory>\n' >&2
+            printf '       bash scripts/install.sh linux [project-directory] (default: current directory)\n' >&2
             exit 2
         fi
         source_path=$(dirname -- "$script")/../$template_folder

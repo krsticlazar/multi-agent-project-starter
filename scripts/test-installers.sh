@@ -390,7 +390,15 @@ $folder/.claude/settings.json" \
             main=main.zip
             pin_args=("$pinned_ref.zip" "$pinned_ref")
         fi
+        if [[ $mode == linux ]]; then
+            one_line "$target" "$main" "../web override" > /dev/null
+            check 'linux web: explicit target leaves the caller directory empty' empty "$target"
+            check 'linux web: relative override receives the payload' payload_matches "$web/fixture/$folder" "$web/web override" "$web_payload"
+        fi
         output=$(one_line "$target" "$main")
+        if [[ $mode == linux ]]; then
+            check 'linux web: no target installs the main launcher in the caller directory with mode 755' test "$(stat -c %a -- "$target/.claude/sessions.py")" = 755
+        fi
         check "$shell one-line: installs into the current directory" contains "$output" 'Installed ASK_ME.md'
         check "$shell one-line: installs the archive template" bytes "$target/.claude/agents/director.md" 'Claude agent\n'
         check "$shell one-line: payload paths and bytes match despite extra files" payload_matches "$web/fixture/$folder" "$target" "$web_payload"
@@ -418,7 +426,6 @@ $folder/.claude/settings.json" \
         check "$shell one-line: accepts the pinned archive" one_line "$pinned" "${pin_args[@]}"
         check "$shell one-line: installs the pinned template" bytes "$pinned/ASK_ME.md" 'Bootstrap instructions\n'
         if [[ $mode == linux ]]; then
-            check 'linux: main archive session script has mode 755' test "$(stat -c %a -- "$target/.claude/sessions.py")" = 755
             check 'linux: pinned archive session script has mode 755' test "$(stat -c %a -- "$pinned/.claude/sessions.py")" = 755
         fi
         check "$shell one-line: cleans up after a pinned install" empty "$temp"
@@ -427,16 +434,32 @@ $folder/.claude/settings.json" \
     printf '# Public template\n'
     public=$scratch/public
     mkdir -- "$public"
+    public_payload=$(printf '%s\n' "$canonical" | sed -n "s#^$folder/##p")
+    install_from_caller() (
+        cd -- "$caller" || exit 1
+        installer "$shell" "$repo/scripts" "$@"
+    )
     index=0
     for shell in "${shells[@]}"; do
         index=$((index + 1))
         check "$shell: rejects an unknown template" fails eval 'chosen=server installer "$shell" "$repo/scripts" "$public/unknown $index"'
         check "$shell: an unknown template writes nothing" missing "$public/unknown $index"
-        check "$shell: a local run without a destination fails" fails eval '(cd -- "$public" && installer "$shell" "$repo/scripts")'
-        check "$shell: a local run without a destination writes nothing" missing "$public/ASK_ME.md"
+        caller="$public/caller directory $index"
+        mkdir -- "$caller"
         target="$public/project $index"
-        installer "$shell" "$repo/scripts" "$target" > /dev/null
-        public_payload=$(printf '%s\n' "$canonical" | sed -n "s#^$folder/##p")
+        install_from_caller "$target" > /dev/null
+        check "$shell: an explicit local destination leaves the caller directory empty" empty "$caller"
+        if [[ $mode == linux ]]; then
+            check 'linux: an empty target is rejected' fails install_from_caller ''
+            check 'linux: extra local arguments are rejected' fails install_from_caller . main
+            check 'linux: invalid arguments leave the caller directory empty' empty "$caller"
+            install_from_caller > /dev/null
+            check 'linux: no target installs the payload in the caller directory with spaces' payload_matches "$repo/$folder" "$caller" "$public_payload"
+            check 'linux: the launcher in the caller directory is executable' test -x "$caller/.claude/sessions.py"
+        else
+            check "$shell: a local run without a destination fails" fails install_from_caller
+            check "$shell: a local run without a destination writes nothing" empty "$caller"
+        fi
         check "$shell: installed payload paths and bytes match inventory" payload_matches "$repo/$folder" "$target" "$public_payload"
         check "$shell: installs no runtime state" missing "$target/.runtime"
     done
