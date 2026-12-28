@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline end-to-end tests. PATH contains only fixtures and selected interpreters."""
 import fcntl
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -139,7 +140,7 @@ print(json.dumps(dict(result=result)))
 '''
 
 CLAUDE = r'''#!/usr/bin/env python3
-import json, os, subprocess, sys, time
+import json, os, subprocess, sys, time, uuid
 from pathlib import Path
 
 root = Path.cwd()
@@ -169,7 +170,21 @@ if os.getenv("BAD_EVENT"):
     event[os.environ["BAD_EVENT"]] = "wrong"
 subprocess.run(command, input=json.dumps(event, ensure_ascii=False).encode(), check=True)
 time.sleep(0.05)
-if not os.getenv("EMPTY"):
+if os.getenv("EVIDENCE"):
+    def entry(role, content):
+        return dict(type=role, sessionId=sid, cwd=str(root), uuid=str(uuid.uuid4()),
+                    message=dict(role=role, content=content),
+                    permissionMode=args[args.index("--permission-mode")+1])
+    with transcript.open("a") as stream:
+        if args[0] == "--session-id":
+            print(json.dumps(dict(type="custom-title", customTitle=session["name"], sessionId=sid)), file=stream)
+            prompt = entry("user", args[-1])
+            print(json.dumps(prompt), file=stream)
+            reply = entry("assistant", [dict(type="text", text="ready")])
+            print(json.dumps(dict(reply, parentUuid=prompt["uuid"])), file=stream)
+        else:
+            print(json.dumps(entry("user", "resumed")), file=stream)
+elif not os.getenv("EMPTY"):
     transcript.write_text("fixture\n")
 for _ in range(600):
     if (runtime / "release").exists() or (runtime / ("release-" + sid)).exists():
@@ -401,6 +416,140 @@ class Sessions(unittest.TestCase):
             self.assertEqual((self.runtime / "tabs").read_text().splitlines(), ["demo-1-planner"])
         finally:
             path.unlink()
+
+    def verify(self, status, *args):
+        result = subprocess.run([self.start, "--verify", *args], cwd=self.base, env=self.env,
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+        return result.stdout
+
+    def evidence_project(self, messaging=False):
+        self.record.update(self.recommended)
+        for role in self.roles:
+            role.update(unattendedMessaging=messaging)
+        self.save()
+        self.env.update(EVIDENCE="1")
+        self.run_cli("--create", "--timeout", "4")
+        self.roles = json.loads(self.registry.read_text())["sessions"]
+        return [Path(json.loads((self.runtime / (s["id"] + ".ready.json")).read_text())["transcript"])
+                for s in self.roles]
+
+    def test_verify_live_evidence_and_resume(self):
+        paths = self.evidence_project()
+        self.assertIn("PASS window", self.verify(1))
+        self.close()
+        self.run_cli(script=self.start)
+        self.assertEqual(self.verify(1).count("PASS"), 13)
+        self.env["EXTRA_WINDOW"] = "1"
+        self.assertIn("FAIL window", self.verify(2))
+        del self.env["EXTRA_WINDOW"]
+        with paths[0].open("a") as stream:
+            print(json.dumps(dict(type="user", sessionId=self.roles[0]["id"], cwd=str(self.root),
+                                  permissionMode="default", message=dict(role="user", content="test"))),
+                  file=stream)
+        self.assertIn("FAIL Director", self.verify(2))
+        self.run_cli("--check")
+        self.assertEqual(len(self.calls()), 8)
+        paths[1].write_text(paths[1].read_text().replace("ready", "other", 1))
+        self.assertIn("FAIL Orchestrator: Transcript history changed", self.verify(2))
+
+    def test_verify_legacy_receipt_and_existing_script(self):
+        original = self.start.read_bytes()
+        self.evidence_project()
+        receipt = self.runtime / (self.roles[0]["id"] + ".ready.json")
+        data = json.loads(receipt.read_text())
+        del data["offset"], data["source"]
+        receipt.write_text(json.dumps(data))
+        self.assertIn("UNKNOWN Director: Missing launch boundary", self.verify(1))
+        self.run_cli("--check", script=self.start)
+        self.assertEqual(original, self.start.read_bytes())
+        self.assertEqual(len(self.calls()), 4)
+
+    def test_verify_read_only_and_identity(self):
+        paths = self.evidence_project()
+        before = {p: p.read_bytes() for p in self.runtime.iterdir()}
+        self.assertIn("PASS window", self.run_cli("--verify", success=False))
+        self.assertEqual(before, {p: p.read_bytes() for p in self.runtime.iterdir()})
+        lease = self.runtime / (self.roles[0]["id"] + ".launch")
+        lines = lease.read_text().splitlines()
+        lines[1] = str(os.getpid())
+        lease.write_text("\n".join(lines) + "\n")
+        self.assertIn("FAIL Director", self.verify(2))
+        lease.write_bytes(before[lease])
+        rows = [json.loads(line) for line in paths[1].read_text().splitlines()]
+        for field, value in (("sessionId", self.roles[0]["id"]), ("cwd", str(self.base))):
+            original = rows[1][field]
+            rows[1][field] = value
+            paths[1].write_text("".join(json.dumps(row) + "\n" for row in rows))
+            self.assertIn("FAIL Orchestrator", self.verify(2))
+            rows[1][field] = original
+        rows[1].pop("uuid")
+        paths[1].write_text("".join(json.dumps(row) + "\n" for row in rows))
+        self.assertIn("UNKNOWN Orchestrator: initial ready", self.verify(1))
+        rows[2]["parentUuid"] = "different"
+        rows[1]["uuid"] = "initial"
+        paths[1].write_text("".join(json.dumps(row) + "\n" for row in rows))
+        self.assertIn("UNKNOWN Orchestrator: initial ready", self.verify(1))
+        with paths[1].open("a") as stream:
+            stream.write('{"type":"user"')
+        self.assertIn("UNKNOWN Orchestrator: Incomplete", self.verify(1))
+
+    def test_verify_missing_and_unrelated_ready(self):
+        paths = self.evidence_project()
+        rows = [json.loads(line) for line in paths[1].read_text().splitlines()]
+        rows[1].pop("permissionMode")
+        rows[2].pop("permissionMode")
+        rows[2]["message"]["content"] = "not ready"
+        rows.append(dict(rows[1], message=dict(role="user", content="unrelated")))
+        rows.append(dict(rows[2], message=dict(role="assistant", content="ready")))
+        paths[1].write_text("".join(json.dumps(row) + "\n" for row in rows))
+        output = self.verify(1)
+        self.assertEqual(output.count("UNKNOWN Orchestrator"), 2)
+        self.run_cli("--check")
+        self.run_cli("--verify", "--create", success=False)
+        self.run_cli("--verify", "--role", "Director", success=False)
+
+    def test_verify_directed_fresh_exchanges(self):
+        paths = self.evidence_project(messaging=True)
+        challenge = str(uuid.uuid4())
+        args = ("--challenge", challenge)
+        self.verify(1)
+        now = datetime.now(timezone.utc)
+        director = self.roles[0]
+
+        def deliver(index, sender, payload, stamp, **fields):
+            body = (f'<cross-session-message from-session="{sender["id"]}" from-name="{sender["name"]}">'
+                    f'\n{payload}\n</cross-session-message>')
+            row = dict(type="user", sessionId=self.roles[index]["id"], cwd=str(self.root),
+                       permissionMode=("bypassPermissions", "default", "plan", "plan")[index],
+                       timestamp=stamp.isoformat(), uuid=str(uuid.uuid4()), origin={"kind": "cross-session"},
+                       message=dict(role="user", content=body))
+            with paths[index].open("a") as stream:
+                print(json.dumps(dict(row, **fields)), file=stream)
+
+        for index, peer in enumerate(self.roles[1:], 1):
+            tag = f"{challenge} {peer['name']}"
+            request, reply = "verify request " + tag, "verify reply " + tag
+            deliver(index, director, request, now - timedelta(minutes=11))
+            deliver(index, peer, request, now)
+            deliver(index, dict(director, name=peer["name"]), request, now)
+            deliver(index, dict(director, id=peer["id"]), request, now)
+            deliver(index, director, request, now, isMeta=True, origin=None)
+            deliver(index, director, request, now, uuid=None)
+            deliver(index, director, request, now, timestamp="unknown")
+            deliver(index, director, request, now, origin={"kind": "user"})
+            deliver(index, director, request, now, type="assistant")
+            deliver(index, director, request + " unrelated", now)
+            deliver(0, peer, reply, now)
+            self.assertIn("UNKNOWN Director <-> " + peer["role"], self.verify(1, *args))
+            deliver(index, director, request, now - timedelta(seconds=1))
+        self.assertEqual(self.verify(0, *args).count("fresh directed"), 3)
+        self.verify(1, "--challenge", str(uuid.uuid4()))
+        deliver(0, peer, reply, now)
+        self.assertIn("duplicate", self.verify(2, *args))
+        self.close()
+        self.run_cli(script=self.start)
+        self.assertEqual(self.verify(1, *args).count("UNKNOWN Director <->"), 3)
 
     def test_ghostty_tabs_and_version_gate(self):
         self.record.update(terminal="ghostty")

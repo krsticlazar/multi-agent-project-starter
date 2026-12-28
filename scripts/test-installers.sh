@@ -252,6 +252,7 @@ for variant in "${variants[@]}"; do
         check 'linux: local session script has mode 755' test "$(stat -c %a -- "$session")" = 755
         check 'linux: role helper stays non-executable' fails test -x "$local_fresh/.claude/role.py"
         check 'linux: ready helper stays non-executable' fails test -x "$local_fresh/.claude/ready.py"
+        check 'linux: verification helper stays non-executable' fails test -x "$local_fresh/.claude/verify.py"
         printf 'User script\n' > "$session"
         chmod 600 -- "$session"
         installer bash "$source/scripts" "$local_fresh" > /dev/null

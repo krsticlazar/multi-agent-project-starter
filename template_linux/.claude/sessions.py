@@ -3,6 +3,7 @@
 import argparse
 import base64
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -354,7 +355,15 @@ def start(s, new, options, terminal, record):
     if state == "closed":
         path.unlink()
     token = str(uuid.uuid4())
+    prefix = hashlib.sha256()
+    offset = 0
+    if history:
+        with Path(history).open("rb") as stream:
+            for chunk in iter(lambda: stream.read(65536), b""):
+                prefix.update(chunk)
+            offset = stream.tell()
     data = dict(root=str(ROOT), name=s["name"], token=token, transcript=history,
+                offset=offset, prefix=prefix.hexdigest(),
                 profile=str(profile()), claude=str(Path(shutil.which("claude")).absolute()),
                 arguments=arguments(s, new))
     if isinstance(terminal, Ghostty):
@@ -502,7 +511,17 @@ def main():
     group.add_argument("--here", action="store_true", help="run one role in this terminal")
     group.add_argument("--manual", action="store_true", help="print separate terminal commands")
     group.add_argument("--check", action="store_true", help="verify live writers without launching")
+    group.add_argument("--verify", action="store_true", help="inspect all four sessions without launching")
+    parser.add_argument("--challenge", help="fresh UUIDv4 for a directed peer exchange with --verify")
     options = parser.parse_args()
+    if options.verify:
+        if options.create or options.role or options.transcript or options.timeout is not None:
+            parser.error("--verify takes only an optional --challenge.")
+        os.chdir(ROOT)
+        sys.dont_write_bytecode = True
+        from verify import verify
+        return verify(options.challenge)
+    require(options.challenge is None, "--challenge requires --verify.")
     require(not options.write_start or not (options.create or options.role or options.transcript),
             "--write-start takes no role or launch options.")
     require(not options.here or options.role, "--here requires --role.")

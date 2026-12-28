@@ -73,6 +73,7 @@ template_linux/.claude/role.py
 template_linux/.claude/sessions.py
 template_linux/.claude/settings.json
 template_linux/.claude/unattended-no-advisor.json
+template_linux/.claude/verify.py
 template_linux/.gitignore
 template_linux/AGENTS.md
 template_linux/ASK_ME.md

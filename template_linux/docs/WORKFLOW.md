@@ -25,7 +25,17 @@ Review **Trust this folder?**, **Security notes** about prompt injection and any
 
 For Herdr, run inside the intended workspace with a shell that supports `exec`. The launcher creates a new tab without taking focus. In the default grid, Director and Orchestrator occupy the top row, Reviewer and Planner the bottom row. Only newly launched roles get panes. A single-role recovery opens a fresh tab. Use the Director for conversation and bring other roles into view when needed. Keep workers under the Orchestrator.
 
+## Verify the sessions
+
 After reconnecting, verify the four writers with `./START_AGENTS.sh --check`. A restored terminal layout alone cannot confirm session identity. Avoid independent agent restore. If a start fails, inspect the affected tab or pane before [recovering that role](../ASK_ME.md#recover-one-role). For custom placement, `./START_AGENTS.sh --manual` prints one command per role. Run each in a separate terminal or pane.
+
+Run `./START_AGENTS.sh --verify` or `python3 .claude/sessions.py --verify` with the same Claude profile. Both inspect local evidence without launching, writing state or sending messages. Exit 0 means every check passed. Exit 1 means at least one check is UNKNOWN, including skipped exchanges or unsupported placement. Exit 2 means a conflict, invalid input or invalid evidence. A failure takes precedence.
+
+- Identity uses the live writer lease, matching SessionStart receipt, wrapper and child process arguments, working directory and recorded session name. Ghostty needs one shared GTK owner and one D-Bus window. Check placement visually for Ptyxis, Herdr and manual terminals. An existing starter script forwards the new flags. Older receipts still work with `--check`. A new launch records the transcript boundary needed for `--verify`.
+- Permissions report the last recorded mode in this launch and the configured inbound policy. An unrecorded change may be invisible. Check the live indicator if the mode is missing or changed. The initial `ready` must answer the exact role prompt. That historical reply survives a resume. A receipt alone proves no reply.
+- For approved unattended messaging, generate one new tag per round with `python3 -c 'import uuid; print(uuid.uuid4())'`. Use the same tag for all three peers. For each peer, have Director send `verify request TAG PEER` through native messaging. After receiving it, have that peer send `verify reply TAG PEER` to Director. Substitute the UUID and the peer's full registered name, such as `demo-planner`, with single spaces and no extra text. Run `./START_AGENTS.sh --verify --challenge TAG` within ten minutes. Never reuse a tag for a new round.
+
+Each direction needs a distinct incoming user event in the recipient's current launch. The verifier checks the transcript prefix recorded at resume. It requires a complete `cross-session-message` envelope with matching `from-session` and `from-name`, an event UUID, `origin` equal to `{"kind":"cross-session"}`, exact body and a timezone-aware timestamp. The request must precede the reply. Duplicate evidence fails. Offline tests use synthetic transcripts. Unsupported transcript formats and missing evidence need independent confirmation. Check `ListAgents` and any Remote Control indicator separately.
 
 ## Models
 
@@ -62,7 +72,7 @@ Start each phase with a fresh parent session (the Orchestrator or an owner-appro
 
 ## Worker permissions
 
-For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` using `Codex worker permissions` in `PROJECT.md`. Use `-s workspace-write -c approval_policy=never` for `workspace-write` or a missing choice. Since Codex CLI 0.180.0, `-s workspace-write` alone lets an automatic reviewer approve commands outside the sandbox. Keep the override inside `WORKER_FLAGS`, because `codex -a never exec` does not apply it. Use `--yolo` only for an explicit owner choice of `--yolo`. If the sandbox blocks a task, report the blocker to the Director. Never retry with broader permissions on your own. Keep reviews read-only.
+For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` using `Codex worker permissions` in `PROJECT.md`. Use `-s workspace-write -c approval_policy=never` for `workspace-write` or a missing choice. Since Codex CLI 0.180.0, `-s workspace-write` alone lets an automatic reviewer approve commands outside the sandbox. Keep the override inside `WORKER_FLAGS`, because `codex -a never exec` does not apply it. Use `--yolo` only for an explicit owner choice of `--yolo`. Codex CLI 0.180.0 accepts this alias for `--dangerously-bypass-approvals-and-sandbox`, the spelling shown by `codex exec --help`. Both disable sandboxing and approval prompts. Use one spelling only. If the sandbox blocks a task, report the blocker to the Director. Never retry with broader permissions on your own. Keep reviews read-only.
 
 ## Run a worker
 

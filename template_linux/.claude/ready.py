@@ -25,7 +25,8 @@ def acknowledge(encoded, event):
             or launch_state(RUNTIME / (sid + ".launch"), launch["token"]) != "live"):
         return
     atomic_write(RUNTIME / (sid + ".ready.json"),
-                 dict(root=str(ROOT), name=launch["name"], token=launch["token"], transcript=str(path)))
+                 dict(root=str(ROOT), name=launch["name"], token=launch["token"], transcript=str(path),
+                      offset=launch.get("offset"), source=source))
 
 
 if __name__ == "__main__" and os.environ.get("STARTER_LAUNCH"):

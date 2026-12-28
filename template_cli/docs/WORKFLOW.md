@@ -39,7 +39,7 @@ Start each phase with a fresh parent session (the Orchestrator or an owner-appro
 
 ## Worker permissions
 
-For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` using `Codex worker permissions` in `PROJECT.md`. Use `-s workspace-write -c approval_policy=never` for `workspace-write` or a missing choice. Since Codex CLI 0.180.0, `-s workspace-write` alone lets an automatic reviewer approve commands outside the sandbox. Keep the override inside `WORKER_FLAGS`, because `codex -a never exec` does not apply it. Use `--yolo` only for an explicit owner choice of `--yolo`. If the sandbox blocks a task, report the blocker to the Director. Never retry with broader permissions on your own. Keep reviews read-only.
+For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` using `Codex worker permissions` in `PROJECT.md`. Use `-s workspace-write -c approval_policy=never` for `workspace-write` or a missing choice. Since Codex CLI 0.180.0, `-s workspace-write` alone lets an automatic reviewer approve commands outside the sandbox. Keep the override inside `WORKER_FLAGS`, because `codex -a never exec` does not apply it. Use `--yolo` only for an explicit owner choice of `--yolo`. Codex CLI 0.180.0 accepts this alias for `--dangerously-bypass-approvals-and-sandbox`, the spelling shown by `codex exec --help`. Both disable sandboxing and approval prompts. Use one spelling only. If the sandbox blocks a task, report the blocker to the Director. Never retry with broader permissions on your own. Keep reviews read-only.
 
 ## Run a worker
 
