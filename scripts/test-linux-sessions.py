@@ -37,6 +37,74 @@ with open(".runtime/terminal.log", "a") as log:
 os.execv(cmd[0], cmd)
 '''
 
+GHOSTTY = r'''#!/usr/bin/env python3
+import os, sys
+from pathlib import Path
+
+if sys.argv[1:] == ["--version"]:
+    print("Ghostty " + os.getenv("VERSION", "1.4.0"))
+    print("  - app runtime   : " + os.getenv("RUNTIME", "gtk"))
+    sys.exit(0)
+_, action, title, cwd, flag, *cmd = sys.argv
+assert action == "+new-tab" and cwd == "--working-directory=" + str(Path.cwd())
+assert flag == "-e" and cmd[:3] == ["/usr/bin/env", "-C", str(Path.cwd())]
+assert cmd[4:6] == ["-B", str(Path.cwd() / ".claude/role.py")]
+assert title.startswith("--title=")
+with open(".runtime/tabs", "a") as log:
+    print(title.split("=", 1)[1], file=log)
+with open(".runtime/terminal.log", "a") as log:
+    os.dup2(log.fileno(), 1)
+    os.dup2(log.fileno(), 2)
+os.chdir(Path.cwd().parent)
+os.execv(cmd[0], cmd)
+'''
+
+HERDR = r'''#!/usr/bin/env python3
+import json, os, shlex, subprocess, sys
+from pathlib import Path
+
+args = sys.argv[1:]
+log = Path(".runtime/herdr")
+calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+with log.open("a") as stream:
+    print(json.dumps(args), file=stream)
+tabs = sum(call[:2] == ["tab", "create"] for call in calls)
+panes = tabs + sum(call[:2] == ["pane", "split"] for call in calls)
+root = str(Path.cwd())
+pane = dict(workspace_id="w1", tab_id=f"w1:t{tabs+1}", pane_id=f"w1:p{panes+1}", cwd=root)
+result = dict(type="ok")
+if args == ["pane", "current", "--current"]:
+    pane.update(tab_id="w1:t1", pane_id="w1:p1")
+    if os.getenv("MISMATCH"):
+        pane["pane_id"] = "w1:p9"
+    result = dict(type="pane_current", pane=pane)
+elif args[:2] == ["tab", "create"]:
+    assert args[2:7] == ["--workspace", "w1", "--cwd", root, "--label"] and args[8:] == ["--no-focus"]
+    pane["tab_id"] = f"w1:t{tabs+2}"
+    pane["pane_id"] = f"w1:p{panes+2}"
+    tab = dict(workspace_id="w1", tab_id=pane["tab_id"], label=args[7], pane_count=1)
+    result = dict(type="tab_created", tab=tab, root_pane=pane)
+elif args[:2] == ["pane", "split"]:
+    assert args[2] == "--pane" and args[4] == "--direction" and args[6:] == ["--cwd", root, "--no-focus"]
+    if os.getenv("BAD_SPLIT"):
+        pane["tab_id"] = "w1:t1"
+    pane["pane_id"] = f"w1:p{panes+2}"
+    result = dict(type="pane_created", pane=pane)
+elif args[:2] == ["pane", "rename"]:
+    assert len(args) == 4 and args[2] != "w1:p1"
+else:
+    assert args[:2] == ["pane", "run"] and len(args) == 4 and args[2] != "w1:p1"
+    if os.getenv("FAIL_RUN"):
+        sys.exit(8)
+    prefix, *cmd = shlex.split(args[3])
+    assert prefix == "exec"
+    assert cmd[1:3] == ["-B", str(Path.cwd() / ".claude/role.py")]
+    with open(".runtime/terminal.log", "a") as log:
+        subprocess.Popen(cmd, stdout=log, stderr=log)
+    sys.exit(0)  # pane run may succeed without a JSON response.
+print(json.dumps(dict(result=result)))
+'''
+
 CLAUDE = r'''#!/usr/bin/env python3
 import json, os, subprocess, sys, time
 from pathlib import Path
@@ -93,7 +161,7 @@ class Sessions(unittest.TestCase):
         self.tools.mkdir()
         for tool in ("bash", "python3", "dirname"):
             (self.tools / tool).symlink_to(shutil.which(tool))
-        for name, source in (("claude", CLAUDE), ("ptyxis", PTYXIS)):
+        for name, source in (("claude", CLAUDE), ("ptyxis", PTYXIS), ("ghostty", GHOSTTY), ("herdr", HERDR)):
             executable = self.tools / name
             executable.write_text(source)
             executable.chmod(0o700)
@@ -112,6 +180,9 @@ class Sessions(unittest.TestCase):
                                                            re.M | re.S)[1]))
         self.start.chmod(0o700)
         self.record = json.loads(re.search(r"```json\n(.*?)```", instructions, re.S)[1])
+        # Exercise the default backend with a registry that predates terminal settings.
+        for field in ("terminal", "herdr", "layout"):
+            self.record.pop(field, None)
         self.record["note"] = "Ž 2026-01-01T00:00:00Z"
         self.roles = self.record["sessions"]
         for i, role in enumerate(self.roles):
@@ -292,6 +363,111 @@ class Sessions(unittest.TestCase):
         try:
             self.run_cli("--create", "--role", "Planner", success=False)
             self.assertEqual((self.runtime / "tabs").read_text().splitlines(), ["demo-1-planner"])
+        finally:
+            path.unlink()
+
+    def test_ghostty_tabs_and_version_gate(self):
+        self.record.update(terminal="ghostty")
+        self.save()
+        for version, runtime in (("1.3.9", "gtk"), ("1.4.0", "none"), ("unknown", "gtk")):
+            self.env.update(VERSION=version, RUNTIME=runtime)
+            self.assertEqual(len(self.run_cli("--create", success=False).splitlines()), 4)
+            self.assertEqual(json.loads(self.registry.read_text()), self.record)
+        self.env.update(VERSION="1.4.0-2.fc45", RUNTIME=".gtk")
+        self.run_cli("--create", "--timeout", "4")
+        self.assertEqual((self.runtime / "tabs").read_text().splitlines(), [s["name"] for s in self.roles])
+        self.run_cli("--check")
+        self.assertEqual(len(self.calls()), 4)
+
+    def herdr_context(self):
+        self.env.update(HERDR_ENV="1", HERDR_SOCKET_PATH=str(self.base / "fixture.sock"),
+                        HERDR_WORKSPACE_ID="w1", HERDR_TAB_ID="w1:t1", HERDR_PANE_ID="w1:p1")
+        del self.env["DISPLAY"]
+        self.record.update(terminal="ghostty", herdr=True)
+        self.save()
+
+    def herdr_calls(self):
+        return [json.loads(line) for line in (self.runtime / "herdr").read_text().splitlines()]
+
+    def test_herdr_grid(self):
+        self.herdr_context()
+        self.run_cli("--create", "--timeout", "4")
+        self.run_cli("--check")
+        self.run_cli()
+        calls = self.herdr_calls()
+        self.assertEqual([call[7] for call in calls if call[:2] == ["tab", "create"]], ["demo-1"])
+        self.assertEqual([(call[3], call[5]) for call in calls if call[:2] == ["pane", "split"]],
+                         [("w1:p2", "right"), ("w1:p2", "down"), ("w1:p3", "down")])
+        self.assertEqual([call[2:] for call in calls if call[:2] == ["pane", "rename"]],
+                         [[f"w1:p{i}", role["name"]] for i, role in enumerate(self.roles, 2)])
+        self.assertEqual([call[2] for call in calls if call[:2] == ["pane", "run"]],
+                         ["w1:p2", "w1:p3", "w1:p4", "w1:p5"])
+        self.assertEqual(len(self.calls()), 4)
+
+    def test_switch_from_legacy_tabs_to_herdr(self):
+        self.run_cli("--create", "--timeout", "4")
+        self.close()
+        self.record = json.loads(self.registry.read_text())
+        self.herdr_context()
+        self.run_cli(script=self.start)
+        self.run_cli("--check")
+        resumed = self.calls()[4:]
+        self.assertEqual(len(resumed), 4)
+        self.assertCountEqual([args[:2] for args in resumed],
+                              [["--resume", role["id"]] for role in self.record["sessions"]])
+        self.assertTrue(all("-n" not in args and "ready." not in args[-1] for args in resumed))
+        self.assertEqual(json.loads(self.registry.read_text()), self.record)
+
+    def test_herdr_tabs(self):
+        self.herdr_context()
+        self.record.update(layout="tabs")
+        self.save()
+        self.run_cli("--create", "--timeout", "4")
+        self.assertEqual([call[7] for call in self.herdr_calls() if call[:2] == ["tab", "create"]],
+                         [role["name"] for role in self.roles])
+        self.assertFalse(any(call[:2] == ["pane", "split"] for call in self.herdr_calls()))
+
+    def test_herdr_context_and_wrong_tab(self):
+        self.record.update(herdr=True)
+        self.save()
+        self.assertEqual(len(self.run_cli("--create", success=False).splitlines()), 4)
+        self.assertFalse((self.runtime / "herdr").exists())
+        self.herdr_context()
+        self.env.update(MISMATCH="1")
+        self.run_cli("--create", success=False)
+        self.assertEqual(self.herdr_calls(), [["pane", "current", "--current"]])
+        self.assertEqual(json.loads(self.registry.read_text()), self.record)
+        del self.env["MISMATCH"]
+        self.env.update(BAD_SPLIT="1")
+        self.run_cli("--create", "--timeout", "4", success=False)
+        self.assertEqual(self.herdr_calls()[-1][:2], ["pane", "split"])
+        self.assertEqual(len(self.calls()), 1)
+        self.assertEqual(["id" in role for role in json.loads(self.registry.read_text())["sessions"]],
+                         [True, False, False, False])
+
+    def test_manual_precedence_and_invalid_configuration(self):
+        for settings in (dict(terminal="manual"), dict(herdr=True, layout="manual"),
+                         dict(terminal="unknown"), dict(herdr=1), dict(layout="grid")):
+            self.record.update(terminal="ptyxis", herdr=False, layout="tabs")
+            self.record.update(settings)
+            self.save()
+            commands = self.run_cli("--create", "--manual")
+            self.assertEqual(self.run_cli("--create", success="manual" in settings.values()), commands)
+            self.assertEqual(json.loads(self.registry.read_text()), self.record)
+        self.assertFalse((self.runtime / "tabs").exists())
+        self.assertFalse((self.runtime / "herdr").exists())
+
+    def test_herdr_uncertain_dispatch_stays_reserved(self):
+        self.herdr_context()
+        self.env.update(FAIL_RUN="1")
+        self.assertEqual(self.run_cli("--create", success=False), "")
+        path, = self.runtime.glob("*.launch")
+        try:
+            self.assertEqual(self.herdr_calls()[-1][:2], ["pane", "run"])
+            self.run_cli("--create", success=False)
+            self.assertEqual(self.herdr_calls()[-1], ["pane", "current", "--current"])
+            self.assertTrue(path.exists())
+            self.assertFalse((self.runtime / "calls").exists())
         finally:
             path.unlink()
 

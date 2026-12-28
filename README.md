@@ -94,7 +94,7 @@ For [Linux CLI](#linux-cli), open Bash in your project folder or the outer folde
 
 #### CLI mode (recommended)
 
-Four Claude Code sessions run the project as tabs in one terminal window: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. Relay handoffs between tabs by default. You can opt into native messaging during setup. For Linux, see [Linux CLI](#linux-cli). On Windows, Windows Terminal is preferred, and PowerShell windows are the fallback. Sessions open in PowerShell 7 by default (checked with 7.7.1), or in Windows PowerShell 5.1 when it is not installed.
+Four Claude Code sessions run the project: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. Relay handoffs between roles by default. You can opt into native messaging during setup. For Linux, see [Linux CLI](#linux-cli). On Windows, Windows Terminal is preferred, and PowerShell windows are the fallback. Sessions open in PowerShell 7 by default (checked with 7.7.1), or in Windows PowerShell 5.1 when it is not installed.
 
 1. Run the command for your shell. It installs `template_cli/`.
 
@@ -147,7 +147,7 @@ Review any kept files and verify that `.claude/no-advisor.json` sets `crossSessi
 claude --name "Bootstrap: project setup" --permission-mode default --settings .claude/no-advisor.json --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
 ```
 
-Keep the intended Ptyxis window active for automatic tabs. For other terminals, use `python3 .claude/sessions.py --create --manual` once Bootstrap prepares the registry and run each printed command in a separate terminal. Confirm four visible `ready` replies. Reopen with `./START_AGENTS.sh` or print the resume commands with `./START_AGENTS.sh --manual`. See the [Linux workflow](template_linux/docs/WORKFLOW.md) and [recovery steps](template_linux/ASK_ME.md#recover-one-role).
+Bootstrap asks which terminal you use and whether you run Herdr, then asks about layout. We recommend four named Ptyxis tabs. Ghostty GTK 1.4+ also supports tabs. Keep the intended window active. Inside Herdr, choose a project tab with four panes (default) or a tab per role. For manual placement in any terminal, use `python3 .claude/sessions.py --create --manual` once Bootstrap prepares the registry and run each printed command in a separate terminal. Confirm four visible `ready` replies. Reopen with `./START_AGENTS.sh` or print the resume commands with `./START_AGENTS.sh --manual`. See the [Linux workflow](template_linux/docs/WORKFLOW.md) and [recovery steps](template_linux/ASK_ME.md#recover-one-role).
 
 #### Desktop mode
 

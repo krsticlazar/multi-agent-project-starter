@@ -159,15 +159,107 @@ def clean_environment():
         os.environ.pop(key, None)
 
 
-def tabs_available():
-    return shutil.which("ptyxis") and (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY"))
+def probe(*args):
+    try:
+        result = subprocess.run(args, capture_output=True, text=True, timeout=5, check=True)
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        raise ValueError(f"{args[0]} command failed: {' '.join(args[1:3])}")
+    return result.stdout
 
 
-def open_tab(name, command, path, token, timeout):
+def herdr(*args):
+    response = json.loads(probe("herdr", *args))
+    require(isinstance(response, dict) and "error" not in response and
+            isinstance(response.get("result"), dict), "Invalid Herdr response.")
+    return response["result"]
+
+
+class Herdr:
+    """Use only the inherited server and IDs returned for newly created panes."""
+
+    def __init__(self, layout):
+        self.layout = layout
+        self.workspace = os.getenv("HERDR_WORKSPACE_ID", "")
+        self.caller = os.getenv("HERDR_PANE_ID")
+        self.tab = os.getenv("HERDR_TAB_ID")
+        self.panes = []
+        require(shutil.which("herdr") and os.getenv("HERDR_ENV") == "1" and
+                os.path.isabs(os.getenv("HERDR_SOCKET_PATH", "")) and
+                re.fullmatch(r"w[0-9]+", self.workspace) and
+                re.fullmatch(self.workspace + r":p[0-9]+", self.caller or "") and
+                re.fullmatch(self.workspace + r":t[0-9]+", self.tab or ""),
+                "Run inside a Herdr pane with its inherited session context.")
+        current = herdr("pane", "current", "--current").get("pane")
+        require(isinstance(current, dict) and current.get("workspace_id") == self.workspace and
+                current.get("tab_id") == self.tab and current.get("pane_id") == self.caller,
+                "Herdr caller mismatch.")
+
+    def prepare(self, name):
+        if not self.panes:
+            label = name.rsplit("-", 1)[0] if self.layout == "grid" else name
+            result = herdr("tab", "create", "--workspace", self.workspace, "--cwd", str(ROOT),
+                           "--label", label, "--no-focus")
+            tab = result.get("tab")
+            require(isinstance(tab, dict) and tab.get("workspace_id") == self.workspace and
+                    tab.get("label") == label and tab.get("pane_count") == 1 and
+                    re.fullmatch(self.workspace + r":t[0-9]+", str(tab.get("tab_id"))) and
+                    tab["tab_id"] != self.tab, "Invalid new Herdr tab.")
+            self.tab = tab["tab_id"]
+            self.add_pane(result.get("root_pane"))
+        elif self.layout == "grid":
+            # Top left, top right, bottom left, bottom right.
+            index, direction = ((0, "right"), (0, "down"), (1, "down"))[len(self.panes) - 1]
+            result = herdr("pane", "split", "--pane", self.panes[index], "--direction", direction,
+                           "--cwd", str(ROOT), "--no-focus")
+            self.add_pane(result.get("pane"))
+        pane = self.panes[-1]
+        herdr("pane", "rename", pane, name)
+        if self.layout == "tabs":
+            self.panes.clear()
+        return pane
+
+    def add_pane(self, pane):
+        require(isinstance(pane, dict) and pane.get("workspace_id") == self.workspace and
+                pane.get("tab_id") == self.tab and pane.get("cwd") == str(ROOT) and
+                re.fullmatch(self.workspace + r":p[0-9]+", str(pane.get("pane_id"))) and
+                pane["pane_id"] != self.caller and pane["pane_id"] not in self.panes,
+                "Invalid new Herdr pane.")
+        self.panes.append(pane["pane_id"])
+
+
+def backend(record):
+    terminal = record.get("terminal", "ptyxis")
+    enabled = record.get("herdr", False)
+    layout = record.get("layout", "grid" if enabled else "tabs")
+    require(terminal in ("ptyxis", "ghostty", "manual") and isinstance(enabled, bool) and
+            layout in ("tabs", "grid", "manual"), "Invalid terminal, herdr or layout.")
+    if terminal == "manual" or layout == "manual":
+        return None
+    if enabled:
+        return Herdr(layout)
+    require(layout == "tabs", "Grid layout requires Herdr.")
+    require(shutil.which(terminal) and (os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY")),
+            f"{terminal} or graphical display unavailable.")
+    if terminal == "ghostty":
+        version = probe("ghostty", "--version")
+        match = re.search(r"(?m)^Ghostty (\d+)\.(\d+)\.\d+\b", version)
+        require(match and tuple(map(int, match.groups())) >= (1, 4) and
+                re.search(r"(?im)^\s*-?\s*app runtime\s*:\s*\.?gtk\s*$", version),
+                "Ghostty tabs require GTK and Ghostty 1.4 or newer.")
+    return terminal
+
+
+def open_tab(terminal, name, command, path, token, timeout):
     # Ptyxis accepts a single shell-quoted command with --execute. Its '--'
     # command form may start a standalone instance instead of using the active window.
-    process = subprocess.Popen(["ptyxis", "--tab", "--title", name, "--working-directory", str(ROOT),
-                                "--execute", shlex.join(command)], cwd=ROOT)
+    if terminal == "ghostty":
+        # A running Ghostty surface can override --working-directory.
+        args = ["ghostty", "+new-tab", "--title=" + name, "--working-directory=" + str(ROOT),
+                "-e", "/usr/bin/env", "-C", str(ROOT), *command]
+    else:
+        args = ["ptyxis", "--tab", "--title", name, "--working-directory", str(ROOT),
+                "--execute", shlex.join(command)]
+    process = subprocess.Popen(args, cwd=ROOT)
     # Give each tab time to claim its reservation before requesting the next.
     deadline = time.monotonic() + min(timeout, 5)
     while time.monotonic() < deadline and not process.poll():
@@ -187,7 +279,7 @@ def manual_commands(options, sessions):
         print(f"cd -- {shlex.quote(str(ROOT))} && {shlex.join(command)}")
 
 
-def start(s, new, options):
+def start(s, new, options, terminal, record):
     sid = s["id"]
     path = RUNTIME / (sid + ".launch")
     previous = receipt(s)
@@ -212,13 +304,26 @@ def start(s, new, options):
                 arguments=arguments(s, new))
     encoded = base64.urlsafe_b64encode(json.dumps(data).encode()).decode()
     command = [sys.executable, "-B", str(ROOT / ".claude/role.py"), encoded]
+    if isinstance(terminal, Herdr):
+        require(not any(ord(c) < 32 or ord(c) == 127 for c in shlex.join(command)),
+                "Unsafe control character in Herdr command.")
+        pane = terminal.prepare(s["name"])
+        # Persist only roles whose panes are ready for dispatch. A failed split
+        # leaves the remaining roles eligible for --create.
+        if new:
+            atomic_write(REGISTRY, record)
     # Reserve before dispatch, including when a terminal appears after the deadline.
     with os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as stream:
         stream.write(token + "\n")
     if options.here:
         process = subprocess.Popen(command, cwd=ROOT)
+    elif isinstance(terminal, Herdr):
+        # pane run need not return JSON. Replace only the new pane's shell
+        # so that closing the role also retires its pane.
+        probe("herdr", "pane", "run", pane, "exec " + shlex.join(command))
+        process = None
     else:
-        process = open_tab(s["name"], command, path, token, options.timeout)
+        process = open_tab(terminal, s["name"], command, path, token, options.timeout)
     return process, token
 
 
@@ -241,13 +346,19 @@ def launch(options):
         if options.manual:
             manual_commands(options, selected)
             return 0
+        terminal = None
         if not options.check:
             require(shutil.which("claude"), "Claude Code is missing from PATH.")
-            if not options.here and not tabs_available():
-                print("Ptyxis or graphical display unavailable. Run each command in its own terminal:",
-                      file=sys.stderr)
-                manual_commands(options, selected)
-                return 1
+            if not options.here:
+                try:
+                    terminal = backend(record)
+                except ValueError as error:
+                    print(f"{error} Run each command in its own terminal:", file=sys.stderr)
+                    manual_commands(options, selected)
+                    return 1
+                if terminal is None:
+                    manual_commands(options, selected)
+                    return 0
             for s in selected:
                 settings = settings_file(s)
                 policy = read_json(ROOT / ".claude" / settings)
@@ -257,24 +368,28 @@ def launch(options):
                         policy["env"].get("CLAUDE_CODE_DISABLE_ADVISOR_TOOL") == "1",
                         f"Check inbound and Advisor settings in {settings} before launching.")
         new = [s for s in selected if "id" not in s]
-        if new:
+        if new and not isinstance(terminal, Herdr):
             for s in new:
                 s["id"] = str(uuid.uuid4())
             atomic_write(REGISTRY, record)
         for s in selected:
             try:
-                started = start(s, s in new, options)
+                if s in new and isinstance(terminal, Herdr):
+                    s["id"] = str(uuid.uuid4())
+                started = start(s, s in new, options, terminal, record)
                 if started:
                     pending[s["role"]] = (s, *started)
             except (ValueError, OSError) as error:
                 print(f"{s['role']}: {error}", file=sys.stderr)
                 failed += 1
+                if isinstance(terminal, Herdr):
+                    break
     # Release the registry lock before waiting, so manual roles can start independently.
     deadline = time.monotonic() + options.timeout
     while pending:
         for role, (s, process, token) in list(pending.items()):
             path = RUNTIME / (s["id"] + ".launch")
-            code = process.poll()
+            code = process.poll() if process else None
             if (receipt(s).get("token") == token and launch_state(path, token) == "live"):
                 print(f"{role} started as {s['name']}, session {s['id']}.", flush=True)
             elif (time.monotonic() >= deadline or not path.exists() or code

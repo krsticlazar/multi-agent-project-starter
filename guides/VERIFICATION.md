@@ -46,6 +46,12 @@ Codex CLI 0.180.0 subscription checks started and resumed `gpt-6.2-sol` medium w
 - The first Planner exited at the folder trust prompt without a transcript. The launcher reported failure. Only the Planner was replaced, and it confirmed startup after the 90-second timeout. All four tabs then showed `ready`, `--check` passed and the Director received a distinct `SendMessage` reply from each peer.
 - After all four roles exited, the generated `./START_AGENTS.sh` reopened the same four UUIDs and transcripts with fresh launch receipts and no repeated role prompts. Private terminal relays handled input. Visible desktop behavior, Remote Control and live Git setup were outside this run.
 
+**Terminal selection on Fedora 45, 2026-12-28**
+
+The Bash installer suite passed 235 checks, the Linux launcher passed 15 tests and all five worker scenarios passed. Coverage includes resuming legacy sessions in Herdr, rejecting a mismatched pane, a failed split and retaining an uncertain launch reservation.
+
+Real Ptyxis 50.1 and Ghostty GTK 1.4.0 ran on private headless Wayland displays with isolated session buses. Herdr 0.9.5 ran separately in a private terminal session. All three launched and resumed four stand-in Claude processes with the installed hook, distinct PTYs and the same four UUIDs. Ghostty needed an explicit directory change inside each tab. Herdr checks covered a named four-pane grid and four named tabs, confirmed the original pane kept focus and verified that exiting the roles removed the new panes. These checks used no live provider calls or visible desktop.
+
 ## Windows launcher
 
 The [offline launcher checks](#offline-windows-checks) simulate Terminal dispatch and run the role wrapper with a stand-in for Claude. The SessionStart hook uses the built-in Windows PowerShell modules even when the role runs in PowerShell 7. Test real Terminal and fallback windows separately in an approved disposable project. Confirm one writer across overlapping starts, four role replies, no added resume prompt and a nonzero result for a missing or failed session. Check [single-role recovery](../template_cli/ASK_ME.md#recover-one-role) before relying on the launcher. The earlier live observations below predate these changes.

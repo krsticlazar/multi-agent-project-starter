@@ -6,6 +6,21 @@ When `PROJECT.md` records Git as disabled, work sequentially in the application 
 
 Run the Bash examples from the session root. Replace the uppercase placeholders with the recorded values. Use absolute paths for `WORKDIR` and `REPO` and keep the single quotes around each path. Escape an apostrophe inside a path as `'"'"'`. Leave Bash variable references intact. If the installed Codex CLI lacks `--effort` in the relevant command’s help, replace `--effort EFFORT` with `-c model_reasoning_effort=EFFORT`.
 
+## Terminal layout
+
+Bootstrap saves placement alongside `sessions` in the private `.runtime/sessions.json`. Older registries keep Ptyxis tabs.
+
+| Environment | `terminal` | `herdr` | `layout` |
+| --- | --- | --- | --- |
+| Ptyxis (recommended) | `ptyxis` | `false` | `tabs` |
+| Ghostty GTK 1.4+ | `ghostty` | `false` | `tabs` |
+| Herdr inside either terminal | `ptyxis` or `ghostty` | `true` | `grid` (default) or `tabs` |
+| Manual placement | `manual` | `false` | `manual` |
+
+Run `./START_AGENTS.sh` from the session root. For native tabs, keep the desired window active. Ghostty needs a running GTK instance reachable through D-Bus and GNU `env -C` to enter the project directory. For Herdr, run inside the intended workspace with a shell that supports `exec`. The launcher creates a new tab without taking focus. In the default grid, Director and Orchestrator occupy the top row, Reviewer and Planner the bottom row. Only newly launched roles get panes. A single-role recovery opens a fresh tab. Use the Director for conversation and bring other roles into view when needed. Keep workers under the Orchestrator.
+
+After reconnecting, verify the four writers with `./START_AGENTS.sh --check`. A restored terminal layout alone cannot confirm session identity. Avoid independent agent restore. If a start fails, inspect the affected tab or pane before [recovering that role](../ASK_ME.md#recover-one-role). For custom placement, `./START_AGENTS.sh --manual` prints one command per role. Run each in a separate terminal or pane.
+
 ## Models
 
 | Role | Default | Use for |
