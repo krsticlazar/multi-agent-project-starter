@@ -52,6 +52,13 @@ The Bash installer suite passed 235 checks, the Linux launcher passed 15 tests a
 
 Real Ptyxis 50.1 and Ghostty GTK 1.4.0 ran on private headless Wayland displays with isolated session buses. Herdr 0.9.5 ran separately in a private terminal session. All three launched and resumed four stand-in Claude processes with the installed hook, distinct PTYs and the same four UUIDs. Ghostty needed an explicit directory change inside each tab. Herdr checks covered a named four-pane grid and four named tabs, confirmed the original pane kept focus and verified that exiting the roles removed the new panes. These checks used no live provider calls or visible desktop.
 
+**Worker approvals and Ghostty windows on Fedora 45, 2026-12-28** (Codex CLI 0.180.0, Ghostty GTK 1.4.0)
+
+- With only `-s workspace-write`, subscription workers ran with approval `on-request` and reviewer `auto_review`, also with `--ignore-user-config`. An escalated command wrote a file outside the sandbox. `codex -a never exec` did not change this. With `-c approval_policy=never`, start and resume recorded approval `never`, the same write failed and no deprecation warning appeared. A read-only review with the override also completed. This matches the [upstream change](https://github.com/openai/codex/pull/68884).
+- `--effort` applied on start and changed the effort on resume with the same thread ID. The older `-c model_reasoning_effort` form still worked with a deprecation warning.
+- Real Ghostty ran on a private headless display with two windows and a stand-in for Claude. The launcher created and resumed four roles with unchanged IDs in the window named by `GHOSTTY_SURFACE_ID`, although the other window was opened last. An unknown surface ID fell back to the active window.
+- The installer suite passed 235 checks, the Linux launcher 16 tests and the worker examples 9 scenarios, including the fallback for a CLI without `--effort`. Shift+Enter was not tested by keyboard here. The [Claude Code documentation](https://code.claude.com/docs/en/terminal-config) lists Ghostty as working without setup.
+
 ## Windows launcher
 
 The [offline launcher checks](#offline-windows-checks) simulate Terminal dispatch and run the role wrapper with a stand-in for Claude. The SessionStart hook uses the built-in Windows PowerShell modules even when the role runs in PowerShell 7. Test real Terminal and fallback windows separately in an approved disposable project. Confirm one writer across overlapping starts, four role replies, no added resume prompt and a nonzero result for a missing or failed session. Check [single-role recovery](../template_cli/ASK_ME.md#recover-one-role) before relying on the launcher. The earlier live observations below predate these changes.

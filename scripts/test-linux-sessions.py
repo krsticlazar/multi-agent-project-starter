@@ -45,7 +45,10 @@ if sys.argv[1:] == ["--version"]:
     print("Ghostty " + os.getenv("VERSION", "1.4.0"))
     print("  - app runtime   : " + os.getenv("RUNTIME", "gtk"))
     sys.exit(0)
-_, action, title, cwd, flag, *cmd = sys.argv
+_, action, title, cwd, *cmd = sys.argv
+if os.getenv("EXPECT_SURFACE"):
+    assert cmd.pop(0) == "--surface-id=" + os.environ["EXPECT_SURFACE"]
+flag, *cmd = cmd
 assert action == "+new-tab" and cwd == "--working-directory=" + str(Path.cwd())
 assert flag == "-e" and cmd[:3] == ["/usr/bin/env", "-C", str(Path.cwd())]
 assert cmd[4:6] == ["-B", str(Path.cwd() / ".claude/role.py")]
@@ -180,6 +183,7 @@ class Sessions(unittest.TestCase):
                                                            re.M | re.S)[1]))
         self.start.chmod(0o700)
         self.record = json.loads(re.search(r"```json\n(.*?)```", instructions, re.S)[1])
+        self.recommended = {k: v for k, v in self.record.items() if k != "sessions"}
         # Exercise the default backend with a registry that predates terminal settings.
         for field in ("terminal", "herdr", "layout"):
             self.record.pop(field, None)
@@ -373,11 +377,23 @@ class Sessions(unittest.TestCase):
             self.env.update(VERSION=version, RUNTIME=runtime)
             self.assertEqual(len(self.run_cli("--create", success=False).splitlines()), 4)
             self.assertEqual(json.loads(self.registry.read_text()), self.record)
-        self.env.update(VERSION="1.4.0-2.fc45", RUNTIME=".gtk")
+        # A malformed inherited ID must not reach Ghostty.
+        self.env.update(VERSION="1.4.0-2.fc45", RUNTIME=".gtk", GHOSTTY_SURFACE_ID="junk")
         self.run_cli("--create", "--timeout", "4")
         self.assertEqual((self.runtime / "tabs").read_text().splitlines(), [s["name"] for s in self.roles])
         self.run_cli("--check")
         self.assertEqual(len(self.calls()), 4)
+
+    def test_recommended_ghostty_stays_in_window(self):
+        self.assertEqual(self.recommended, dict(terminal="ghostty", herdr=False, layout="tabs"))
+        (self.tools / "ptyxis").unlink()
+        self.record.update(self.recommended)
+        self.save()
+        surface = "0xb7c69321bea844f4"
+        self.env.update(GHOSTTY_SURFACE_ID=surface, EXPECT_SURFACE=surface)
+        self.run_cli("--create", "--timeout", "4")
+        self.assertEqual((self.runtime / "tabs").read_text().splitlines(), [s["name"] for s in self.roles])
+        self.run_cli("--check")
 
     def herdr_context(self):
         self.env.update(HERDR_ENV="1", HERDR_SOCKET_PATH=str(self.base / "fixture.sock"),

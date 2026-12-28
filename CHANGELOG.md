@@ -10,7 +10,7 @@ This project follows Semantic Versioning.
 
 ### Added
 
-- Native Linux CLI template with Ptyxis tabs, manual per-role commands and session recovery. Install with `bash scripts/install.sh linux PATH`.
+- Native Linux CLI template with Ghostty or Ptyxis tabs, Herdr layouts, manual per-role commands and session recovery. Install with `bash scripts/install.sh linux PATH`.
 - Reusable project template with a Bootstrap interview, shared project knowledge, task management, and scoped agent instructions for Codex and Claude Code.
 - Local session and communication workflow with durable handoffs and a coordinated usage pause.
 - PowerShell and Bash installers that preserve existing project files, including hidden provider configuration.
@@ -28,6 +28,9 @@ This project follows Semantic Versioning.
 
 ### Changed
 
+- Codex workers with the `workspace-write` choice now also get `-c approval_policy=never`, and reviews do too. Codex CLI 0.180.0 otherwise lets an automatic reviewer approve commands outside the sandbox. In an existing CLI project, update `docs/WORKFLOW.md`.
+- Windows worker commands use `--effort`, as on Linux. Codex CLI versions without it use the documented `-c model_reasoning_effort` form.
+- Linux Bootstrap recommends Ghostty GTK 1.4+ with four named tabs in one window per project. Ptyxis, Herdr and manual placement stay available, and existing registries keep their terminal. Tabs started from Ghostty open in that window even if focus moves.
 - CLI tabs show the session name with Claude Code's own status icon, so you can see which session is working or done.
 - New CLI projects open their tabs in this order: Director, Orchestrator, Reviewer, Planner. In an existing project, reorder the entries in `.runtime/sessions.json`.
 - `START_AGENTS.cmd` can request administrator rights by itself when the owner asks for it.

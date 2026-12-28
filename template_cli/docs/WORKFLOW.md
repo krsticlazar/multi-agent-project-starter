@@ -2,7 +2,7 @@
 
 The Orchestrator runs the approved plan. Codex workers are `codex exec` processes that it starts, checks and resumes. The other roles are in [docs/roles/](roles/).
 
-Run the shell-specific examples below from the session root. Replace the uppercase value placeholders with the recorded values, using absolute paths for `WORKDIR` and `REPO`. Replace only the quoted path values, leaving `$env:WORKDIR` and `%WORKDIR%` intact. Keep paths quoted even without spaces. In Git Bash use literal single quotes for paths containing `$` or backticks. In PowerShell double any apostrophe inside a single-quoted path. Prefer PowerShell 7 and fall back to Windows PowerShell 5.1. In either shell, assign the working directory to `$env:WORKDIR` and leave the variable references inside the single-quoted `cmd.exe` command intact. This leaves redirection to cmd, preserving the input and output byte streams.
+Run the shell-specific examples below from the session root. Replace the uppercase value placeholders with the recorded values, using absolute paths for `WORKDIR` and `REPO`. Replace only the quoted path values, leaving `$env:WORKDIR` and `%WORKDIR%` intact. Keep paths quoted even without spaces. In Git Bash use literal single quotes for paths containing `$` or backticks. In PowerShell double any apostrophe inside a single-quoted path. Prefer PowerShell 7 and fall back to Windows PowerShell 5.1. In either shell, assign the working directory to `$env:WORKDIR` and leave the variable references inside the single-quoted `cmd.exe` command intact. This leaves redirection to cmd, preserving the input and output byte streams. If the installed Codex CLI lacks `--effort` in the relevant command's help, replace `--effort EFFORT` with `-c model_reasoning_effort=EFFORT`.
 
 ## Models
 
@@ -39,7 +39,7 @@ Start each phase with a fresh parent session (the Orchestrator or an owner-appro
 
 ## Worker permissions
 
-For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` using `Codex worker permissions` in `PROJECT.md`. Use `-s workspace-write` for `workspace-write` or a missing choice. Use `--yolo` only for an explicit owner choice of `--yolo`. If the sandbox blocks a task, report the blocker to the Director. Never retry with broader permissions on your own. Keep reviews read-only.
+For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` using `Codex worker permissions` in `PROJECT.md`. Use `-s workspace-write -c approval_policy=never` for `workspace-write` or a missing choice. Since Codex CLI 0.180.0, `-s workspace-write` alone lets an automatic reviewer approve commands outside the sandbox. Keep the override inside `WORKER_FLAGS`, because `codex -a never exec` does not apply it. Use `--yolo` only for an explicit owner choice of `--yolo`. If the sandbox blocks a task, report the blocker to the Director. Never retry with broader permissions on your own. Keep reviews read-only.
 
 ## Run a worker
 
@@ -58,7 +58,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    set +e
    task_dir="$(pwd -P)/.runtime/tasks/TASK-001"
    attempt_dir="$task_dir/attempt-001"
-   codex exec --skip-git-repo-check --thread-source "claude:$CLAUDE_CODE_SESSION_ID:NAME" WORKER_FLAGS -m MODEL -c model_reasoning_effort=EFFORT -C "WORKDIR" --json -o "$attempt_dir/report.md" - < "$task_dir/brief.md" > "$attempt_dir/events.jsonl" 2> "$attempt_dir/stderr.log"
+   codex exec --skip-git-repo-check --thread-source "claude:$CLAUDE_CODE_SESSION_ID:NAME" WORKER_FLAGS -m MODEL --effort EFFORT -C "WORKDIR" --json -o "$attempt_dir/report.md" - < "$task_dir/brief.md" > "$attempt_dir/events.jsonl" 2> "$attempt_dir/stderr.log"
    worker_exit=$?; printf '%s\n' "$worker_exit" > "$attempt_dir/exit.txt"; exit "$worker_exit"
    ```
 
@@ -69,7 +69,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    $env:TASK_DIR = Join-Path (Get-Location).Path '.runtime/tasks/TASK-001'
    $env:ATTEMPT_DIR = Join-Path $env:TASK_DIR 'attempt-001'
    $env:RUN_LABEL = "claude:${env:CLAUDE_CODE_SESSION_ID}:NAME"
-   cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check --thread-source "%RUN_LABEL%" WORKER_FLAGS -m MODEL -c model_reasoning_effort=EFFORT -C "%WORKDIR%" --json -o "%ATTEMPT_DIR%\report.md" - < "%TASK_DIR%\brief.md" > "%ATTEMPT_DIR%\events.jsonl" 2> "%ATTEMPT_DIR%\stderr.log"'
+   cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check --thread-source "%RUN_LABEL%" WORKER_FLAGS -m MODEL --effort EFFORT -C "%WORKDIR%" --json -o "%ATTEMPT_DIR%\report.md" - < "%TASK_DIR%\brief.md" > "%ATTEMPT_DIR%\events.jsonl" 2> "%ATTEMPT_DIR%\stderr.log"'
    $workerExit = $LASTEXITCODE
    Set-Content -LiteralPath (Join-Path $env:ATTEMPT_DIR 'exit.txt') -Encoding ascii -Value $workerExit
    exit $workerExit
@@ -102,7 +102,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    ```bash
    set +e
    attempt_dir="$(pwd -P)/.runtime/tasks/TASK-001/attempt-002"
-   codex exec --skip-git-repo-check WORKER_FLAGS -C "WORKDIR" resume -m MODEL -c model_reasoning_effort=EFFORT THREAD_ID --json -o "$attempt_dir/report.md" - < "$attempt_dir/answer.md" > "$attempt_dir/events.jsonl" 2> "$attempt_dir/stderr.log"
+   codex exec --skip-git-repo-check WORKER_FLAGS -C "WORKDIR" resume -m MODEL --effort EFFORT THREAD_ID --json -o "$attempt_dir/report.md" - < "$attempt_dir/answer.md" > "$attempt_dir/events.jsonl" 2> "$attempt_dir/stderr.log"
    worker_exit=$?; printf '%s\n' "$worker_exit" > "$attempt_dir/exit.txt"; exit "$worker_exit"
    ```
 
@@ -111,7 +111,7 @@ For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` usi
    ```powershell
    $env:WORKDIR = 'WORKDIR'
    $env:ATTEMPT_DIR = Join-Path (Get-Location).Path '.runtime/tasks/TASK-001/attempt-002'
-   cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check WORKER_FLAGS -C "%WORKDIR%" resume -m MODEL -c model_reasoning_effort=EFFORT THREAD_ID --json -o "%ATTEMPT_DIR%\report.md" - < "%ATTEMPT_DIR%\answer.md" > "%ATTEMPT_DIR%\events.jsonl" 2> "%ATTEMPT_DIR%\stderr.log"'
+   cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check WORKER_FLAGS -C "%WORKDIR%" resume -m MODEL --effort EFFORT THREAD_ID --json -o "%ATTEMPT_DIR%\report.md" - < "%ATTEMPT_DIR%\answer.md" > "%ATTEMPT_DIR%\events.jsonl" 2> "%ATTEMPT_DIR%\stderr.log"'
    $workerExit = $LASTEXITCODE
    Set-Content -LiteralPath (Join-Path $env:ATTEMPT_DIR 'exit.txt') -Encoding ascii -Value $workerExit
    exit $workerExit
@@ -136,7 +136,7 @@ Git Bash:
 
 ```bash
 task_dir="$(pwd -P)/.runtime/tasks/TASK-001"
-codex exec --skip-git-repo-check --thread-source "claude:$CLAUDE_CODE_SESSION_ID:NAME" -s read-only -C "WORKDIR" review --uncommitted -m MODEL -c model_reasoning_effort=EFFORT -o "$task_dir/review.md" > "$task_dir/review.log" 2>&1
+codex exec --skip-git-repo-check --thread-source "claude:$CLAUDE_CODE_SESSION_ID:NAME" -s read-only -c approval_policy=never -C "WORKDIR" review --uncommitted -m MODEL --effort EFFORT -o "$task_dir/review.md" > "$task_dir/review.log" 2>&1
 ```
 
 PowerShell:
@@ -145,7 +145,7 @@ PowerShell:
 $env:WORKDIR = 'WORKDIR'
 $env:TASK_DIR = Join-Path (Get-Location).Path '.runtime/tasks/TASK-001'
 $env:RUN_LABEL = "claude:${env:CLAUDE_CODE_SESSION_ID}:NAME"
-cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check --thread-source "%RUN_LABEL%" -s read-only -C "%WORKDIR%" review --uncommitted -m MODEL -c model_reasoning_effort=EFFORT -o "%TASK_DIR%\review.md" > "%TASK_DIR%\review.log" 2>&1'
+cmd.exe /d /v:off /c 'codex exec --skip-git-repo-check --thread-source "%RUN_LABEL%" -s read-only -c approval_policy=never -C "%WORKDIR%" review --uncommitted -m MODEL --effort EFFORT -o "%TASK_DIR%\review.md" > "%TASK_DIR%\review.log" 2>&1'
 exit $LASTEXITCODE
 ```
 

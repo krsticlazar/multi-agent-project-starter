@@ -228,6 +228,7 @@ class Herdr:
 
 
 def backend(record):
+    # Registries from before terminal selection used Ptyxis. Keep their behavior.
     terminal = record.get("terminal", "ptyxis")
     enabled = record.get("herdr", False)
     layout = record.get("layout", "grid" if enabled else "tabs")
@@ -254,8 +255,13 @@ def open_tab(terminal, name, command, path, token, timeout):
     # command form may start a standalone instance instead of using the active window.
     if terminal == "ghostty":
         # A running Ghostty surface can override --working-directory.
-        args = ["ghostty", "+new-tab", "--title=" + name, "--working-directory=" + str(ROOT),
-                "-e", "/usr/bin/env", "-C", str(ROOT), *command]
+        args = ["ghostty", "+new-tab", "--title=" + name, "--working-directory=" + str(ROOT)]
+        # Stay in the caller's window if focus moves. Ghostty falls back to the
+        # focused window for an unknown ID but rejects a malformed one.
+        surface = os.getenv("GHOSTTY_SURFACE_ID", "")
+        if re.fullmatch(r"0x[0-9a-fA-F]{1,16}", surface):
+            args.append("--surface-id=" + surface)
+        args += ["-e", "/usr/bin/env", "-C", str(ROOT), *command]
     else:
         args = ["ptyxis", "--tab", "--title", name, "--working-directory", str(ROOT),
                 "--execute", shlex.join(command)]

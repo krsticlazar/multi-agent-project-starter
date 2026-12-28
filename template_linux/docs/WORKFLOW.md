@@ -8,16 +8,16 @@ Run the Bash examples from the session root. Replace the uppercase placeholders 
 
 ## Terminal layout
 
-Bootstrap saves placement alongside `sessions` in the private `.runtime/sessions.json`. Older registries keep Ptyxis tabs.
+Bootstrap saves placement alongside `sessions` in the private `.runtime/sessions.json`. Registries without a `terminal` value keep Ptyxis tabs.
 
 | Environment | `terminal` | `herdr` | `layout` |
 | --- | --- | --- | --- |
-| Ptyxis (recommended) | `ptyxis` | `false` | `tabs` |
-| Ghostty GTK 1.4+ | `ghostty` | `false` | `tabs` |
+| Ghostty GTK 1.4+ (recommended) | `ghostty` | `false` | `tabs` |
+| Ptyxis | `ptyxis` | `false` | `tabs` |
 | Herdr inside either terminal | `ptyxis` or `ghostty` | `true` | `grid` (default) or `tabs` |
 | Manual placement | `manual` | `false` | `manual` |
 
-Run `./START_AGENTS.sh` from the session root. For native tabs, keep the desired window active. Ghostty needs a running GTK instance reachable through D-Bus and GNU `env -C` to enter the project directory. For Herdr, run inside the intended workspace with a shell that supports `exec`. The launcher creates a new tab without taking focus. In the default grid, Director and Orchestrator occupy the top row, Reviewer and Planner the bottom row. Only newly launched roles get panes. A single-role recovery opens a fresh tab. Use the Director for conversation and bring other roles into view when needed. Keep workers under the Orchestrator.
+Run `./START_AGENTS.sh` from the session root. Use one terminal window per project, with four named tabs. When started from a Ghostty tab, the launcher opens the role tabs in that tab's window even if focus moves. Otherwise, and in Ptyxis, keep the desired window active. Ghostty needs a running GTK instance reachable through D-Bus and GNU `env -C` to enter the project directory. For Herdr, run inside the intended workspace with a shell that supports `exec`. The launcher creates a new tab without taking focus. In the default grid, Director and Orchestrator occupy the top row, Reviewer and Planner the bottom row. Only newly launched roles get panes. A single-role recovery opens a fresh tab. Use the Director for conversation and bring other roles into view when needed. Keep workers under the Orchestrator.
 
 After reconnecting, verify the four writers with `./START_AGENTS.sh --check`. A restored terminal layout alone cannot confirm session identity. Avoid independent agent restore. If a start fails, inspect the affected tab or pane before [recovering that role](../ASK_ME.md#recover-one-role). For custom placement, `./START_AGENTS.sh --manual` prints one command per role. Run each in a separate terminal or pane.
 
@@ -56,7 +56,7 @@ Start each phase with a fresh parent session (the Orchestrator or an owner-appro
 
 ## Worker permissions
 
-For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` using `Codex worker permissions` in `PROJECT.md`. Use `-s workspace-write` for `workspace-write` or a missing choice. Use `--yolo` only for an explicit owner choice of `--yolo`. If the sandbox blocks a task, report the blocker to the Director. Never retry with broader permissions on your own. Keep reviews read-only.
+For the Bootstrap check, each start and every resume, replace `WORKER_FLAGS` using `Codex worker permissions` in `PROJECT.md`. Use `-s workspace-write -c approval_policy=never` for `workspace-write` or a missing choice. Since Codex CLI 0.180.0, `-s workspace-write` alone lets an automatic reviewer approve commands outside the sandbox. Keep the override inside `WORKER_FLAGS`, because `codex -a never exec` does not apply it. Use `--yolo` only for an explicit owner choice of `--yolo`. If the sandbox blocks a task, report the blocker to the Director. Never retry with broader permissions on your own. Keep reviews read-only.
 
 ## Run a worker
 
@@ -148,7 +148,7 @@ The following read-only commands remain available for the separate whole-phase r
 
 ```bash
 task_dir="$(pwd -P)/.runtime/tasks/TASK-001"
-codex exec --skip-git-repo-check --thread-source "claude:$CLAUDE_CODE_SESSION_ID:NAME" -s read-only -C 'WORKDIR' review --uncommitted -m MODEL --effort EFFORT -o "$task_dir/review.md" > "$task_dir/review.log" 2>&1
+codex exec --skip-git-repo-check --thread-source "claude:$CLAUDE_CODE_SESSION_ID:NAME" -s read-only -c approval_policy=never -C 'WORKDIR' review --uncommitted -m MODEL --effort EFFORT -o "$task_dir/review.md" > "$task_dir/review.log" 2>&1
 ```
 
 Integrate one task at a time:

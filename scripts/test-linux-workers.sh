@@ -83,21 +83,30 @@ sys.exit(17 if stage == "failed" else 0)
            "PYTHONUTF8": "1"}
     shell = [str(tools / "bash"), "--noprofile", "--norc", "-c"]
     label = ["--thread-source", f"claude:{session_id}:{name}"]
-    model = ["-m", "synthetic", "--effort", "low"]
+    never = ["-c", "approval_policy=never"]
+    native, legacy = "--effort EFFORT", "-c model_reasoning_effort=EFFORT"
+    sandbox, = re.findall(r"Use `([^`]+)` for `workspace-write` or a missing choice", workflow)
+    assert sandbox.split() == ["-s", "workspace-write"] + never
+    assert f"replace `{native}` with `{legacy}`" in workflow
     def check_process(example):
         return subprocess.check_output(shell + [example], cwd=session, env=env, text=True)
 
-    for stage, block, number in (("start", start, 1), ("resume", resume, 2),
-                                 ("failed", resume, 3), ("review", review, 0),
-                                 ("live", start, 4)):
+    stages = (("start", start, 1), ("resume", resume, 2), ("failed", resume, 3),
+              ("review", review, 0), ("live", start, 4))
+    # Repeat the finished stages with the fallback for a CLI without --effort.
+    for effort, (stage, block, number) in ([(native, s) for s in stages[:4]] +
+                                           [(legacy, s) for s in stages]):
+        model = ["-m", "synthetic"] + effort.replace("EFFORT", "low").split()
+        if stage == "failed":
+            (task / "attempt-003/report.md").unlink(missing_ok=True)
         attempt = task / f"attempt-{number:03}"
         report = task / "review.md" if stage == "review" else attempt / "report.md"
-        flags = ["--yolo"] if stage == "live" else ["-s", "workspace-write"]
+        flags = ["--yolo"] if stage == "live" else sandbox.split()
         args = ["exec", "--skip-git-repo-check"]
         if stage in ("start", "live", "review"):
             args += label
         if stage == "review":
-            args += ["-s", "read-only", "-C", str(work), "review", "--uncommitted"]
+            args += ["-s", "read-only"] + never + ["-C", str(work), "review", "--uncommitted"]
             args += model + ["-o", str(report)]
         else:
             args += flags
@@ -106,7 +115,8 @@ sys.exit(17 if stage == "failed" else 0)
             else:
                 args += ["-C", str(work), "resume"] + model + [thread]
             args += ["--json", "-o", str(report), "-"]
-        command = (block.replace("WORKER_FLAGS", " ".join(flags)).replace("NAME", name)
+        assert block.count(native) == 1
+        command = (block.replace(native, effort).replace("WORKER_FLAGS", " ".join(flags)).replace("NAME", name)
                    .replace("MODEL", "synthetic").replace("EFFORT", "low")
                    .replace("THREAD_ID", thread).replace("'WORKDIR'", shlex.quote(str(work))))
         if stage == "failed":
@@ -151,5 +161,5 @@ sys.exit(17 if stage == "failed" else 0)
                     assert report.read_bytes() == source.read_bytes()
                     last = '{"type":"turn.completed","message":"café"}\n'
                 assert (attempt / "events.jsonl").read_bytes() == (first + last).encode()
-        print(f"ok Linux worker: {stage}")
+        print(f"ok Linux worker: {stage} ({effort.split()[0]})")
 PY
