@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Installs template_cli/ (default) or template_desktop/ into a project directory.
-# Local: bash scripts/install.sh {cli|desktop} <project-directory>
-# Web: download this script successfully before invoking bash -s -- [cli|desktop] [<project-directory> [full commit hash]] with the downloaded script on stdin. See guides/GETTING_STARTED.md.
+# Installs template_cli/ (default), template_desktop/ or template_linux/ into a project directory.
+# Local: bash scripts/install.sh {cli|desktop|linux} <project-directory>
+# Web: download this script successfully before invoking bash -s -- [cli|desktop|linux] [<project-directory> [full commit hash]] with the downloaded script on stdin. See guides/GETTING_STARTED.md.
 set -eu
 unset CDPATH
 shopt -s dotglob nullglob
@@ -63,6 +63,9 @@ install_tree() {
             printf 'Kept existing %s\n' "$relative"
         elif [[ -f $entry && $payload == *$'\n'"$relative"$'\n'* ]]; then
             cat -- "$entry" > "$lock/pending"
+            if [[ $template == linux && $relative == .claude/sessions.py ]]; then
+                chmod 755 -- "$lock/pending"
+            fi
             ln -T -- "$lock/pending" "$destination"
             rm -- "$lock/pending"
             printf 'Installed %s\n' "$relative"
@@ -79,15 +82,15 @@ install_starter() {
         template=$1
         shift
     fi
-    if [[ $template != cli && $template != desktop ]]; then
-        printf 'Unknown template "%s". Use cli or desktop.\n' "$template" >&2
+    if [[ $template != cli && $template != desktop && $template != linux ]]; then
+        printf 'Unknown template "%s". Use cli, desktop or linux.\n' "$template" >&2
         exit 2
     fi
     template_folder=template_$template
     # File invocation always stays offline, including incomplete extractions.
     if [[ -n $script ]]; then
         if [[ $# != 1 || -z $1 ]]; then
-            printf 'Usage: bash scripts/install.sh {cli|desktop} <project-directory>\n' >&2
+            printf 'Usage: bash scripts/install.sh {cli|desktop|linux} <project-directory>\n' >&2
             exit 2
         fi
         source_path=$(dirname -- "$script")/../$template_folder
@@ -100,7 +103,7 @@ install_starter() {
         target_root=${1-.}
         ref=${2:-main}
         if [[ $# -gt 2 || -z $target_root || ! $ref =~ $pattern ]]; then
-            printf 'Usage: install.sh [cli|desktop] [project-directory] [main|full lowercase commit hash]\n' >&2
+            printf 'Usage: install.sh [cli|desktop|linux] [project-directory] [main|full lowercase commit hash]\n' >&2
             exit 2
         fi
         scratch=$(mktemp -d "${TMPDIR:-/tmp}/$repository.XXXXXX")

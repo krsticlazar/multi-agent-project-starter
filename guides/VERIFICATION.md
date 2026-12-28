@@ -1,6 +1,6 @@
 # Verification and platform status
 
-Both modes currently support native Windows only. PowerShell 7 is preferred for role sessions. Windows PowerShell 5.1 remains the fallback.
+Both modes support Windows. Linux has a separate [CLI template](#linux-cli). On Windows, PowerShell 7 is preferred for role sessions. Windows PowerShell 5.1 remains the fallback.
 
 Historical checks ran on native Windows 11 with Codex CLI 0.172.0, Codex Desktop 26.1120.6357.0, Claude Code 2.1.332–2.1.333 and Claude Desktop 6.28899.6.0, from 2026-11-30 to 2026-12-02.
 
@@ -23,15 +23,21 @@ The full Windows test matrix requires Git Bash and both PowerShell versions. CI 
 - **Live web recipes:** on 2026-12-22 the documented [PowerShell](GETTING_STARTED.md#one-command-on-windows) and [Git Bash](GETTING_STARTED.md#one-command-in-git-bash) recipes, pinned to `ad49b36dbdac8b5e4f1e367fe480de9515d3ff8a`, installed both modes into new empty folders with Windows PowerShell 5.1.26100 and Git Bash 5.3.20. All four runs exited 0, and the paths and bytes matched that revision (16 CLI files, 53 Desktop files). After `AGENTS.md` was edited and `ASK_ME.md` deleted, a rerun kept the edit byte for byte and restored only `ASK_ME.md`. No lock or temporary download folder remained.
 - **Live one-line commands:** on 2026-12-22 the four [README](../README.md#installation) commands installed both modes from `main` at `516a2d9` into empty folders. All exited 0 with identical paths and bytes. With a missing installer URL, both shells showed the 404 error and installed nothing.
 - **Historical Windows coverage:** installed payload and ZIP installation were checked with Windows PowerShell 5.1, PowerShell 7.6.9 and Git Bash 5.3.15. On 2026-12-12 the installer suite reported zero failures in Git Bash and Windows PowerShell 5.1. The pre-merge CLI web installers also ran live from GitHub `main` in both shells. The Bash payload matched `template_cli/` byte for byte during the worker checks, and both payloads matched during the session-launcher checks. The exact revision of those live runs is unknown.
-- **Not yet tested:** Linux, macOS and WSL2.
+- **Not yet tested:** macOS and WSL2.
 
-### Planned Linux phase
+### Linux CLI
 
-Testing will start with Fedora. Native Linux, macOS and WSL remain untested.
+Run from a checkout on native Linux with Bash, Git and Python 3.8+.
 
-1. Use the same clean revision in Git Bash on Windows and native Bash on Linux and macOS.
-2. Run the [offline installer suite](../CONTRIBUTING.md#changes) on each host. Require zero failures for both templates, including matching and mismatched pinned archives. Record the commit, OS, shell versions, shells actually tested and check totals.
-3. Check local links and heading anchors across all Markdown files with case-sensitive paths. Record missing targets separately. Installing the CLI payload outside Windows does not test the Windows session launcher.
+```bash
+bash scripts/test-installers.sh
+python3 -B scripts/test-linux-sessions.py
+bash scripts/test-linux-workers.sh
+```
+
+Fedora 45, Bash 5.3.15 and Python 3.15.3, 2026-12-27, working tree based on `5f8af16`. All 227 Bash installer checks across three payloads passed, including pinned archives. Eight session tests and five worker scenarios passed. The Linux tests use temporary projects and stand-ins for Ptyxis, Claude and Codex. They exercise the actual hook, role wrapper, manual commands, restart script, launch reservations, transcript checks and worker examples.
+
+Codex CLI 0.180.0 subscription checks started and resumed `gpt-6.2-sol` medium workers in `workspace-write` with spaces and Unicode in the path. Each resume kept the same ID, model, effort, directory and sandbox. All four turns returned the expected report, exit 0 and `turn.completed`. The legacy effort option warned on both turns. The Linux examples use `--effort`, which produced no warnings. Live Ptyxis placement, Claude roles, peer messaging, Remote Control and the complete interview remain unverified.
 
 ## Windows launcher
 

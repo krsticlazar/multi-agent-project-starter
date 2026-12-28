@@ -79,22 +79,22 @@ Key points:
 
 ### Prerequisites
 
-* CLI mode: Windows, Claude Code and the Codex CLI, both signed in, and preferably Windows Terminal
-* Desktop mode: one signed-in AI coding client, OpenAI Codex or Claude Code
+* CLI mode requires signed-in Claude Code and Codex CLI on native Windows or [Linux](#linux-cli). Windows Terminal is preferred on Windows.
+* Desktop mode on Windows requires one signed-in AI coding client, OpenAI Codex or Claude Code
 * Git is optional for a local workspace without a repository. Repository layout and Git operations require Git. Worktrees also require a valid base commit.
-* CLI mode requires Claude Code 2.1.354 or later on Windows. The `opus` and `sonnet` defaults need it to run Opus 5.6 and Sonnet 5.6, and it includes native peer discovery and messaging.
+* CLI mode requires Claude Code 2.1.354 or later. The `opus` and `sonnet` defaults need it to run Opus 5.6 and Sonnet 5.6, and it includes native peer discovery and messaging.
 * Desktop mode: each selected provider must support the agreed handoff route. For automatic mixed-provider handoffs to Claude, install [session-peer](https://pypi.org/project/session-peer/) with `uv tool install session-peer`. Keep user settings unchanged. Relay messages manually unless the owner explicitly authorizes delivery for a specific receiving session.
 * Moving a Claude CLI session to Desktop requires Claude Code 2.1.285 or later (2.1.334 or later on Windows ARM64) and Claude Desktop. See the [handoff procedure](template_desktop/docs/COMMUNICATION.md#launch-claude-code-from-codex).
 
-**Both starter modes currently support native Windows only.** Install from PowerShell 7, Windows PowerShell 5.1 or Git Bash. Linux, macOS and WSL are untested. Testing is planned, starting with Fedora. See [Getting started](guides/GETTING_STARTED.md) for platform details and [verification results](guides/VERIFICATION.md) for what is checked and what is still pending.
+On Windows, install from PowerShell 7, Windows PowerShell 5.1 or Git Bash. On native Linux, use Bash with the explicit `linux` template. macOS and WSL are untested. See [Getting started](guides/GETTING_STARTED.md) for platform details and [verification results](guides/VERIFICATION.md) for what is checked and what is still pending.
 
 ### Installation
 
-Open a terminal in your project directory, which can be empty or an existing project. One command installs the current `main` into it. To review the files first or install an exact version, use the [manual steps](guides/GETTING_STARTED.md#manual-installation) or the commit-pinned commands for [PowerShell](guides/GETTING_STARTED.md#one-command-on-windows) and [Git Bash](guides/GETTING_STARTED.md#one-command-in-git-bash).
+For [Linux CLI](#linux-cli), start in the starter checkout. On Windows, open a terminal in an empty or existing project directory to install the current `main`. To review the files first or install an exact version, use the [manual steps](guides/GETTING_STARTED.md#manual-installation) or the commit-pinned commands for [PowerShell](guides/GETTING_STARTED.md#one-command-on-windows) and [Git Bash](guides/GETTING_STARTED.md#one-command-in-git-bash).
 
 #### CLI mode (recommended)
 
-Four Claude Code sessions run the project as tabs in one terminal window: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. Relay handoffs between tabs by default. You can opt into native messaging during setup. Requires Windows, Claude Code and the Codex CLI, both signed in. Windows Terminal is preferred, and PowerShell windows are the fallback. Sessions open in PowerShell 7 by default (checked with 7.7.1), or in Windows PowerShell 5.1 when it is not installed.
+Four Claude Code sessions run the project as tabs in one terminal window: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. Relay handoffs between tabs by default. You can opt into native messaging during setup. For Linux, see [Linux CLI](#linux-cli). On Windows, Windows Terminal is preferred, and PowerShell windows are the fallback. Sessions open in PowerShell 7 by default (checked with 7.7.1), or in Windows PowerShell 5.1 when it is not installed.
 
 1. Run the command for your shell. It installs `template_cli/`.
 
@@ -126,6 +126,23 @@ Bootstrap asks about Git, models, permissions and project requirements, records 
 **Use it from your phone.** Bootstrap asks whether the Director should start with [Remote Control](https://code.claude.com/docs/en/remote-control), which is recommended. If you accept, open the Code tab in the Claude mobile app, or claude.ai/code, signed in to the same account, and pick `PROJECT-director`. Keep the computer on and the Director window open. It requires a claude.ai subscription, and on Team and Enterprise plans an Owner must enable it. While connected, the Director's transcript is stored on Anthropic servers. Run `/remote-control` in its window to disconnect.
 
 Tip: a long context makes every turn cost more. After a phase ends, run `/compact` in the Director, with optional focus instructions, for example: `/compact Keep the current phase, open tasks with IDs and status, pending owner decisions and my latest instructions.` No separate "get ready" prompt is needed: the records on disk (`PLAN.md`, `.runtime/workers.md`, `.runtime/sessions.json`) and the reread-your-role rule in `CLAUDE.md` restore the state. Auto-compact covers the sessions you do not type into.
+
+#### Linux CLI
+
+Use Bash and Python 3.8+ with both CLIs signed in. From the extracted starter or checkout, install into your session root. For a workspace, use the outer folder.
+
+```bash
+project="$HOME/My Project"
+bash scripts/install.sh linux "$project" && cd -- "$project"
+```
+
+Review any kept files and verify that `.claude/no-advisor.json` sets `crossSessionInbound` to `refuse`. Start Bootstrap in that folder.
+
+```bash
+claude --name "Bootstrap: project setup" --permission-mode default --settings .claude/no-advisor.json --model opus --effort medium "Read ASK_ME.md and follow its instructions to initialize and configure this project."
+```
+
+Keep the intended Ptyxis window active for automatic tabs. For other terminals, use `python3 .claude/sessions.py --create --manual` once Bootstrap prepares the registry and run each printed command in a separate terminal. Confirm four visible `ready` replies. Reopen with `./START_AGENTS.sh` or print the resume commands with `./START_AGENTS.sh --manual`. See the [Linux workflow](template_linux/docs/WORKFLOW.md) and [recovery steps](template_linux/ASK_ME.md#recover-one-role).
 
 #### Desktop mode
 
@@ -164,7 +181,7 @@ The Orchestrator labels every Codex run with its own session ID and the worker's
 
 ### Existing projects
 
-The installer copies files from `template_cli/` or `template_desktop/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap, as described in [Troubleshooting](guides/TROUBLESHOOTING.md#the-installer-kept-an-existing-path). Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
+The installer copies files from `template_cli/`, `template_linux/` or `template_desktop/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap, as described in [Troubleshooting](guides/TROUBLESHOOTING.md#the-installer-kept-an-existing-path). Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
 
 ### Two layouts
 
@@ -196,7 +213,7 @@ my-app-workspace/
 
 ## Usage
 
-The workflow and the project files below are Desktop mode. For CLI mode, see the [workflow](template_cli/docs/WORKFLOW.md) and the [roles](template_cli/docs/roles/).
+The workflow and the project files below are Desktop mode. For CLI mode, see the [Windows workflow](template_cli/docs/WORKFLOW.md), [Linux workflow](template_linux/docs/WORKFLOW.md) and [roles](template_cli/docs/roles/).
 
 ### Workflow
 

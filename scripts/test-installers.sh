@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks both templates offline. Windows checks require Git Bash and both PowerShell versions.
+# Checks all templates offline. Windows checks require Git Bash and both PowerShell versions.
 # Usage: bash scripts/test-installers.sh
 set -eu -o pipefail
 unset CDPATH
@@ -37,7 +37,7 @@ payload_matches() {
 check 'standalone template sections match their shared sources' "$BASH" "$repo/scripts/sync-shared.sh" --check
 canonical=$(tr -d '\r' < "$repo/scripts/payload.txt")
 if [[ -d $repo/.git || -f $repo/.git ]]; then
-    tracked=$(git -C "$repo" ls-files template_cli template_desktop | LC_ALL=C sort)
+    tracked=$(git -C "$repo" ls-files template_cli template_desktop template_linux | LC_ALL=C sort)
     check 'payload inventory matches tracked template paths' diff -u <(printf '%s\n' "$canonical" | LC_ALL=C sort) <(printf '%s\n' "$tracked")
 fi
 # Windows programs need Windows paths; elsewhere paths pass through.
@@ -107,13 +107,25 @@ fixture_tree() { # fixture_tree <repository> <relative=contents>...
 
 # Each template choice copies its own template folder.
 name=install
-for variant in cli:template_cli desktop:template_desktop; do
+all_shells=("${shells[@]}")
+variants=(cli:template_cli desktop:template_desktop)
+if [[ $OSTYPE == linux* ]]; then
+    variants+=(linux:template_linux)
+fi
+for variant in "${variants[@]}"; do
     mode=${variant%%:*}
     folder=${variant#*:}
     scratch=$scratch_root/$mode
     mkdir -- "$scratch"
 
-    printf '## %s.sh and %s.ps1 with %s\n' "$name" "$name" "$folder"
+    helpers=()
+    if [[ $mode == linux ]]; then
+        shells=(bash)
+        helpers=(.claude/{sessions,role,ready}.py)
+        printf '## %s.sh with %s\n' "$name" "$folder"
+    else
+        printf '## %s.sh and %s.ps1 with %s\n' "$name" "$name" "$folder"
+    fi
     printf '# Source archive and safe installation\n'
     source="$scratch/source bundle"
     template=$source/$folder
@@ -121,11 +133,16 @@ for variant in cli:template_cli desktop:template_desktop; do
     cp -R -- "$repo/scripts" "$source/scripts"
     cp -- "$repo/.gitignore" "$source/.gitignore"
     cp -- "$repo/$folder/.gitignore" "$template/.gitignore"
-    fixture_payload=$(printf '%s\n' .gitignore ASK_ME.md AGENTS.md .claude/agents/director.md .codex/agents/director.toml .agents/skills/checkpoint/SKILL.md .env.example)
+    fixture_payload=$(printf '%s\n' .gitignore ASK_ME.md AGENTS.md .claude/agents/director.md .codex/agents/director.toml .agents/skills/checkpoint/SKILL.md .env.example "${helpers[@]}")
     printf '%s\n' "$fixture_payload" | sed "s#^#$folder/#" > "$source/scripts/payload.txt"
     # Approved spelling deliberately differs from the only source entry.
     printf '%s/.claude/settings.json\n' "$folder" >> "$source/scripts/payload.txt"
+    helper_files=()
+    for helper in "${helpers[@]}"; do
+        helper_files+=("$folder/$helper=Python helper fixture")
+    done
     tree=$(fixture_tree "$source" \
+        "${helper_files[@]}" \
         "$folder/ASK_ME.md=Bootstrap instructions" \
         "$folder/AGENTS.md=Shared instructions" \
         "$folder/.claude/agents/director.md=Claude agent" \
@@ -219,6 +236,29 @@ for variant in cli:template_cli desktop:template_desktop; do
         check "$shell: creates nothing inside the template" missing "$template/bad destination"
     done
 
+    if [[ $mode == linux ]]; then
+        failed_mode="$scratch/failed mode"
+        interrupted_chmod() (
+            chmod() { return 1; }
+            export -f chmod
+            installer bash "$source/scripts" "$failed_mode"
+        )
+        check 'linux: chmod failure aborts installation' fails interrupted_chmod
+        check 'linux: chmod failure publishes no session script' missing "$failed_mode/.claude/sessions.py"
+        check 'linux: chmod failure releases the installation lock' missing "$failed_mode/.starter-install-lock"
+
+        session=$local_fresh/.claude/sessions.py
+        check 'linux: source fixture lacks executable bits' fails test -x "$template/.claude/sessions.py"
+        check 'linux: local session script has mode 755' test "$(stat -c %a -- "$session")" = 755
+        check 'linux: role helper stays non-executable' fails test -x "$local_fresh/.claude/role.py"
+        check 'linux: ready helper stays non-executable' fails test -x "$local_fresh/.claude/ready.py"
+        printf 'User script\n' > "$session"
+        chmod 600 -- "$session"
+        installer bash "$source/scripts" "$local_fresh" > /dev/null
+        check 'linux: rerun preserves session script contents' bytes "$session" 'User script\n'
+        check 'linux: rerun preserves session script mode' test "$(stat -c %a -- "$session")" = 600
+    fi
+
     printf '# Relative destination with caller CDPATH\n'
     mkdir -p -- "$scratch/work/relative" "$scratch/work/contested" "$scratch/competing/contested"
     relative_install() (
@@ -293,11 +333,12 @@ for variant in cli:template_cli desktop:template_desktop; do
 
     printf '# One-line installation from an offline archive\n'
     web=$scratch/web
-    web_payload=$(printf '%s\n' ASK_ME.md .claude/agents/director.md .env.example)
+    web_payload=$(printf '%s\n' ASK_ME.md .claude/agents/director.md .env.example "${helpers[@]}")
     web_manifest=$(printf '%s\n' "$web_payload" | sed "s#^#$folder/#")
     web_tree=$(fixture_tree "$web/fixture" \
         "scripts/payload.txt=$web_manifest
 $folder/.claude/settings.json" \
+        "${helper_files[@]}" \
         "$folder/ASK_ME.md=Bootstrap instructions" \
         "$folder/.claude/agents/director.md=Claude agent" \
         "$folder/.env.example=synthetic approved example" \
@@ -376,6 +417,10 @@ $folder/.claude/settings.json" \
         fixture_ref=$pinned_ref
         check "$shell one-line: accepts the pinned archive" one_line "$pinned" "${pin_args[@]}"
         check "$shell one-line: installs the pinned template" bytes "$pinned/ASK_ME.md" 'Bootstrap instructions\n'
+        if [[ $mode == linux ]]; then
+            check 'linux: main archive session script has mode 755' test "$(stat -c %a -- "$target/.claude/sessions.py")" = 755
+            check 'linux: pinned archive session script has mode 755' test "$(stat -c %a -- "$pinned/.claude/sessions.py")" = 755
+        fi
         check "$shell one-line: cleans up after a pinned install" empty "$temp"
     done
 
@@ -397,5 +442,5 @@ $folder/.claude/settings.json" \
     done
 done
 
-printf '%d checks, %d failed, shells: %s\n' "$checks" "$failures" "${shells[*]}"
+printf '%d checks, %d failed, shells: %s\n' "$checks" "$failures" "${all_shells[*]}"
 [[ $failures == 0 ]]

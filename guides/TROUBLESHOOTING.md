@@ -2,7 +2,7 @@
 
 ## The installer kept an existing path
 
-Review the existing path and compare it with the file in the extracted template you selected (`template_cli/` or `template_desktop/`). Merge required Bootstrap references or provider settings deliberately. If a file blocks a template directory or a template path points to a link, the installer skips that path. Resolve the collision before relying on that part of the template.
+Review the existing path and compare it with the file in the extracted template you selected (`template_cli/`, `template_linux/` or `template_desktop/`). Merge required Bootstrap references or provider settings deliberately. If a file blocks a template directory or a template path points to a link, the installer skips that path. Resolve the collision before relying on that part of the template.
 
 Use the real filesystem path if PowerShell reports a linked destination. Both installers require the destination's parent directory to exist.
 
@@ -10,7 +10,7 @@ If PowerShell blocks a downloaded script, review the source and follow your orga
 
 ## Bootstrap could not open Director
 
-For CLI mode, follow the session recovery instructions in [Bootstrap step 3](../template_cli/ASK_ME.md#finish).
+For CLI mode, follow the single-role recovery instructions for [Linux](../template_linux/ASK_ME.md#recover-one-role) or [Windows](../template_cli/ASK_ME.md#recover-one-role).
 
 For Desktop mode, start a new session in the same project root and paste the handoff prompt Bootstrap printed. If the provider exposes a session ID, record it in the private session note. If it exposes neither an ID nor a link, record the handoff and use the role prompt on return. [Communication workflow](../template_desktop/docs/COMMUNICATION.md)
 

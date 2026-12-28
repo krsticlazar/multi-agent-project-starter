@@ -1,0 +1,6 @@
+{
+  "crossSessionInbound": "accept",
+  "env": {
+    "CLAUDE_CODE_DISABLE_ADVISOR_TOOL": "1"
+  }
+}

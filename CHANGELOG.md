@@ -6,10 +6,11 @@ This project follows Semantic Versioning.
 
 ## [Unreleased]
 
-- On Windows, CLI tabs and separate role windows now prefer PowerShell 7 and automatically fall back to Windows PowerShell 5.1. Linux and macOS testing is planned, starting with Fedora.
+- On Windows, CLI tabs and separate role windows now prefer PowerShell 7 and automatically fall back to Windows PowerShell 5.1.
 
 ### Added
 
+- Native Linux CLI template with Ptyxis tabs, manual per-role commands and session recovery. Install with `bash scripts/install.sh linux PATH`.
 - Reusable project template with a Bootstrap interview, shared project knowledge, task management, and scoped agent instructions for Codex and Claude Code.
 - Local session and communication workflow with durable handoffs and a coordinated usage pause.
 - PowerShell and Bash installers that preserve existing project files, including hidden provider configuration.
@@ -44,10 +45,10 @@ This project follows Semantic Versioning.
 - Both modes: the Director shows the owner a short phase summary with the plan file path and starts execution only after the owner approves.
 - CLI mode: the owner approves through the Director, which relays the answer. A new Git control mode, agent, lets the Orchestrator commit and push on its own.
 - The CLI mode no longer keeps Bootstrap as a single lead. Bootstrap asks about unattended messaging and permission bypass separately, disables the [retiring Advisor tool](https://code.claude.com/docs/en/advisor) even for older registries, and ends after the four sessions answer. A project set up with the single lead needs the new template files and a new Bootstrap run.
-- Both templates ship synchronized copies of the common interview, engineering guidelines and add-on catalog. Desktop checkpoint discovery metadata comes from the shared skill. Installer tests check for drift.
+- All templates ship synchronized copies of the common interview, engineering guidelines and add-on catalog. Desktop checkpoint discovery metadata comes from the shared skill. Installer tests check for drift.
 - Bootstrap records add-on readiness separately from the catalog. It keeps sanitized pasted notes and the answer to "Anything else to note before we start?" in `.runtime/owner-notes.md` after private path checks. Only owner-approved summaries may be shared.
 - The CLI worker commands use `MODEL`, `EFFORT` and `WORKDIR` placeholders, including `-C` on resume, and the Orchestrator treats a last `events.jsonl` line other than `turn.completed` as an interrupted run. Workers leave secret files unopened unless the brief names them, research goes to Codex workers, and repeated text is gone from the CLI template.
-- `bash scripts/test-installers.sh` checks both installers with both templates without requiring Python.
+- `bash scripts/test-installers.sh` checks the Windows templates and, on Linux, the Linux payload without requiring Python.
 - The Desktop template moved to `template_desktop/`.
 - An optional persistent reviewer checks each completed phase as a whole, and the Orchestrator records repeated mistakes as review lessons for new briefs. Development can pause while it reviews. The Supervisor and the reviewer each keep one session per project, and the Director offers "Ask the Supervisor" as an option. Research workers use an installed deep research add-on.
 - A second mixed profile, Claude leads Codex executes. A Sonnet Director writes prompts and reports progress. Opus runs the Planner (in plan mode, with Sonnet research workers) and the reviewer. A Sol Orchestrator delegates to Sol, Luna and Sonnet Claude workers for design and domain logic, and reuses the same subagent for the same part of the code.

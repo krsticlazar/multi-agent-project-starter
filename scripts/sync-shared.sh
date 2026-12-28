@@ -63,12 +63,27 @@ sync_section() {
     fi
 }
 
-for section in layout preferences project; do
-    sync_section template_desktop/ASK_ME.md template_cli/ASK_ME.md "<!-- shared:$section -->" "<!-- /shared:$section -->"
+for folder in template_cli template_linux; do
+    for section in layout preferences project; do
+        sync_section template_desktop/ASK_ME.md "$folder"/ASK_ME.md "<!-- shared:$section -->" "<!-- /shared:$section -->"
+    done
+    sync_section template_desktop/AGENTS.md "$folder"/AGENTS.md '<!-- shared:engineering -->' '<!-- /shared:engineering -->'
+    sync_section template_desktop/docs/PLUGINS.md "$folder"/docs/PLUGINS.md '<!-- shared:catalog -->' '<!-- /shared:catalog -->'
+    sync_section template_desktop/docs/COMMUNICATION.md "$folder"/docs/WORKFLOW.md '<!-- shared:names -->' '<!-- /shared:names -->'
 done
-sync_section template_desktop/AGENTS.md template_cli/AGENTS.md '<!-- shared:engineering -->' '<!-- /shared:engineering -->'
-sync_section template_desktop/docs/PLUGINS.md template_cli/docs/PLUGINS.md '<!-- shared:catalog -->' '<!-- /shared:catalog -->'
-sync_section template_desktop/docs/COMMUNICATION.md template_cli/docs/WORKFLOW.md '<!-- shared:names -->' '<!-- /shared:names -->'
+
+for path in AGENTS.md CLAUDE.md docs/PLUGINS.md docs/roles/{director,orchestrator,planner,reviewer}.md \
+    .claude/{no-advisor,unattended-no-advisor}.json; do
+    if ! cmp -s -- "template_cli/$path" "template_linux/$path"; then
+        if [[ $mode == --write ]]; then
+            cp -- "template_cli/$path" "template_linux/$path"
+        else
+            echo "Out of sync: template_linux/$path. Run bash scripts/sync-shared.sh --write" >&2
+            status=1
+        fi
+    fi
+done
+
 skill=skills/project-checkpoint/SKILL.md
 sync_section "template_desktop/.agents/$skill" "template_desktop/.claude/$skill" --- ---
 sync_section .ignore template_desktop/.ignore '# shared:discovery' '# /shared:discovery'
