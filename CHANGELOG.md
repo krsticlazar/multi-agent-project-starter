@@ -6,6 +6,8 @@ This project follows Semantic Versioning.
 
 ## [Unreleased]
 
+- Linux Bootstrap previews role permissions and prepares the launcher before starting. Ghostty opens a dedicated window, verifies its D-Bus owner and starts one tab at a time. Upgrade `.claude/sessions.py` and `.claude/role.py` together with all roles closed. Preserve the registry and receipts.
+
 - On Windows, CLI tabs and separate role windows now prefer PowerShell 7 and automatically fall back to Windows PowerShell 5.1.
 
 ### Added

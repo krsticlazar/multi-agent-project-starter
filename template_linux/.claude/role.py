@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from sessions import ROOT, RUNTIME, clean_environment, require
+from sessions import ROOT, RUNTIME, clean_environment, require, verify_window
 
 
 def run(encoded):
@@ -25,8 +25,13 @@ def run(encoded):
         os.environ["STARTER_LAUNCH"] = encoded
         os.environ["CLAUDE_CONFIG_DIR"] = data["profile"]
         os.environ.setdefault("CLAUDE_CODE_NO_FLICKER", "1")
+        window = ""
+        if "ghostty" in data:
+            pid = os.getppid()
+            verify_window(data["ghostty"], pid)
+            window = f"{data['ghostty']}\n{pid}\n"
         child = subprocess.Popen([data["claude"], *args])
-        lease.write(f"{child.pid}\n")
+        lease.write(f"{child.pid}\n{window}")
         lease.flush()
         status = child.wait()
         if not status and path.exists() and os.path.samestat(path.stat(), os.fstat(lease.fileno())):

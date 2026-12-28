@@ -21,6 +21,15 @@ REGISTRY = RUNTIME / "sessions.json"
 ROLES = ("Director", "Orchestrator", "Reviewer", "Planner")
 
 
+START_SCRIPT = '''#!/usr/bin/env bash
+set -eu
+unset CDPATH
+cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")"
+if (( $# == 0 )); then set -- --create; fi
+exec python3 .claude/sessions.py "$@"
+'''
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -118,7 +127,7 @@ def launch_state(path, token):
         if locked:
             return "live"
         # A terminal can kill the wrapper before its child. Check only that child.
-        if len(lines) == 2 and lines[1].isdigit() and 0 < int(lines[1]) < 2**31:
+        if len(lines) in (2, 4) and lines[1].isdigit() and 0 < int(lines[1]) < 2**31:
             try:
                 os.kill(int(lines[1]), 0)
             except ProcessLookupError:
@@ -130,11 +139,17 @@ def settings_file(s):
     return "unattended-no-advisor.json" if s.get("unattendedMessaging") else "no-advisor.json"
 
 
-def arguments(s, new):
+def permission_mode(s):
     role = s["role"]
     mode = "plan"
     if role in ("Director", "Orchestrator"):
         mode = s["permissionMode"] if s.get("isolatedBypass") else "default"
+    return mode
+
+
+def arguments(s, new):
+    role = s["role"]
+    mode = permission_mode(s)
     args = ["--session-id" if new else "--resume", s["id"]]
     if new:
         args.extend(["-n", s["name"]])
@@ -247,32 +262,66 @@ def backend(record):
         require(match and tuple(map(int, match.groups())) >= (1, 4) and
                 re.search(r"(?im)^\s*-?\s*app runtime\s*:\s*\.?gtk\s*$", version),
                 "Ghostty tabs require GTK and Ghostty 1.4 or newer.")
+        return Ghostty(record["sessions"])
     return terminal
 
 
-def open_tab(terminal, name, command, path, token, timeout):
-    # Ptyxis accepts a single shell-quoted command with --execute. Its '--'
-    # command form may start a standalone instance instead of using the active window.
-    if terminal == "ghostty":
-        # A running Ghostty surface can override --working-directory.
-        args = ["ghostty", "+new-tab", "--title=" + name, "--working-directory=" + str(ROOT)]
-        # Stay in the caller's window if focus moves. Ghostty falls back to the
-        # focused window for an unknown ID but rejects a malformed one.
-        surface = os.getenv("GHOSTTY_SURFACE_ID", "")
-        if re.fullmatch(r"0x[0-9a-fA-F]{1,16}", surface):
-            args.append("--surface-id=" + surface)
-        args += ["-e", "/usr/bin/env", "-C", str(ROOT), *command]
-    else:
-        args = ["ptyxis", "--tab", "--title", name, "--working-directory", str(ROOT),
-                "--execute", shlex.join(command)]
-    process = subprocess.Popen(args, cwd=ROOT)
-    # Give each tab time to claim its reservation before requesting the next.
-    deadline = time.monotonic() + min(timeout, 5)
-    while time.monotonic() < deadline and not process.poll():
-        if launch_state(path, token) in ("live", "absent"):
-            break
-        time.sleep(0.05)
-    return process
+def bus_pid(app):
+    result = probe("gdbus", "call", "--session", "--dest", "org.freedesktop.DBus",
+                   "--object-path", "/org/freedesktop/DBus",
+                   "--method", "org.freedesktop.DBus.GetConnectionUnixProcessID", app)
+    match = re.fullmatch(r"\(uint32 (\d+),\)\s*", result)
+    require(match, "Cannot verify Ghostty D-Bus owner.")
+    return int(match[1])
+
+
+def verify_window(app, pid):
+    require(re.fullmatch(r"org\.maps\.Window[0-9a-f]{32}", app) and bus_pid(app) == pid,
+            "Ghostty D-Bus owner mismatch.")
+    windows = probe("gdbus", "introspect", "--session", "--dest", app,
+                    "--object-path", "/" + app.replace(".", "/") + "/window")
+    require(len(re.findall(r"\bnode \d+ \{", windows)) == 1, "Expected one Ghostty window.")
+
+
+class Ghostty:
+    """Bind a fresh GTK application to a project through its live writer leases."""
+
+    def __init__(self, sessions):
+        bus_pid("org.freedesktop.DBus")
+        self.pid = None
+        self.app = "org.maps.Window" + uuid.uuid4().hex
+        for s in sessions:
+            if "id" not in s:
+                continue
+            path = RUNTIME / (s["id"] + ".launch")
+            state = launch_state(path, receipt(s).get("token"))
+            require(state != "pending", f"Unresolved launch. Check {path} before recovery.")
+            if state == "live":
+                self.bind(path)
+
+    def bind(self, path):
+        lines = path.read_text().splitlines()
+        require(len(lines) == 4 and lines[3].isdigit(), "No verified project window.")
+        app, pid = lines[2], int(lines[3])
+        require(not self.pid or (self.app, self.pid) == (app, pid), "Different Ghostty windows.")
+        verify_window(app, pid)
+        self.app, self.pid = app, pid
+
+    def open(self, name, command):
+        args = ["--class=" + self.app, "--title=" + name, "--working-directory=" + str(ROOT)]
+        if self.pid:
+            verify_window(self.app, self.pid)
+            args = ["+new-tab", *args, "-e", "/usr/bin/env", "-C", str(ROOT), *command]
+        else:
+            # -e disables GTK single-instance registration on cold start.
+            args += ["--gtk-single-instance=true", "--initial-command=direct:" + shlex.join(
+                [sys.executable, "-B", ".claude/role.py", command[-1]])]
+        process = subprocess.Popen(["ghostty", *args], cwd=ROOT, start_new_session=True,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL)
+        if not self.pid:
+            self.pid = process.pid
+        return process
 
 
 def manual_commands(options, sessions):
@@ -308,6 +357,8 @@ def start(s, new, options, terminal, record):
     data = dict(root=str(ROOT), name=s["name"], token=token, transcript=history,
                 profile=str(profile()), claude=str(Path(shutil.which("claude")).absolute()),
                 arguments=arguments(s, new))
+    if isinstance(terminal, Ghostty):
+        data["ghostty"] = terminal.app
     encoded = base64.urlsafe_b64encode(json.dumps(data).encode()).decode()
     command = [sys.executable, "-B", str(ROOT / ".claude/role.py"), encoded]
     if isinstance(terminal, Herdr):
@@ -316,8 +367,8 @@ def start(s, new, options, terminal, record):
         pane = terminal.prepare(s["name"])
         # Persist only roles whose panes are ready for dispatch. A failed split
         # leaves the remaining roles eligible for --create.
-        if new:
-            atomic_write(REGISTRY, record)
+    if new:
+        atomic_write(REGISTRY, record)
     # Reserve before dispatch, including when a terminal appears after the deadline.
     with os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as stream:
         stream.write(token + "\n")
@@ -328,16 +379,43 @@ def start(s, new, options, terminal, record):
         # so that closing the role also retires its pane.
         probe("herdr", "pane", "run", pane, "exec " + shlex.join(command))
         process = None
+    elif isinstance(terminal, Ghostty):
+        process = terminal.open(s["name"], command)
     else:
-        process = open_tab(terminal, s["name"], command, path, token, options.timeout)
+        process = subprocess.Popen(["ptyxis", "--tab", "--title", s["name"], "--working-directory",
+                                    str(ROOT), "--execute", shlex.join(command)], cwd=ROOT)
     return process, token
+
+
+def wait_for_start(s, process, token, options, terminal):
+    path = RUNTIME / (s["id"] + ".launch")
+    deadline = time.monotonic() + (options.timeout or 90)
+    claimed = False
+    while True:
+        code = process.poll() if process else None
+        state = launch_state(path, token)
+        if state == "live" and receipt(s).get("token") == token:
+            if isinstance(terminal, Ghostty):
+                terminal.bind(path)
+            print(f"{s['role']} started as {s['name']}, session {s['id']}.", flush=True)
+            return
+        claimed |= state == "live"
+        require(state not in ("absent", "closed") and (not claimed or state == "live")
+                and not code and not (options.here and code is not None),
+                "Exited before startup confirmation. Inspect the terminal before recovery.")
+        if time.monotonic() >= deadline:
+            require(state == "live" and (isinstance(terminal, Ghostty) or not options.timeout),
+                    "Unconfirmed launch. Inspect the terminal before recovery.")
+            print(f"Waiting for {s['name']}. Check folder trust, permission warnings and the "
+                  "SessionStart hook. Ctrl+C stops waiting only.", file=sys.stderr, flush=True)
+            deadline = time.monotonic() + 90
+        time.sleep(0.1)
 
 
 def launch(options):
     require(RUNTIME.is_dir() and not RUNTIME.is_symlink(), "Expected a private .runtime directory.")
     os.chdir(ROOT)
     clean_environment()
-    pending = {}
     started = None
     failed = 0
     lock_path = RUNTIME / "sessions.lock"
@@ -347,8 +425,22 @@ def launch(options):
         except BlockingIOError:
             raise ValueError("Another session start is in progress.")
         record = read_json(REGISTRY)
-        sessions = validate(record, options.create)
+        # A stopped batch may still have unallocated peers during single-role recovery.
+        sessions = validate(record, options.create or options.preview or options.write_start or options.role)
+        if options.write_start:
+            path = ROOT / "START_AGENTS.sh"
+            with os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o700), "w") as script:
+                script.write(START_SCRIPT)
+                os.fchmod(script.fileno(), 0o700)
+            return 0
         selected = [s for s in sessions if not options.role or s["role"] == options.role]
+        if options.preview:
+            for s in selected:
+                print(s["name"], s["model"], s["effort"], permission_mode(s),
+                      "inbound=" + ("accept" if s.get("unattendedMessaging") else "refuse"),
+                      "remote=" + ("on" if s["role"] == "Director" and s.get("remoteControl") else "off"))
+            return 0
+        require(options.create or all("id" in s for s in selected), "Missing session ID.")
         if options.manual:
             manual_commands(options, selected)
             return 0
@@ -359,7 +451,7 @@ def launch(options):
                 try:
                     terminal = backend(record)
                 except ValueError as error:
-                    print(f"{error} Run each command in its own terminal:", file=sys.stderr)
+                    print(f"{error} Inspect existing launches before manual placement:", file=sys.stderr)
                     manual_commands(options, selected)
                     return 1
                 if terminal is None:
@@ -373,41 +465,26 @@ def launch(options):
                         isinstance(policy.get("env"), dict) and
                         policy["env"].get("CLAUDE_CODE_DISABLE_ADVISOR_TOOL") == "1",
                         f"Check inbound and Advisor settings in {settings} before launching.")
-        new = [s for s in selected if "id" not in s]
-        if new and not isinstance(terminal, Herdr):
-            for s in new:
-                s["id"] = str(uuid.uuid4())
-            atomic_write(REGISTRY, record)
+            print("Check the first tab for ‘Trust this folder?’, Security notes about prompt "
+                  "injection and Bypass Permissions. Review before accepting. Waiting for startup.",
+                  file=sys.stderr, flush=True)
         for s in selected:
             try:
-                if s in new and isinstance(terminal, Herdr):
+                new = "id" not in s
+                if new:
                     s["id"] = str(uuid.uuid4())
-                started = start(s, s in new, options, terminal, record)
+                started = start(s, new, options, terminal, record)
                 if started:
-                    pending[s["role"]] = (s, *started)
+                    if options.here:
+                        break  # Release the lock before waiting in a manual terminal.
+                    wait_for_start(s, *started, options, terminal)
             except (ValueError, OSError) as error:
                 print(f"{s['role']}: {error}", file=sys.stderr)
                 failed += 1
-                if isinstance(terminal, Herdr):
+                if not options.check:
                     break
-    # Release the registry lock before waiting, so manual roles can start independently.
-    deadline = time.monotonic() + options.timeout
-    while pending:
-        for role, (s, process, token) in list(pending.items()):
-            path = RUNTIME / (s["id"] + ".launch")
-            code = process.poll() if process else None
-            if (receipt(s).get("token") == token and launch_state(path, token) == "live"):
-                print(f"{role} started as {s['name']}, session {s['id']}.", flush=True)
-            elif (time.monotonic() >= deadline or not path.exists() or code
-                  or (options.here and code is not None)):
-                print(f"{role} did not confirm startup. Check its terminal before recovery.", file=sys.stderr)
-                failed += 1
-            else:
-                continue
-            del pending[role]
-        if pending:
-            time.sleep(0.1)
     if options.here and started:
+        wait_for_start(selected[0], *started, options, terminal)
         # A manual terminal belongs to its interactive role until that role exits.
         return started[0].wait() or failed
     return failed
@@ -418,15 +495,19 @@ def main():
     parser.add_argument("--create", action="store_true", help="allocate missing IDs during Bootstrap")
     parser.add_argument("--role", choices=ROLES)
     parser.add_argument("--transcript", help="verified full transcript path for one legacy role")
-    parser.add_argument("--timeout", type=int, default=90, help="startup timeout in seconds (1-300)")
+    parser.add_argument("--timeout", type=int, help="dispatch timeout in seconds (1-300)")
     group = parser.add_mutually_exclusive_group()
+    group.add_argument("--write-start", action="store_true", help="create START_AGENTS.sh without launching")
+    group.add_argument("--preview", action="store_true", help="show effective Claude settings")
     group.add_argument("--here", action="store_true", help="run one role in this terminal")
     group.add_argument("--manual", action="store_true", help="print separate terminal commands")
     group.add_argument("--check", action="store_true", help="verify live writers without launching")
     options = parser.parse_args()
+    require(not options.write_start or not (options.create or options.role or options.transcript),
+            "--write-start takes no role or launch options.")
     require(not options.here or options.role, "--here requires --role.")
     require(not options.check or not options.create, "--check cannot create sessions.")
-    require(1 <= options.timeout <= 300, "Timeout must be 1 to 300 seconds.")
+    require(options.timeout is None or 1 <= options.timeout <= 300, "Timeout must be 1 to 300 seconds.")
     require(not options.transcript or (options.role and not options.create and not options.check),
             "--transcript requires a single role to resume.")
     return launch(options)

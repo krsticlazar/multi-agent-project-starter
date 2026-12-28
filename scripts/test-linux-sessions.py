@@ -9,7 +9,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import textwrap
 import time
 import unittest
 import uuid
@@ -37,30 +36,61 @@ with open(".runtime/terminal.log", "a") as log:
 os.execv(cmd[0], cmd)
 '''
 
-GHOSTTY = r'''#!/usr/bin/env python3
+GDBUS = r'''#!/usr/bin/env python3
 import os, sys
+from pathlib import Path
+
+if sys.argv[1] == "introspect":
+    print("node 1 {")
+    if os.getenv("EXTRA_WINDOW"):
+        print("node 2 {")
+elif sys.argv[-1] == "org.freedesktop.DBus":
+    print("(uint32 1,)")
+else:
+    app, pid = Path(".runtime/owner").read_text().split()
+    assert app == sys.argv[-1]
+    print("(uint32 %s,)" % ("1" if os.getenv("WRONG_OWNER") else pid))
+'''
+
+GHOSTTY = r'''#!/usr/bin/env python3
+import json, os, shlex, socket, subprocess, sys
 from pathlib import Path
 
 if sys.argv[1:] == ["--version"]:
     print("Ghostty " + os.getenv("VERSION", "1.4.0"))
     print("  - app runtime   : " + os.getenv("RUNTIME", "gtk"))
     sys.exit(0)
-_, action, title, cwd, *cmd = sys.argv
-if os.getenv("EXPECT_SURFACE"):
-    assert cmd.pop(0) == "--surface-id=" + os.environ["EXPECT_SURFACE"]
-flag, *cmd = cmd
-assert action == "+new-tab" and cwd == "--working-directory=" + str(Path.cwd())
-assert flag == "-e" and cmd[:3] == ["/usr/bin/env", "-C", str(Path.cwd())]
-assert cmd[4:6] == ["-B", str(Path.cwd() / ".claude/role.py")]
-assert title.startswith("--title=")
+args = sys.argv[1:]
+assert not any(a.startswith("--surface-id") for a in args)
+cold = args[0] != "+new-tab"
+if not cold:
+    args.pop(0)
+app, title, cwd, *cmd = args
+assert cwd == "--working-directory=" + str(Path.cwd())
+assert app.startswith("--class=org.maps.Window") and title.startswith("--title=")
 with open(".runtime/tabs", "a") as log:
     print(title.split("=", 1)[1], file=log)
-with open(".runtime/terminal.log", "a") as log:
-    os.dup2(log.fileno(), 1)
-    os.dup2(log.fileno(), 2)
-os.chdir(Path.cwd().parent)
-os.execv(cmd[0], cmd)
+address = "\0" + app
+with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+    if not cold:
+        assert cmd[:4] == ["-e", "/usr/bin/env", "-C", str(Path.cwd())]
+        sock.sendto(json.dumps(cmd[4:]).encode(), address)
+        sys.exit(0)
+    assert cmd[0] == "--gtk-single-instance=true" and cmd[1].startswith("--initial-command=direct:")
+    Path(".runtime/owner").write_text(app.split("=")[1] + " " + str(os.getpid()))
+    sock.bind(address)
+    sock.settimeout(.1)
+    with open(".runtime/terminal.log", "a") as log:
+        def launch(argv):
+            return subprocess.Popen(argv, stdout=log, stderr=log)
+        children = [launch(shlex.split(cmd[1].split(":", 1)[1]))]
+        while any(child.poll() is None for child in children):
+            try:
+                children.append(launch(json.loads(sock.recv(65536))))
+            except socket.timeout:
+                pass
 '''
+
 
 HERDR = r'''#!/usr/bin/env python3
 import json, os, shlex, subprocess, sys
@@ -132,6 +162,9 @@ transcript = profile / "projects" / "project ž" / (sid + ".jsonl")
 transcript.parent.mkdir(parents=True, exist_ok=True)
 event = dict(session_id=sid, source="startup" if args[0] == "--session-id" else "resume",
              hook_event_name="SessionStart", cwd=str(root), transcript_path=str(transcript))
+if os.getenv("WAIT_FOR_OWNER") and session["role"] == "Director":
+    time.sleep(1.4)
+    assert len((runtime / "tabs").read_text().splitlines()) == 1
 if os.getenv("BAD_EVENT"):
     event[os.environ["BAD_EVENT"]] = "wrong"
 subprocess.run(command, input=json.dumps(event, ensure_ascii=False).encode(), check=True)
@@ -139,7 +172,7 @@ time.sleep(0.05)
 if not os.getenv("EMPTY"):
     transcript.write_text("fixture\n")
 for _ in range(600):
-    if (runtime / "release").exists():
+    if (runtime / "release").exists() or (runtime / ("release-" + sid)).exists():
         sys.exit(0)
     time.sleep(0.05)
 sys.exit(9)
@@ -164,7 +197,8 @@ class Sessions(unittest.TestCase):
         self.tools.mkdir()
         for tool in ("bash", "python3", "dirname"):
             (self.tools / tool).symlink_to(shutil.which(tool))
-        for name, source in (("claude", CLAUDE), ("ptyxis", PTYXIS), ("ghostty", GHOSTTY), ("herdr", HERDR)):
+        for name, source in (("claude", CLAUDE), ("ptyxis", PTYXIS), ("ghostty", GHOSTTY),
+                             ("gdbus", GDBUS), ("herdr", HERDR)):
             executable = self.tools / name
             executable.write_text(source)
             executable.chmod(0o700)
@@ -179,9 +213,6 @@ class Sessions(unittest.TestCase):
         self.launcher = self.root / ".claude/sessions.py"
         instructions = (self.root / "ASK_ME.md").read_text()
         self.start = self.root / "START_AGENTS.sh"
-        self.start.write_text(textwrap.dedent(re.search(r"```bash\n(   #!.*?)^   ```", instructions,
-                                                           re.M | re.S)[1]))
-        self.start.chmod(0o700)
         self.record = json.loads(re.search(r"```json\n(.*?)```", instructions, re.S)[1])
         self.recommended = {k: v for k, v in self.record.items() if k != "sessions"}
         # Exercise the default backend with a registry that predates terminal settings.
@@ -197,6 +228,7 @@ class Sessions(unittest.TestCase):
         self.roles[1].update(permissionMode="bypassPermissions", remoteControl=True)
         self.roles[2].update(permissionMode="bypassPermissions", isolatedBypass=True, advisor="opus")
         self.save()
+        self.run_cli("--write-start")
         self.addCleanup(self.close)
 
     def save(self):
@@ -384,16 +416,61 @@ class Sessions(unittest.TestCase):
         self.run_cli("--check")
         self.assertEqual(len(self.calls()), 4)
 
-    def test_recommended_ghostty_stays_in_window(self):
+    def test_ghostty_ignores_caller_and_waits_for_owner(self):
         self.assertEqual(self.recommended, dict(terminal="ghostty", herdr=False, layout="tabs"))
         (self.tools / "ptyxis").unlink()
         self.record.update(self.recommended)
         self.save()
         surface = "0xb7c69321bea844f4"
-        self.env.update(GHOSTTY_SURFACE_ID=surface, EXPECT_SURFACE=surface)
-        self.run_cli("--create", "--timeout", "4")
+        self.env.update(GHOSTTY_SURFACE_ID=surface, WAIT_FOR_OWNER="1")
+        self.run_cli("--create", "--timeout", "1")
+        self.run_cli(script=self.start)
+        for failure in ("WRONG_OWNER", "EXTRA_WINDOW"):
+            self.env[failure] = "1"
+            self.assertIn("--here", self.run_cli(success=False))
+            del self.env[failure]
         self.assertEqual((self.runtime / "tabs").read_text().splitlines(), [s["name"] for s in self.roles])
         self.run_cli("--check")
+
+    def test_ghostty_recovers_one_role_in_existing_window(self):
+        self.record.update(self.recommended)
+        self.save()
+        self.run_cli(script=self.start)
+        owner = (self.runtime / "owner").read_text()
+        sid = json.loads(self.registry.read_text())["sessions"][1]["id"]
+        release = self.runtime / ("release-" + sid)
+        release.touch()
+        wait_for(lambda: not (self.runtime / (sid + ".launch")).exists())
+        release.unlink()
+        self.run_cli("--role", "Orchestrator")
+        self.run_cli("--check")
+        self.assertEqual((self.runtime / "owner").read_text(), owner)
+        self.assertEqual(len(self.calls()), 5)
+        self.assertEqual(self.calls()[-1][:2], ["--resume", sid])
+
+    def test_script_before_start_and_collision(self):
+        self.assertEqual(self.start.stat().st_mode & 0o777, 0o700)
+        self.assertFalse((self.runtime / "tabs").exists())
+        self.env["FAIL_TAB"] = "1"
+        self.run_cli(script=self.start, success=False)
+        self.assertTrue(self.start.is_file())
+        self.assertEqual(sum("id" in r for r in json.loads(self.registry.read_text())["sessions"]), 1)
+        path, = self.runtime.glob("*.launch")
+        path.unlink()
+        self.start.write_text("custom")
+        self.run_cli("--write-start", success=False)
+        self.assertEqual(self.start.read_text(), "custom")
+
+    def test_preview_and_missing_bus(self):
+        self.record.update(self.recommended)
+        self.save()
+        preview = self.run_cli("--preview", script=self.start)
+        self.assertEqual([line.split()[3] for line in preview.splitlines()],
+                         ["bypassPermissions", "default", "plan", "plan"])
+        self.assertFalse((self.runtime / "tabs").exists())
+        (self.tools / "gdbus").unlink()
+        self.assertIn("--here", self.run_cli("--create", success=False))
+        self.assertEqual(json.loads(self.registry.read_text()), self.record)
 
     def herdr_context(self):
         self.env.update(HERDR_ENV="1", HERDR_SOCKET_PATH=str(self.base / "fixture.sock"),
