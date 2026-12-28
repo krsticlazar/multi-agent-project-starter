@@ -37,7 +37,14 @@ bash scripts/test-linux-workers.sh
 
 Fedora 45, Bash 5.3.15 and Python 3.15.3, 2026-12-27, working tree based on `5f8af16`. All 227 Bash installer checks across three payloads passed, including pinned archives. Eight session tests and five worker scenarios passed. The Linux tests use temporary projects and stand-ins for Ptyxis, Claude and Codex. They exercise the actual hook, role wrapper, manual commands, restart script, launch reservations, transcript checks and worker examples.
 
-Codex CLI 0.180.0 subscription checks started and resumed `gpt-6.2-sol` medium workers in `workspace-write` with spaces and Unicode in the path. Each resume kept the same ID, model, effort, directory and sandbox. All four turns returned the expected report, exit 0 and `turn.completed`. The legacy effort option warned on both turns. The Linux examples use `--effort`, which produced no warnings. Live Ptyxis placement, Claude roles, peer messaging, Remote Control and the complete interview remain unverified.
+Codex CLI 0.180.0 subscription checks started and resumed `gpt-6.2-sol` medium workers in `workspace-write` with spaces and Unicode in the path. Each resume kept the same ID, model, effort, directory and sandbox. All four turns returned the expected report, exit 0 and `turn.completed`. The legacy effort option warned on both turns. The Linux examples use `--effort`, which produced no warnings.
+
+**Live Fedora 45 checks, 2026-12-28** (`9a73546`, Claude Code 2.1.358, Codex CLI 0.180.0, Ptyxis 50.1)
+
+- Separate checks covered three Bootstrap interview exchanges and manual `--here` startup and resume for all four roles with unchanged IDs.
+- The combined run reused the interview answers in a disposable workspace without Git. The read-only test profile initially blocked Codex startup. With a writable private `$CODEX_HOME/installation_id`, the subscription worker probe returned `OK` with exit 0. Bootstrap created the registry and launched Claude in one Ptyxis window on a private headless Wayland display.
+- The first Planner exited at the folder trust prompt without a transcript. The launcher reported failure. Only the Planner was replaced, and it confirmed startup after the 90-second timeout. All four tabs then showed `ready`, `--check` passed and the Director received a distinct `SendMessage` reply from each peer.
+- After all four roles exited, the generated `./START_AGENTS.sh` reopened the same four UUIDs and transcripts with fresh launch receipts and no repeated role prompts. Private terminal relays handled input. Visible desktop behavior, Remote Control and live Git setup were outside this run.
 
 ## Windows launcher
 
