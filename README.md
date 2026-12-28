@@ -90,7 +90,7 @@ On Windows, install from PowerShell 7, Windows PowerShell 5.1 or Git Bash. On na
 
 ### Installation
 
-For [Linux CLI](#linux-cli), start in the starter checkout. On Windows, open a terminal in an empty or existing project directory to install the current `main`. To review the files first or install an exact version, use the [manual steps](guides/GETTING_STARTED.md#manual-installation) or the commit-pinned commands for [PowerShell](guides/GETTING_STARTED.md#one-command-on-windows) and [Git Bash](guides/GETTING_STARTED.md#one-command-in-git-bash).
+For [Linux CLI](#linux-cli), open Bash in your project folder or the outer folder of your workspace. On Windows, open a terminal in an empty or existing project directory to install the current `main`. To review the files first or install an exact version, use the [manual steps](guides/GETTING_STARTED.md#manual-installation) or the commit-pinned commands for [PowerShell](guides/GETTING_STARTED.md#one-command-on-windows) and [Git Bash](guides/GETTING_STARTED.md#one-command-in-git-bash).
 
 #### CLI mode (recommended)
 
@@ -129,11 +129,16 @@ Tip: a long context makes every turn cost more. After a phase ends, run `/compac
 
 #### Linux CLI
 
-Use Bash and Python 3.8+ with both CLIs signed in. From the extracted starter or checkout, install into your session root. For a workspace, use the outer folder.
+Use Python 3.8+ and sign in to both Claude Code and Codex CLI. Open Bash in your project folder or the outer folder of your workspace. Run this command to install `template_linux/` from GitHub into the current directory.
 
 ```bash
-project="$HOME/My Project"
-bash scripts/install.sh linux "$project" && cd -- "$project"
+s=$(curl -fsSL https://raw.githubusercontent.com/krsticlazar/multi-agent-project-starter/main/scripts/install.sh) && bash -s -- linux <<< "$s"
+```
+
+If you already have a local copy of the starter, you can instead run its installer from the same directory. Replace the example path with your local path.
+
+```bash
+bash "/path/to/multi-agent-project-starter/scripts/install.sh" linux
 ```
 
 Review any kept files and verify that `.claude/no-advisor.json` sets `crossSessionInbound` to `refuse`. Start Bootstrap in that folder.
