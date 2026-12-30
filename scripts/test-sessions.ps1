@@ -108,9 +108,9 @@ try {
     [void][IO.Directory]::CreateDirectory((Split-Path $registry))
     [void][IO.Directory]::CreateDirectory((Split-Path $launcher))
     foreach ($file in 'sessions.ps1','role.ps1','ready.ps1','no-advisor.json','unattended-no-advisor.json') {
-        Copy-Item -LiteralPath "$PSScriptRoot\..\template_cli\.claude\$file" -Destination (Split-Path $launcher)
+        Copy-Item -LiteralPath "$PSScriptRoot\..\template_windows_cli\.claude\$file" -Destination (Split-Path $launcher)
     }
-    $config = Get-Content -Raw -LiteralPath "$PSScriptRoot\..\template_cli\.claude\settings.json" | ConvertFrom-Json
+    $config = Get-Content -Raw -LiteralPath "$PSScriptRoot\..\template_windows_cli\.claude\settings.json" | ConvertFrom-Json
     $hook = $config.hooks.SessionStart[0].hooks[0]
     # Inspect module resolution inside the hook process, after its actual command.
     $moduleCheck = '; $local = (Get-Module Microsoft.PowerShell.Utility).ModuleBase.StartsWith($PSHOME, [StringComparison]::OrdinalIgnoreCase)' +

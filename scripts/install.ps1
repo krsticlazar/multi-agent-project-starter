@@ -1,4 +1,4 @@
-# Installs template_cli/ (default) or template_desktop/ into a project directory.
+# Installs template_windows_cli/ (default) or template_windows_desktop/ into a project directory.
 # Local: ./scripts/install.ps1 -Destination <path> [-Template cli|desktop]
 # Web: download this script successfully before invoking it as a script block with -Ref <full commit hash>. See guides/GETTING_STARTED.md.
 param(
@@ -49,7 +49,10 @@ function Install-TemplateTree($SourceDirectory, $TargetDirectory, $Prefix) {
     }
 }
 
-$templateFolder = "template_$($Template.ToLowerInvariant())"
+$templateFolder = @{
+    cli = 'template_windows_cli'
+    desktop = 'template_windows_desktop'
+}[$Template.ToLowerInvariant()]
 $scratch = $null
 $lock = $null
 $lockCandidate = $null

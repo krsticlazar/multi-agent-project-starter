@@ -74,7 +74,7 @@ Real Ptyxis 50.1 and Ghostty GTK 1.4.0 ran on private headless Wayland displays 
 
 ## Windows launcher
 
-The [offline launcher checks](#offline-windows-checks) simulate Terminal dispatch and run the role wrapper with a stand-in for Claude. The SessionStart hook uses the built-in Windows PowerShell modules even when the role runs in PowerShell 7. Test real Terminal and fallback windows separately in an approved disposable project. Confirm one writer across overlapping starts, four role replies, no added resume prompt and a nonzero result for a missing or failed session. Check [single-role recovery](../template_cli/ASK_ME.md#recover-one-role) before relying on the launcher. The earlier live observations below predate these changes.
+The [offline launcher checks](#offline-windows-checks) simulate Terminal dispatch and run the role wrapper with a stand-in for Claude. The SessionStart hook uses the built-in Windows PowerShell modules even when the role runs in PowerShell 7. Test real Terminal and fallback windows separately in an approved disposable project. Confirm one writer across overlapping starts, four role replies, no added resume prompt and a nonzero result for a missing or failed session. Check [single-role recovery](../template_windows_cli/ASK_ME.md#recover-one-role) before relying on the launcher. The earlier live observations below predate these changes.
 
 ## Native transport
 
@@ -85,13 +85,13 @@ The [offline launcher checks](#offline-windows-checks) simulate Terminal dispatc
 | Codex → Claude Code | `claude -p` created or continued a closed session by UUID. `claude --desktop --resume UUID` then added it to the Desktop project list from PowerShell, Git Bash and the Codex shell. |
 | Claude Code → Claude Code | Native `SendMessage` reached a local peer, which answered without a user prompt. |
 
-In these Windows tests, Codex refused an interactive resume while Desktop held the thread. A second Claude writer produced divergent history. A successful queue submission alone cannot establish delivery or completion. Follow the [routing and closure checks](../template_desktop/docs/COMMUNICATION.md#provider-routing) before transferring a conversation.
+In these Windows tests, Codex refused an interactive resume while Desktop held the thread. A second Claude writer produced divergent history. A successful queue submission alone cannot establish delivery or completion. Follow the [routing and closure checks](../template_windows_desktop/docs/COMMUNICATION.md#provider-routing) before transferring a conversation.
 
 **Untested:** Claude Desktop cold start, automatic Codex sidebar placement, and whether Claude Desktop keeps a turn written from outside while the session is open there.
 
 ## Session names
 
-Checked on 2026-12-22 with Claude Code 2.1.354 and Codex CLI 0.179.0 for the [CLI](../template_cli/docs/WORKFLOW.md#names) and [Desktop](../template_desktop/docs/COMMUNICATION.md#names) naming rules.
+Checked on 2026-12-22 with Claude Code 2.1.354 and Codex CLI 0.179.0 for the [CLI](../template_windows_cli/docs/WORKFLOW.md#names) and [Desktop](../template_windows_desktop/docs/COMMUNICATION.md#names) naming rules.
 
 - **Claude Code:** `-n`/`--name` with a name containing spaces and a colon was stored as the session title, also with `-p`.
 - **Codex, interactive:** `codex --help` lists no name option. [`/rename`](https://learn.chatgpt.com/docs/cli/slash-commands) stored `TASK-021 reviewer: scanner tick` in a live session, and the exit message offered that name for `codex resume --all`.
@@ -108,7 +108,7 @@ Checked on 2026-12-03 with an outer folder that is not a Git repository and an a
 
 ## Local document discovery
 
-A Windows fixture checked the [FileMap rules](../template_desktop/docs/FILEMAP.md) in the `@` pickers of Codex CLI, Codex Desktop, Claude Code CLI and the Claude Desktop Code tab. Re-included documents were selectable and secrets stayed hidden. The Desktop Code tab needed qualified paths.
+A Windows fixture checked the [FileMap rules](../template_windows_desktop/docs/FILEMAP.md) in the `@` pickers of Codex CLI, Codex Desktop, Claude Code CLI and the Claude Desktop Code tab. Re-included documents were selectable and secrets stayed hidden. The Desktop Code tab needed qualified paths.
 
 ## Live Codex workflow
 
@@ -116,7 +116,7 @@ A disposable Windows project ran from installation to final report with live Cod
 
 ## CLI mode
 
-Checked on 2026-12-12 on native Windows 11 with Codex CLI 0.175.0, Claude Code 2.1.346 and Git Bash, in throwaway folders under `%TEMP%`. The [workflow](../template_cli/docs/WORKFLOW.md) builds on these commands. The current quoting and attempt recording changes need the checks below.
+Checked on 2026-12-12 on native Windows 11 with Codex CLI 0.175.0, Claude Code 2.1.346 and Git Bash, in throwaway folders under `%TEMP%`. The [workflow](../template_windows_cli/docs/WORKFLOW.md) builds on these commands. The current quoting and attempt recording changes need the checks below.
 
 - **Basic run.** `codex exec -m gpt-6-luna -c model_reasoning_effort=low -s workspace-write -C DIR --json -o report.md PROMPT > events.jsonl 2> stderr.log` fixed a file in 21 s with exit 0. `events.jsonl` starts with `thread.started` and its `thread_id`, and `turn.completed` carries token usage. `report.md` holds only the final message. A brief piped through stdin (`- < brief.md`) worked the same way.
 - **Sandbox.** With `-s workspace-write` a worker wrote inside `-C` and temp folders, was denied a write under the user profile, had no network, and could not commit (`index.lock: Permission denied`). With `sandbox_workspace_write.network_access=true` a web request still failed, with a different error, so network access stays unconfirmed.
@@ -148,11 +148,11 @@ On 2026-12-22, recovery ran live with Claude Code 2.1.354 and Codex CLI 0.179.0 
 
 - **Worker finished while the Orchestrator was closed:** the worker and its wrapper kept running and wrote `exit.txt` with 0 and a final `turn.completed`. The resumed Orchestrator confirmed the end from those files.
 - **Misleading notice:** on `--resume`, Claude Code reported the background task as `stopped`, in one case while the worker was still running.
-- **Worker stopped before its final event, without `exit.txt`:** the earlier workflow named no way to confirm the end. Two of three fresh Orchestrators answered `UNKNOWN` and blocked the retry. With the process check now in [step 4](../template_cli/docs/WORKFLOW.md#run-a-worker), a fresh Orchestrator recognized the live worker, and after the stop three of three confirmed the end and allowed a new attempt. Stopping the wrapper and the two listed processes also ended every process the worker had started.
+- **Worker stopped before its final event, without `exit.txt`:** the earlier workflow named no way to confirm the end. Two of three fresh Orchestrators answered `UNKNOWN` and blocked the retry. With the process check now in [step 4](../template_windows_cli/docs/WORKFLOW.md#run-a-worker), a fresh Orchestrator recognized the live worker, and after the stop three of three confirmed the end and allowed a new attempt. Stopping the wrapper and the two listed processes also ended every process the worker had started.
 
 **Untested:** the same recovery in an interactive Orchestrator window. The disposable folder opened the trust dialog, which was declined because accepting it changes user configuration. In a trusted disposable project, close the Orchestrator window while a worker runs, reopen it with `START_AGENTS.cmd` and ask it to reconcile the attempt. Closing a window may also end the worker, which the process check would show.
 
-The offline worker checks exercise numbered attempt directories and durable exit records in the current [workflow](../template_cli/docs/WORKFLOW.md). The following live checks remain opt-in and should use an approved disposable project:
+The offline worker checks exercise numbered attempt directories and durable exit records in the current [workflow](../template_windows_cli/docs/WORKFLOW.md). The following live checks remain opt-in and should use an approved disposable project:
 
 - Start a worker and record its thread ID and background task handle before completion. Confirm the wrapper saves the actual exit code, including nonzero exits, in the attempt directory.
 - In Git Bash and both PowerShell versions, run the start, resume and review examples with spaces in the absolute session root and application or worktree path. Confirm `-C` selects the intended directory, the brief or answer arrives intact, and all redirections and `-o` outputs land in the session root's task directory. Check stdin, JSONL and stderr byte preservation (including non-ASCII text), the merged review log and the exit code from each worker attempt.

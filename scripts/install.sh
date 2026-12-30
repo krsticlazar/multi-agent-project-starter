@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs template_cli/ (default), template_desktop/ or template_linux/ into a project directory.
+# Installs template_windows_cli/ (default), template_windows_desktop/ or template_linux/ into a project directory.
 # Local: bash scripts/install.sh {cli|desktop} <project-directory>
 #        bash scripts/install.sh linux [project-directory] (defaults to the caller's current directory)
 # Web: download this script successfully before invoking bash -s -- [cli|desktop|linux] [<project-directory> [full commit hash]] with the downloaded script on stdin. See guides/GETTING_STARTED.md.
@@ -83,11 +83,15 @@ install_starter() {
         template=$1
         shift
     fi
-    if [[ $template != cli && $template != desktop && $template != linux ]]; then
-        printf 'Unknown template "%s". Use cli, desktop or linux.\n' "$template" >&2
-        exit 2
-    fi
-    template_folder=template_$template
+    case "$template" in
+        cli) template_folder=template_windows_cli ;;
+        desktop) template_folder=template_windows_desktop ;;
+        linux) template_folder=template_linux ;;
+        *)
+            printf 'Unknown template "%s". Use cli, desktop or linux.\n' "$template" >&2
+            exit 2
+            ;;
+    esac
     # File invocation always stays offline, including incomplete extractions.
     if [[ -n $script ]]; then
         if [[ $template == linux && $# == 0 ]]; then

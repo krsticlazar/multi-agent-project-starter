@@ -6,14 +6,14 @@ Both modes support native Windows. [Linux CLI](../README.md#linux-cli) uses Bash
 
 Keep the project and its sessions in the same operating system and account. Git is optional for a local workspace without a repository. Repository layout, repository inspection, cloning and publishing require Git. Worktrees require an application repository with a valid base commit. Without Git, initialize an ordinary application subfolder and use direct tasks and sequential handoffs.
 
-CLI mode also requires Claude Code 2.1.354 or later for Opus 5.6, Sonnet 5.6 and native peer messaging. In Desktop mode, check only the selected providers and handoff routes. Moving a Claude CLI session to Desktop requires Claude Code 2.1.285 or later (2.1.334 or later on Windows ARM64) and Claude Desktop. See [session communication](../template_desktop/docs/COMMUNICATION.md) for transport requirements. Complete required tool and sign-in checks before Bootstrap changes project files.
+CLI mode also requires Claude Code 2.1.354 or later for Opus 5.6, Sonnet 5.6 and native peer messaging. In Desktop mode, check only the selected providers and handoff routes. Moving a Claude CLI session to Desktop requires Claude Code 2.1.285 or later (2.1.334 or later on Windows ARM64) and Claude Desktop. See [session communication](../template_windows_desktop/docs/COMMUNICATION.md) for transport requirements. Complete required tool and sign-in checks before Bootstrap changes project files.
 
 ## Download and install
 
 ### Manual installation
 
 1. On GitHub, open the commit you want to install and copy its full 40-character lowercase commit hash. Download and extract the archive at `https://github.com/krsticlazar/multi-agent-project-starter/archive/<full-commit-hash>.zip`, replacing the placeholder with that hash. Review the installer and template files before running the installer. [GitHub download instructions](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
-2. Open a shell in the extracted directory that contains `scripts/`, `template_cli/`, `template_linux/` and `template_desktop/`. Local scripts require an explicit destination and stay offline. If the selected template is missing, extract the complete reviewed archive again.
+2. Open a shell in the extracted directory that contains `scripts/`, `template_windows_cli/`, `template_linux/` and `template_windows_desktop/`. Local scripts require an explicit destination and stay offline. If the selected template is missing, extract the complete reviewed archive again.
 3. Run `./scripts/install.ps1 -Destination 'C:\Projects\my-app'` in PowerShell or `bash scripts/install.sh cli "$HOME/projects/my-app"` in Git Bash. On Linux, use `bash scripts/install.sh linux "$HOME/projects/my-app"`. Add `-Template desktop` or use `desktop` in place of `cli` for Desktop mode. Use your actual project path. The final directory can be created if its parent exists.
 4. For an existing project, review lines beginning `Kept existing` as described in [Troubleshooting](TROUBLESHOOTING.md#the-installer-kept-an-existing-path) before starting an agent.
 
@@ -23,7 +23,7 @@ Both installers acquire the same `.starter-install-lock` directory in the destin
 
 If the installer reports that it cannot acquire the lock, wait for the other installation to finish. Confirm that all installers have stopped and the lock belongs to the interrupted run. Remove only its `pending` file if present, then remove the empty lock directory and retry. Leave links, unexpected contents and uncertain ownership for the project owner to resolve. An interrupted PowerShell run can also leave an empty `.starter-install-lock.<GUID>` candidate directory, which can be removed after the same checks. Review any files from installations made with older installer versions, which may have left incomplete copies.
 
-The [README](../README.md#installation) has one-line commands that install the current `main`. The optional web installation recipes below pin a version instead. They use the same reviewed commit hash for the installer and the template archive. The archive root check validates the expected directory layout only. Review the contents at the chosen commit before executing the installer.
+The [README](../README.md#installation) has one-line commands that install the current `main`. The optional web installation recipes below pin a version instead. They use the same reviewed commit hash for the installer and the template archive. For commits before the Windows template folder rename, use the installer from that commit. The archive root check validates the expected directory layout only. Review the contents at the chosen commit before executing the installer.
 
 ### One command on Windows
 
@@ -64,17 +64,17 @@ Review any `Kept existing` lines and continue to [Bootstrap](#start-bootstrap).
 
 ## Start Bootstrap
 
-For Linux, follow [Linux CLI](../README.md#linux-cli). For Windows CLI mode, follow the [Claude Code launch instructions](../README.md#cli-mode-recommended) from the destination. Once the four sessions answer, talk to the Director and follow the [CLI workflow](../template_cli/docs/WORKFLOW.md).
+For Linux, follow [Linux CLI](../README.md#linux-cli). For Windows CLI mode, follow the [Claude Code launch instructions](../README.md#cli-mode-recommended) from the destination. Once the four sessions answer, talk to the Director and follow the [CLI workflow](../template_windows_cli/docs/WORKFLOW.md).
 
-For Desktop mode, follow the [launch instructions and Bootstrap prompt](../README.md#desktop-mode) from the destination. See the [model guide](../template_desktop/docs/MODELS.md) for model and effort choices.
+For Desktop mode, follow the [launch instructions and Bootstrap prompt](../README.md#desktop-mode) from the destination. See the [model guide](../template_windows_desktop/docs/MODELS.md) for model and effort choices.
 
 Install the starter into the folder you will start sessions from. For the workspace layout this is the outer folder, and Bootstrap clones or creates the application repository inside it, or uses an ordinary application subfolder for local work without Git. See [two layouts](../README.md#two-layouts).
 
-Answer the configuration interview and review provider configuration changes before trusting project-local settings. Desktop mode supports one provider or mixed providers. See the [communication workflow](../template_desktop/docs/COMMUNICATION.md) for handoffs.
+Answer the configuration interview and review provider configuration changes before trusting project-local settings. Desktop mode supports one provider or mixed providers. See the [communication workflow](../template_windows_desktop/docs/COMMUNICATION.md) for handoffs.
 
 ## Run one small project task
 
-In Desktop mode, tell Director what you want and how you will know it works. Follow the [workflow](../template_desktop/docs/WORKFLOW.md) for planning, approval and review, and the [communication procedures](../template_desktop/docs/COMMUNICATION.md#provider-routing) for manual and authorized automated handoffs.
+In Desktop mode, tell Director what you want and how you will know it works. Follow the [workflow](../template_windows_desktop/docs/WORKFLOW.md) for planning, approval and review, and the [communication procedures](../template_windows_desktop/docs/COMMUNICATION.md#provider-routing) for manual and authorized automated handoffs.
 
 ## Upgrade a customized installation
 

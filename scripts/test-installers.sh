@@ -37,7 +37,7 @@ payload_matches() {
 check 'standalone template sections match their shared sources' "$BASH" "$repo/scripts/sync-shared.sh" --check
 canonical=$(tr -d '\r' < "$repo/scripts/payload.txt")
 if [[ -d $repo/.git || -f $repo/.git ]]; then
-    tracked=$(git -C "$repo" ls-files template_cli template_desktop template_linux | LC_ALL=C sort)
+    tracked=$(git -C "$repo" ls-files template_windows_cli template_windows_desktop template_linux | LC_ALL=C sort)
     check 'payload inventory matches tracked template paths' diff -u <(printf '%s\n' "$canonical" | LC_ALL=C sort) <(printf '%s\n' "$tracked")
 fi
 # Windows programs need Windows paths; elsewhere paths pass through.
@@ -108,7 +108,7 @@ fixture_tree() { # fixture_tree <repository> <relative=contents>...
 # Each template choice copies its own template folder.
 name=install
 all_shells=("${shells[@]}")
-variants=(cli:template_cli desktop:template_desktop)
+variants=(cli:template_windows_cli desktop:template_windows_desktop)
 if [[ $OSTYPE == linux* ]]; then
     variants+=(linux:template_linux)
 fi
@@ -279,9 +279,9 @@ for variant in "${variants[@]}"; do
     mkdir -p -- "$incomplete/scripts" "$incomplete/work" || exit 1
     cp -- "$repo/scripts/install.sh" "$repo/scripts/install.ps1" "$incomplete/scripts/" || exit 1
     if [[ $mode == cli ]]; then
-        mkdir -- "$incomplete/template_desktop" || exit 1
+        mkdir -- "$incomplete/template_windows_desktop" || exit 1
     else
-        mkdir -- "$incomplete/template_cli" || exit 1
+        mkdir -- "$incomplete/template_windows_cli" || exit 1
     fi
     incomplete_install() (
         cd -- "$incomplete/work" || exit 1

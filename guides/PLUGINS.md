@@ -4,7 +4,7 @@ Record optional additions in the project's `docs/PLUGINS.md` during Bootstrap. C
 
 ## Default list
 
-Both [CLI](../template_cli/docs/PLUGINS.md) and [Desktop](../template_desktop/docs/PLUGINS.md) ship the same default catalog. To customize it in a fork, follow the [sync instructions](../CONTRIBUTING.md#changes). For an installed project, put selected tools and approved additions under **Project readiness**. Bootstrap keeps sanitized pasted notes in `.runtime/owner-notes.md` after private path checks. The installers only copy files. Bootstrap checks readiness for the selected providers and clients and asks before installing anything.
+Both [CLI](../template_windows_cli/docs/PLUGINS.md) and [Desktop](../template_windows_desktop/docs/PLUGINS.md) ship the same default catalog. To customize it in a fork, follow the [sync instructions](../CONTRIBUTING.md#changes). For an installed project, put selected tools and approved additions under **Project readiness**. Bootstrap keeps sanitized pasted notes in `.runtime/owner-notes.md` after private path checks. The installers only copy files. Bootstrap checks readiness for the selected providers and clients and asks before installing anything.
 
 ## Verify readiness
 
@@ -47,4 +47,4 @@ Claude Code only in this starter. Keep RTK enabled. Use Context Mode for long te
 - A **skill** loads reusable instructions for a task. The Desktop template keeps a shared checkpoint skill in `.agents/skills/` with a light Claude Code adapter where appropriate. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [Claude Code skills](https://code.claude.com/docs/en/skills)
 - **MCP** exposes tools. For Codex, review a project-scoped `.codex/config.toml`; the CLI `codex mcp add` typically writes user settings. For Claude Code, `claude mcp add --scope project` creates or updates `.mcp.json`. Project settings are subject to trust and approval. [Codex MCP](https://learn.chatgpt.com/docs/extend/mcp) · [Claude Code MCP](https://code.claude.com/docs/en/mcp)
 - A **hook** runs at a native lifecycle event. Review what it executes and keep it project-scoped. [Codex hooks](https://learn.chatgpt.com/docs/hooks) · [Claude Code hooks](https://code.claude.com/docs/en/hooks)
-- A **subagent** receives a scoped assignment. A **worktree** isolates filesystem changes. **Project memory** preserves durable facts in the project files. Those components remain useful without external add-ons. [Project workflow](../template_desktop/docs/WORKFLOW.md)
+- A **subagent** receives a scoped assignment. A **worktree** isolates filesystem changes. **Project memory** preserves durable facts in the project files. Those components remain useful without external add-ons. [Project workflow](../template_windows_desktop/docs/WORKFLOW.md)

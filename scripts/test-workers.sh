@@ -93,7 +93,7 @@ awk -v out="$scratch" '
         next
     }
     shell { sub(/^   /, ""); block=block $0 "\n" }
-' "$repo/template_cli/docs/WORKFLOW.md"
+' "$repo/template_windows_cli/docs/WORKFLOW.md"
 
 # The mock expects this session ID in the start and review labels, and no label on resume.
 export CLAUDE_CODE_SESSION_ID=22222222-2222-2222-2222-222222222222

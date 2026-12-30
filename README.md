@@ -84,7 +84,7 @@ Key points:
 * Git is optional for a local workspace without a repository. Repository layout and Git operations require Git. Worktrees also require a valid base commit.
 * CLI mode requires Claude Code 2.1.354 or later. The `opus` and `sonnet` defaults need it to run Opus 5.6 and Sonnet 5.6, and it includes native peer discovery and messaging.
 * Desktop mode: each selected provider must support the agreed handoff route. For automatic mixed-provider handoffs to Claude, install [session-peer](https://pypi.org/project/session-peer/) with `uv tool install session-peer`. Keep user settings unchanged. Relay messages manually unless the owner explicitly authorizes delivery for a specific receiving session.
-* Moving a Claude CLI session to Desktop requires Claude Code 2.1.285 or later (2.1.334 or later on Windows ARM64) and Claude Desktop. See the [handoff procedure](template_desktop/docs/COMMUNICATION.md#launch-claude-code-from-codex).
+* Moving a Claude CLI session to Desktop requires Claude Code 2.1.285 or later (2.1.334 or later on Windows ARM64) and Claude Desktop. See the [handoff procedure](template_windows_desktop/docs/COMMUNICATION.md#launch-claude-code-from-codex).
 
 On Windows, install from PowerShell 7, Windows PowerShell 5.1 or Git Bash. On native Linux, use Bash with the explicit `linux` template. macOS and WSL are untested. See [Getting started](guides/GETTING_STARTED.md) for platform details and [verification results](guides/VERIFICATION.md) for what is checked and what is still pending.
 
@@ -96,7 +96,7 @@ For [Linux CLI](#linux-cli), open Bash in your project folder or the outer folde
 
 Four Claude Code sessions run the project: the Director you talk to, a Planner, an Orchestrator that runs Codex workers through `codex exec`, and a Reviewer. Relay handoffs between roles by default. You can opt into native messaging during setup. For Linux, see [Linux CLI](#linux-cli). On Windows, Windows Terminal is preferred, and PowerShell windows are the fallback. Sessions open in PowerShell 7 by default (checked with 7.7.1), or in Windows PowerShell 5.1 when it is not installed.
 
-1. Run the command for your shell. It installs `template_cli/`.
+1. Run the command for your shell. It installs `template_windows_cli/`.
 
    **PowerShell**
 
@@ -121,7 +121,7 @@ Four Claude Code sessions run the project: the Director you talk to, a Planner, 
 
    `--dangerously-skip-permissions` lets Bootstrap set up the project and open the four sessions without a prompt for each command. It [skips most safety checks](https://code.claude.com/docs/en/permission-modes#skip-all-checks-with-bypasspermissions-mode), so use it only in a folder whose contents you trust. The first use on a machine asks you to accept this. To approve commands yourself, replace the flag with `--permission-mode default`. Either way, Bootstrap asks whether the Director, the Orchestrator and the Codex workers should run in full auto. The Planner and Reviewer stay in plan mode.
 
-Bootstrap asks about Git, models, permissions and project requirements, records your choices in `PROJECT.md` and checks one Codex worker. It then opens one window with Director, Orchestrator, Reviewer and Planner tabs, asks you to confirm four visible ready replies, and writes `START_AGENTS.cmd`. Close Bootstrap and direct project decisions to the Director. To reopen the same four sessions later, run `START_AGENTS.cmd`. The [workflow](template_cli/docs/WORKFLOW.md) and the [roles](template_cli/docs/roles/) have the details.
+Bootstrap asks about Git, models, permissions and project requirements, records your choices in `PROJECT.md` and checks one Codex worker. It then opens one window with Director, Orchestrator, Reviewer and Planner tabs, asks you to confirm four visible ready replies, and writes `START_AGENTS.cmd`. Close Bootstrap and direct project decisions to the Director. To reopen the same four sessions later, run `START_AGENTS.cmd`. The [workflow](template_windows_cli/docs/WORKFLOW.md) and the [roles](template_windows_cli/docs/roles/) have the details.
 
 **Use it from your phone.** Bootstrap asks whether the Director should start with [Remote Control](https://code.claude.com/docs/en/remote-control), which is recommended. If you accept, open the Code tab in the Claude mobile app, or claude.ai/code, signed in to the same account, and pick `PROJECT-director`. Keep the computer on and the Director window open. It requires a claude.ai subscription, and on Team and Enterprise plans an Owner must enable it. While connected, the Director's transcript is stored on Anthropic servers. Run `/remote-control` in its window to disconnect.
 
@@ -153,7 +153,7 @@ Bootstrap asks which terminal you use and whether you run Herdr, then asks about
 
 #### Desktop mode
 
-1. Run the command for your shell. It installs `template_desktop/`.
+1. Run the command for your shell. It installs `template_windows_desktop/`.
 
    **PowerShell**
 
@@ -188,7 +188,7 @@ The Orchestrator labels every Codex run with its own session ID and the worker's
 
 ### Existing projects
 
-The installer copies files from `template_cli/`, `template_linux/` or `template_desktop/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap, as described in [Troubleshooting](guides/TROUBLESHOOTING.md#the-installer-kept-an-existing-path). Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
+The installer copies files from `template_windows_cli/`, `template_linux/` or `template_windows_desktop/`, including hidden provider directories. It preserves existing files and Git configuration, reports collisions as `Kept existing`, and leaves installation sources outside the target. Review each collision before Bootstrap, as described in [Troubleshooting](guides/TROUBLESHOOTING.md#the-installer-kept-an-existing-path). Bootstrap protects the local runtime before writing state even when an existing `.gitignore` is preserved.
 
 ### Two layouts
 
@@ -220,7 +220,7 @@ my-app-workspace/
 
 ## Usage
 
-The workflow and the project files below are Desktop mode. For CLI mode, see the [Windows workflow](template_cli/docs/WORKFLOW.md), [Linux workflow](template_linux/docs/WORKFLOW.md) and [roles](template_cli/docs/roles/).
+The workflow and the project files below are Desktop mode. For CLI mode, see the [Windows workflow](template_windows_cli/docs/WORKFLOW.md), [Linux workflow](template_linux/docs/WORKFLOW.md) and [roles](template_windows_cli/docs/roles/).
 
 ### Workflow
 
@@ -229,7 +229,7 @@ The workflow and the project files below are Desktop mode. For CLI mode, see the
 3. **Orchestrator** coordinates approved implementation, reviews and verification.
 4. **Supervisor** is available for scoped consultations.
 
-The project documents carry progress across sessions. See the [workflow and role rules](template_desktop/docs/WORKFLOW.md) and [manual and authorized automated handoffs](template_desktop/docs/COMMUNICATION.md).
+The project documents carry progress across sessions. See the [workflow and role rules](template_windows_desktop/docs/WORKFLOW.md) and [manual and authorized automated handoffs](template_windows_desktop/docs/COMMUNICATION.md).
 
 ### Project files
 
@@ -241,14 +241,14 @@ The project documents carry progress across sessions. See the [workflow and role
 | `tasks/` | Task index, idea queue, and task records |
 | `.codex/`, `.claude/`, `.agents/skills/` | Native configuration and skills |
 | `.runtime/` | Private session notes, handoffs and project pause |
-| `.ignore` | Keeps selected Git-ignored local documents discoverable through `@` in Codex and Claude Code ([details](template_desktop/docs/FILEMAP.md)) |
+| `.ignore` | Keeps selected Git-ignored local documents discoverable through `@` in Codex and Claude Code ([details](template_windows_desktop/docs/FILEMAP.md)) |
 
-Bootstrap records the project's [GitHub, visibility, publishing and layout choices](template_desktop/docs/GIT_SETUP.md). Selected providers and third-party tools process data under their own terms.
+Bootstrap records the project's [GitHub, visibility, publishing and layout choices](template_windows_desktop/docs/GIT_SETUP.md). Selected providers and third-party tools process data under their own terms.
 
 ### Guides
 
 - [Getting started and upgrading](guides/GETTING_STARTED.md)
-- [Choosing models and effort](template_desktop/docs/MODELS.md)
+- [Choosing models and effort](template_windows_desktop/docs/MODELS.md)
 - [Optional plugins, MCP servers, and skills](guides/PLUGINS.md)
 - [Troubleshooting](guides/TROUBLESHOOTING.md)
 - [Changelog](CHANGELOG.md)
@@ -263,7 +263,7 @@ Distributed under the [MIT License](LICENSE).
 
 ## Acknowledgments
 
-* The code review guide in `template_desktop/docs/REVIEW.md` is adapted from [Google's engineering practices](https://google.github.io/eng-practices/review/) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
+* The code review guide in `template_windows_desktop/docs/REVIEW.md` is adapted from [Google's engineering practices](https://google.github.io/eng-practices/review/) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
 
 [license-shield]: https://img.shields.io/github/license/krsticlazar/multi-agent-project-starter.svg?style=for-the-badge
 [license-url]: https://github.com/krsticlazar/multi-agent-project-starter/blob/main/LICENSE
