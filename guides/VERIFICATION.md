@@ -35,6 +35,13 @@ python3 -B scripts/test-linux-sessions.py
 bash scripts/test-linux-workers.sh
 ```
 
+**Live Linux tab titles, 2026-12-30** (Ghostty GTK 1.4.0, Claude Code 2.1.358)
+
+- On a private headless Mutter display and session bus, AT-SPI showed fixed Director and Planner titles with `--title` on the first window and `+new-tab` while a probe emitted Working and Idle. The regression test also caught fixed titles on all four launches against `ea535c1`.
+- With the fix, real Haiku low subscription sessions ran through test PTY relays. AT-SPI showed Director, Orchestrator, Reviewer and Planner in order. Each tab kept its registered name with `◐` during work and `✳` at idle. Planner also showed `◑`. After a full restart all four IDs matched and a short prompt in each tab repeated the transition. Recovering Planner alone restored its ID alongside the three live roles. A duplicate start kept four writers, `--check` passed and `--manual` printed four commands.
+- All four terminals displayed `ready`. On resume `--verify` exited 1 with nine PASS results covering identity, mode and one window. Initial replies were UNKNOWN and three peer exchanges were skipped with inbound disabled. The original transcript parser from `ea535c1` also did not recognize these replies. No challenge was sent.
+- A custom-class Ghostty probe loaded a private Dracula configuration and reported background `#282a36` via OSC 11. The desktop shell icon and personal settings were not inspected. Ptyxis 50.1 title handling was checked in the installed binary. Live Ptyxis and Herdr status changes were not tested.
+
 **Dedicated Ghostty windows, 2026-12-28** (Ghostty GTK 1.4.0, Claude Code 2.1.358)
 
 - A private headless Mutter display, session bus, home and disposable projects reproduced the routing fault. The default D-Bus owner received a tab requested with another process's surface ID. A cold `--class` launch with `-e` failed to own the name. Using `--initial-command` registered the application. Four rapid tab requests all started commands within one second in a separate test. Delayed execution of hidden tabs remains unconfirmed.

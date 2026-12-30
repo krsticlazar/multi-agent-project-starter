@@ -21,6 +21,10 @@ Bootstrap shows `python3 .claude/sessions.py --preview` with the separate Codex 
 
 Ghostty GTK 1.4+ requires a graphical session bus, `gdbus` and GNU `env -C`. The launcher creates a dedicated GTK instance and checks its D-Bus owner against the role wrapper's parent PID and checks for one window. Caller focus and surface IDs are ignored. Leave the project's tabs together. A live role can anchor single-role recovery. If targeting is uncertain, inspect existing tabs before using manual placement. For Ptyxis keep the desired window active.
 
+Ghostty and Ptyxis leave tab titles to Claude Code. The launcher names each new session with `-n` and resumes it by ID. For example, a busy tab can show `◐ demo-director` and return to `✳ demo-director` when idle. The glyph depends on Claude Code. A fixed Ghostty `title` setting or disabled terminal title updates can hide changes. If upgrading, close the whole project window before restarting so new tabs inherit the updated launch settings.
+
+Each dedicated Ghostty instance uses a unique application ID for routing. Desktop shells may show a generic icon when that ID has no matching desktop entry. The launcher leaves Ghostty’s theme and configuration in place. Herdr uses separate tab and pane labels.
+
 Review **Trust this folder?**, **Security notes** about prompt injection and any **Bypass Permissions** warning in the first tab. Decline if unsure. Each tab starts after the previous writer confirms startup. The default 90-second dispatch limit does not expire a claimed role waiting for input. If a hook is broken, Ctrl+C stops the launcher only. Inspect the tab before recovery.
 
 For Herdr, run inside the intended workspace with a shell that supports `exec`. The launcher creates a new tab without taking focus. In the default grid, Director and Orchestrator occupy the top row, Reviewer and Planner the bottom row. Only newly launched roles get panes. A single-role recovery opens a fresh tab. Use the Director for conversation and bring other roles into view when needed. Keep workers under the Orchestrator.

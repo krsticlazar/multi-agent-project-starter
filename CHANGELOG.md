@@ -6,6 +6,8 @@ This project follows Semantic Versioning.
 
 ## [Unreleased]
 
+- Linux Ghostty and Ptyxis tabs now accept Claude Code’s live status glyph and session name. For projects already using dedicated Ghostty windows, close all roles and update `.claude/sessions.py`. Keep the registry and receipts.
+
 - Linux Bootstrap previews role permissions and prepares the launcher before starting. Ghostty opens a dedicated window, verifies its D-Bus owner and starts one tab at a time. Upgrade `.claude/sessions.py` and `.claude/role.py` together with all roles closed. Preserve the registry and receipts.
 
 - On Windows, CLI tabs and separate role windows now prefer PowerShell 7 and automatically fall back to Windows PowerShell 5.1.
