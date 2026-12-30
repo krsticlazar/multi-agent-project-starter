@@ -17,17 +17,17 @@ import uuid
 REPO = Path(__file__).resolve().parents[1]
 
 PTYXIS = r'''#!/usr/bin/env python3
-import json, os, shlex, sys
+import base64, json, os, shlex, sys
 from pathlib import Path
 
 args = sys.argv[1:]
-assert args[:2] == ["--tab", "--title"] and args[3:5] == ["--working-directory", str(Path.cwd())]
-assert args[5] == "--execute" and len(args) == 7
+assert args[:4] == ["--tab", "--working-directory", str(Path.cwd()), "--execute"] and len(args) == 5
 assert "CLAUDECODE" not in os.environ and "CLAUDE_CODE_SESSION_ID" not in os.environ
-cmd = shlex.split(args[6])
+cmd = shlex.split(args[4])
 assert cmd[1:3] == ["-B", str(Path.cwd() / ".claude/role.py")]
+payload = json.loads(base64.urlsafe_b64decode(cmd[3]))
 with open(".runtime/tabs", "a") as log:
-    print(args[2], file=log)
+    print(payload["name"], file=log)
 if os.getenv("FAIL_TAB"):
     sys.exit(8)
 os.environ["CLAUDE_CODE_SESSION_ID"] = "from-server"
@@ -66,11 +66,12 @@ assert not any(a.startswith("--surface-id") for a in args)
 cold = args[0] != "+new-tab"
 if not cold:
     args.pop(0)
-app, title, cwd, *cmd = args
+titles = [arg for arg in args if arg == "--title" or arg.startswith("--title=")]
+app, cwd, *cmd = [arg for arg in args if arg not in titles]
 assert cwd == "--working-directory=" + str(Path.cwd())
-assert app.startswith("--class=org.maps.Window") and title.startswith("--title=")
+assert app.startswith("--class=org.maps.Window")
 with open(".runtime/tabs", "a") as log:
-    print(title.split("=", 1)[1], file=log)
+    print(json.dumps(dict(cold=cold, titles=titles)), file=log)
 address = "\0" + app
 with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
     if not cold:
@@ -551,6 +552,9 @@ class Sessions(unittest.TestCase):
         self.run_cli(script=self.start)
         self.assertEqual(self.verify(1, *args).count("UNKNOWN Director <->"), 3)
 
+    def ghostty_tabs(self):
+        return [json.loads(line) for line in (self.runtime / "tabs").read_text().splitlines()]
+
     def test_ghostty_tabs_and_version_gate(self):
         self.record.update(terminal="ghostty")
         self.save()
@@ -561,9 +565,14 @@ class Sessions(unittest.TestCase):
         # A malformed inherited ID must not reach Ghostty.
         self.env.update(VERSION="1.4.0-2.fc45", RUNTIME=".gtk", GHOSTTY_SURFACE_ID="junk")
         self.run_cli("--create", "--timeout", "4")
-        self.assertEqual((self.runtime / "tabs").read_text().splitlines(), [s["name"] for s in self.roles])
+        for index, tab in enumerate(self.ghostty_tabs()):
+            with self.subTest(role=self.roles[index]["role"]):
+                self.assertEqual(tab, dict(cold=index == 0, titles=[]))
         self.run_cli("--check")
-        self.assertEqual(len(self.calls()), 4)
+        self.assertEqual(len(self.ghostty_tabs()), 4)
+        roles = json.loads(self.registry.read_text())["sessions"]
+        self.assertEqual([args[:4] for args in self.calls()],
+                         [["--session-id", role["id"], "-n", role["name"]] for role in roles])
 
     def test_ghostty_ignores_caller_and_waits_for_owner(self):
         self.assertEqual(self.recommended, dict(terminal="ghostty", herdr=False, layout="tabs"))
@@ -578,7 +587,7 @@ class Sessions(unittest.TestCase):
             self.env[failure] = "1"
             self.assertIn("--here", self.run_cli(success=False))
             del self.env[failure]
-        self.assertEqual((self.runtime / "tabs").read_text().splitlines(), [s["name"] for s in self.roles])
+        self.assertEqual(len(self.ghostty_tabs()), 4)
         self.run_cli("--check")
 
     def test_ghostty_recovers_one_role_in_existing_window(self):
@@ -595,7 +604,9 @@ class Sessions(unittest.TestCase):
         self.run_cli("--check")
         self.assertEqual((self.runtime / "owner").read_text(), owner)
         self.assertEqual(len(self.calls()), 5)
-        self.assertEqual(self.calls()[-1][:2], ["--resume", sid])
+        initial, = [args for args in self.calls()[:4] if args[1] == sid]
+        self.assertEqual(self.calls()[-1], ["--resume", sid, *initial[4:-1]])
+        self.assertEqual(self.ghostty_tabs()[-1], dict(cold=False, titles=[]))
 
     def test_script_before_start_and_collision(self):
         self.assertEqual(self.start.stat().st_mode & 0o777, 0o700)

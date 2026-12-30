@@ -308,8 +308,9 @@ class Ghostty:
         verify_window(app, pid)
         self.app, self.pid = app, pid
 
-    def open(self, name, command):
-        args = ["--class=" + self.app, "--title=" + name, "--working-directory=" + str(ROOT)]
+    def open(self, command):
+        # Let Claude update the tab title dynamically.
+        args = ["--class=" + self.app, "--working-directory=" + str(ROOT)]
         if self.pid:
             verify_window(self.app, self.pid)
             args = ["+new-tab", *args, "-e", "/usr/bin/env", "-C", str(ROOT), *command]
@@ -389,9 +390,9 @@ def start(s, new, options, terminal, record):
         probe("herdr", "pane", "run", pane, "exec " + shlex.join(command))
         process = None
     elif isinstance(terminal, Ghostty):
-        process = terminal.open(s["name"], command)
+        process = terminal.open(command)
     else:
-        process = subprocess.Popen(["ptyxis", "--tab", "--title", s["name"], "--working-directory",
+        process = subprocess.Popen(["ptyxis", "--tab", "--working-directory",
                                     str(ROOT), "--execute", shlex.join(command)], cwd=ROOT)
     return process, token
 
