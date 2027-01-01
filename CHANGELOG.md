@@ -6,6 +6,8 @@ This project follows Semantic Versioning.
 
 ## [Unreleased]
 
+- CLI Bootstrap on Linux and Windows asks whether to mark the project folder as trusted in Codex, which the ChatGPT desktop app also uses. After approval, `.claude/trust.py` or `.claude/trust.ps1` saves that one folder through Codex and keeps an existing choice.
+
 - Renamed the Windows template folders to `template_windows_cli/` and `template_windows_desktop/`. Installer commands and defaults stay the same.
 
 - Linux Ghostty and Ptyxis tabs now accept Claude Code’s live status glyph and session name. For projects already using dedicated Ghostty windows, close all roles and update `.claude/sessions.py`. Keep the registry and receipts.

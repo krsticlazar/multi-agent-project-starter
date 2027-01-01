@@ -253,6 +253,7 @@ for variant in "${variants[@]}"; do
         check 'linux: role helper stays non-executable' fails test -x "$local_fresh/.claude/role.py"
         check 'linux: ready helper stays non-executable' fails test -x "$local_fresh/.claude/ready.py"
         check 'linux: verification helper stays non-executable' fails test -x "$local_fresh/.claude/verify.py"
+        check 'linux: trust helper stays non-executable' fails test -x "$local_fresh/.claude/trust.py"
         printf 'User script\n' > "$session"
         chmod 600 -- "$session"
         installer bash "$source/scripts" "$local_fresh" > /dev/null

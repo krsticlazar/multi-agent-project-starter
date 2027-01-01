@@ -195,6 +195,36 @@ sys.exit(9)
 '''
 
 
+CODEX = r'''#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+
+assert sys.argv[1:] == ["app-server"]
+store = Path(os.environ["CODEX_STORE"])
+state = json.loads(store.read_text())
+for line in sys.stdin:
+    request = json.loads(line)
+    method, params = request["method"], request.get("params")
+    if "id" not in request:
+        continue
+    result = {}
+    print(json.dumps(dict(method="notice", params={})))
+    if method == "config/read":
+        user = dict(name=dict(type="user"), version=str(len(state)), config=dict(projects=state) if state else {})
+        result = dict(layers=[dict(name=dict(type="system"), version="0", config={}), user])
+    elif method == "config/value/write":
+        assert params["expectedVersion"] == str(len(state)) and params["mergeStrategy"] == "replace"
+        if os.getenv("REJECT"):
+            print(json.dumps(dict(id=request["id"], error=dict(code=1, message="conflict"))), flush=True)
+            continue
+        head, tail = "projects.", ".trust_level"
+        assert params["keyPath"].startswith(head) and params["keyPath"].endswith(tail)
+        state[json.loads(params["keyPath"][len(head):-len(tail)])] = dict(trust_level=params["value"])
+        store.write_text(json.dumps(state))
+    print(json.dumps(dict(id=request["id"], result=result)), flush=True)
+'''
+
+
 def wait_for(predicate):
     for _ in range(150):
         if predicate():
@@ -723,6 +753,35 @@ class Sessions(unittest.TestCase):
             self.assertFalse((self.runtime / "calls").exists())
         finally:
             path.unlink()
+
+    def test_codex_trust(self):
+        store = self.base / "codex.json"
+        other = {"/other": {"trust_level": "trusted"}}
+        store.write_text(json.dumps(other))
+        codex = self.tools / "codex"
+        codex.write_text(CODEX)
+        codex.chmod(0o755)
+
+        def trust(*args, **env):
+            return subprocess.run([sys.executable, "-B", str(self.root / ".claude/trust.py"), *args],
+                                  env=dict(os.environ, PATH=str(self.tools), CODEX_STORE=str(store), **env),
+                                  text=True, capture_output=True)
+
+        self.assertEqual(trust("--check").returncode, 1)
+        self.assertNotEqual(trust(REJECT="1").returncode, 0)
+        self.assertEqual(json.loads(store.read_text()), other)
+        for _ in range(2):
+            result = trust()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(store.read_text()),
+                             {**other, str(self.root): {"trust_level": "trusted"}})
+        self.assertEqual(trust("--check").returncode, 0)
+        declined = json.dumps({str(self.root): {"trust_level": "untrusted"}})
+        store.write_text(declined)
+        self.assertEqual(trust().returncode, 1)
+        self.assertEqual(store.read_text(), declined)
+        codex.unlink()
+        self.assertIn("Choose Trust", trust().stderr)
 
     def test_git_layouts(self):
         def git(root, *args, expected=0):

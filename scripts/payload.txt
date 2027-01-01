@@ -3,6 +3,7 @@ template_windows_cli/.claude/ready.ps1
 template_windows_cli/.claude/role.ps1
 template_windows_cli/.claude/sessions.ps1
 template_windows_cli/.claude/settings.json
+template_windows_cli/.claude/trust.ps1
 template_windows_cli/.claude/unattended-no-advisor.json
 template_windows_cli/.gitignore
 template_windows_cli/AGENTS.md
@@ -72,6 +73,7 @@ template_linux/.claude/ready.py
 template_linux/.claude/role.py
 template_linux/.claude/sessions.py
 template_linux/.claude/settings.json
+template_linux/.claude/trust.py
 template_linux/.claude/unattended-no-advisor.json
 template_linux/.claude/verify.py
 template_linux/.gitignore

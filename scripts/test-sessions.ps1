@@ -107,7 +107,7 @@ try {
     [void][IO.Directory]::CreateDirectory($project)
     [void][IO.Directory]::CreateDirectory((Split-Path $registry))
     [void][IO.Directory]::CreateDirectory((Split-Path $launcher))
-    foreach ($file in 'sessions.ps1','role.ps1','ready.ps1','no-advisor.json','unattended-no-advisor.json') {
+    foreach ($file in 'sessions.ps1','role.ps1','ready.ps1','trust.ps1','no-advisor.json','unattended-no-advisor.json') {
         Copy-Item -LiteralPath "$PSScriptRoot\..\template_windows_cli\.claude\$file" -Destination (Split-Path $launcher)
     }
     $config = Get-Content -Raw -LiteralPath "$PSScriptRoot\..\template_windows_cli\.claude\settings.json" | ConvertFrom-Json
@@ -315,6 +315,58 @@ try {
     }
     Assert-Rejected 'missing resume ID' $beforeResume { param($r) $r.sessions[3].PSObject.Properties.Remove('id') } $false
     'Session policy and registry checks passed.'
+
+    # A stand-in Codex server checks the trust helper without reading real settings.
+    $tools = Join-Path $root 'fake codex'
+    [void][IO.Directory]::CreateDirectory($tools)
+    $shell = (Get-Process -Id $PID).Path
+    [IO.File]::WriteAllLines("$tools\codex.cmd", @('@echo off', 'if not "%~1"=="app-server" exit /b 9',
+        ('"' + $shell + '" -NoProfile -ExecutionPolicy Bypass -File "%~dp0server.ps1"')))
+    [IO.File]::WriteAllText("$tools\server.ps1", @'
+$store = Join-Path $PSScriptRoot 'state.json'
+$reader = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.UTF8Encoding]::new($false), $false)
+$output = [Console]::OpenStandardOutput()
+while ($null -ne ($line = $reader.ReadLine())) {
+    if ($line[0] -ne '{') { exit 7 }  # Codex rejects a byte order mark.
+    $request = $line | ConvertFrom-Json
+    if (!$request.id) { continue }
+    $state = [IO.File]::ReadAllText($store)
+    $result = '{}'
+    if ($request.method -eq 'config/read') {
+        $result = '{"layers":[{"name":{"type":"system"},"version":"0","config":{}},{"name":{"type":"user"},"version":"v1","config":{"projects":' + $state + '}}]}'
+    } elseif ($request.method -eq 'config/value/write') {
+        $params = $request.params
+        if ($params.expectedVersion -cne 'v1' -or $params.keyPath -cnotmatch '^projects\.(".+")\.trust_level$') { exit 8 }
+        [IO.File]::WriteAllText($store, '{' + $Matches[1] + ':{"trust_level":"' + $params.value + '"}}')
+    }
+    $bytes = [Text.Encoding]::UTF8.GetBytes('{"method":"notice"}' + "`n" + '{"id":1,"result":' + $result + "}`n")
+    $output.Write($bytes, 0, $bytes.Length)
+    $output.Flush()
+}
+'@)
+    $store = "$tools\state.json"
+    $key = [regex]::Replace($root, '[A-Z]', { param($m) $m.Value.ToLowerInvariant() }).Replace('\', '\\')
+    $trusted = '{"' + $key + '":{"trust_level":"trusted"}}'
+    $declined = $trusted.Replace('"trusted"', '"untrusted"')
+    $savedPath = $env:PATH
+    $savedEncoding = [Console]::InputEncoding
+    try {
+        $env:PATH = "$tools;$savedPath"
+        [Console]::InputEncoding = [Text.Encoding]::UTF8
+        foreach ($case in @(@('{}','-Check',1,'{}'), @('{}','',0,$trusted), @($trusted,'',0,$trusted), @($declined,'',1,$declined))) {
+            [IO.File]::WriteAllText($store, $case[0])
+            $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $root '.claude\trust.ps1'))
+            if ($case[1]) { $arguments += $case[1] }
+            $shown = & $shell $arguments
+            if ($LASTEXITCODE -ne $case[2] -or [IO.File]::ReadAllText($store) -cne $case[3]) {
+                throw "Wrong Codex trust result for $($case[0]) $($case[1]): $shown"
+            }
+        }
+    } finally {
+        $env:PATH = $savedPath
+        [Console]::InputEncoding = $savedEncoding
+    }
+    'Codex trust checks passed.'
 } finally {
     foreach ($lease in $leases.Values) { $lease.Dispose() }
     if ((Split-Path $root -Parent) -eq [IO.Path]::GetTempPath().TrimEnd('\','/') -and (Split-Path $root -Leaf) -like 'starter sessions *') {
